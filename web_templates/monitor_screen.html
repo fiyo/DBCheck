@@ -116,6 +116,27 @@
   .kpi.ok .v { color: var(--ok); } .kpi.warn .v { color: var(--warn); }
   .kpi.crit .v { color: var(--crit); } .kpi.acc .v { color: var(--accent); }
   .kpi.blue .v { color: var(--blue); }
+  /* issue #69：整体 SLA 做成一眼可识别的行动按钮（实心主题色 + 箭头 + CTA 文案）。
+     文字用 --onaccent，十套主题下与 accent 背景均保持可读。 */
+  .kpi-sla-btn {
+    cursor:pointer;text-decoration:none;background:var(--accent);color:var(--onaccent);
+    border:1px solid var(--accent);box-shadow:0 2px 10px rgba(0,176,147,.28),inset 0 1px 0 rgba(255,255,255,.2);
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+    animation:slaGlow 3.2s ease-in-out infinite;
+  }
+  .kpi-sla-btn .v { color:var(--onaccent);font-weight:700; }
+  .kpi-sla-btn .l { color:var(--onaccent);opacity:.92; }
+  .kpi-sla-btn .sla-go { margin-left:6px;font-size:13px;font-weight:700; }
+  .kpi-sla-btn .sla-cta { font-weight:700;text-decoration:underline;text-underline-offset:2px; }
+  .kpi-sla-btn:hover { transform:translateY(-2px);filter:brightness(1.08);
+    box-shadow:0 6px 18px rgba(0,176,147,.5);animation:none; }
+  .kpi-sla-btn:active { transform:translateY(0); }
+  @keyframes slaGlow {
+    0%,100% { box-shadow:0 2px 10px rgba(0,176,147,.28),inset 0 1px 0 rgba(255,255,255,.2); }
+    50%     { box-shadow:0 2px 16px rgba(0,176,147,.55),inset 0 1px 0 rgba(255,255,255,.2); }
+  }
+  @media (prefers-reduced-motion:reduce) { .kpi-sla-btn { animation:none; } }
+  @media (max-width:1500px) { .kpi-sla-btn .sla-cta { display:none; } }
   #hist-badge { display: none; align-self: center; padding: 2px 10px; font-size: 11px;
                 color: var(--tx2); border: 1px dashed var(--border); border-radius: 10px;
                 white-space: nowrap; }
@@ -564,6 +585,7 @@
     <div class="kpi blue"><div class="v" id="k-conn">–</div><div class="l">{{ S.k_conn }}</div></div>
     <div class="kpi acc"><div class="v" id="k-qps">–</div><div class="l">{{ S.k_qps }}</div></div>
     <div class="kpi acc"><div class="v" id="k-tps">–</div><div class="l">{{ S.k_tps }}</div></div>
+    <a class="kpi kpi-sla-btn" id="kpi-sla-link" href="/?page=sla" target="_blank" title="{{ S.k_sla_tip }}" aria-label="{{ S.k_sla_tip }}"><div class="v"><span id="k-sla">–</span><span class="sla-go">↗</span></div><div class="l">{{ S.k_sla }}<span class="sla-cta"> · {{ S.k_sla_cta }} →</span></div></a>
     <span id="hist-badge">{{ S.hist_ns }}</span>
   </div>
   <div id="clock">--:--:--</div>
@@ -2624,6 +2646,20 @@ function renderHostList(nodes){
   });
 }
 
+// 整体 SLA 汇总卡：30 天口径，5 分钟刷新一次（不参与 15s 实时轮询）
+async function refreshSLACard(){
+  try {
+    var to = Math.floor(Date.now() / 1000);
+    var from = to - 30 * 86400;
+    var res = await fetch('/api/dashboard/sla/summary?from=' + from + '&to=' + to);
+    var d = await res.json();
+    if (d && d.ok && d.overall) {
+      var v = d.overall.sla_pct;
+      setKpi('k-sla', (v === null || v === undefined) ? '–' : String(v) + '%');
+    }
+  } catch (e) {}
+}
+
 function refresh(data){
   renderGroupButtons(data.all_groups, data.group);
   var k = data.kpis || {};
@@ -2950,6 +2986,8 @@ setInterval(updateFreshness, 1000);
 frame();
 fetchHostSeries(true);             // 宿主折线：回填 30 分钟历史序列（首次强制，后续按需补拉）
 poll().then(scheduleNextPoll, scheduleNextPoll);
+refreshSLACard();
+setInterval(refreshSLACard, 300000);
 </script>
 </body>
 </html>

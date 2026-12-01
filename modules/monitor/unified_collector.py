@@ -180,6 +180,13 @@ class UnifiedCollector:
                 self._round()
             except Exception as e:
                 print('[unified] 采集轮失败: %s' % e, flush=True)
+                # SLA：整轮异常 = 监控服务自身异常，记 MONITOR 而非 DB 宕机
+                try:
+                    from modules.monitor.sla_store import get_sla_store
+                    get_sla_store().record_collector_failure(
+                        list((self.store.get_snapshot() or {}).keys()))
+                except Exception:
+                    pass
             dt = self._interval - (time.time() - t0)
             end = time.time() + max(dt, 1)
             while time.time() < end:
@@ -201,6 +208,12 @@ class UnifiedCollector:
                          if i.get('enabled', True) and i.get('host')]
         except Exception as e:
             print('[unified] 实例列表获取失败: %s' % e, flush=True)
+            try:
+                from modules.monitor.sla_store import get_sla_store
+                get_sla_store().record_collector_failure(
+                    list((self.store.get_snapshot() or {}).keys()))
+            except Exception:
+                pass
             return
         if not instances:
             return
@@ -275,6 +288,22 @@ class UnifiedCollector:
         except Exception:
             pass
 
+        # SLA 状态落库（issue #69）：只写分类码，不写错误原文。
+        # pending 占位帧不记，避免首轮把"连接中"算成 2 分钟的不可用。
+        try:
+            from modules.monitor.sla_store import get_sla_store
+            sla = get_sla_store()
+            for f in results:
+                iid = f.get('iid')
+                if not iid or f.get('pending'):
+                    continue
+                try:
+                    sla.record_frame(iid, f, ts=ts)
+                except Exception:
+                    pass
+        except Exception as e:
+            print('[sla] 状态落库失败: %s' % e, flush=True)
+
         # 告警状态机（读统一快照，与原 ScreenCollector._round 同口径）
         try:
             from modules.monitor.alert_notify import get_alert_tracker
@@ -293,6 +322,8 @@ class UnifiedCollector:
         snap['status'] = 'down'
         return {
             'iid': iid, 'ts': datetime.now().isoformat(), 'ts_epoch': time.time(),
+            # 采集线程整体异常属于监控链路异常，SLA 分类必须据此排除
+            '_sla_collector_error': True,
             'home': {'instance_id': iid, 'name': inst.get('name'),
                      'db_type': inst.get('db_type'), 'available': False,
                      'error': err[:200], 'ts': datetime.now().isoformat()},

@@ -8725,6 +8725,9 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="window.open('/monitor-screen', '_blank')" id="nav-monitor-screen" data-page-node-id="scrNavMenu1">
       <span class="icon" data-page-node-id="scrNavMenu2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="scrNavMenu3"><rect x="2" y="4" width="20" height="13" rx="2" data-page-node-id="scrNavMenu4"/><path d="M8 21h8M12 17v4" data-page-node-id="scrNavMenu5"/></svg></span> <span data-i18n="webui.nav_monitor_screen">监控大屏</span>
     </div>
+    <div class="nav-item" onclick="showPage('sla')" id="nav-sla">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span> <span data-i18n="menu.sla">在线率报表</span>
+    </div>
     <div class="nav-item" onclick="showPage('fleet')" id="nav-fleet" data-page-node-id="fLeEt1nav">
       <span class="icon" data-page-node-id="fLeEt2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="fLeEt3icon"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M6.6 7.6 10.5 16M17.4 7.6 13.5 16M7.2 6h9.6"/></svg></span> <span data-page-node-id="fLeEt4label" data-i18n="webui.nav_fleet">智能基线</span>
     </div>
@@ -12077,6 +12080,90 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
       </div>
 
+      <!-- ══ Page: SLA 在线率报表（issue #69）══ -->
+      <div class="page" id="page-sla" style="display:none;">
+        <div class="sla-head">
+          <h2>📈 <span data-i18n="webui.sla_title">在线率报表（SLA）</span></h2>
+          <p class="sla-head-desc" data-i18n="webui.sla_desc">按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出</p>
+          <span id="sla-range-text" class="sla-head-range"></span>
+        </div>
+
+        <div class="sla-toolbar">
+          <button class="mon-filter-btn sla-range-btn" data-days="7" onclick="setSLARange(7)" data-i18n="sla.range_7d">最近 7 天</button>
+          <button class="mon-filter-btn sla-range-btn active" data-days="30" onclick="setSLARange(30)" data-i18n="sla.range_30d">最近 30 天</button>
+          <button class="mon-filter-btn sla-range-btn" data-days="90" onclick="setSLARange(90)" data-i18n="sla.range_90d">最近 90 天</button>
+          <input type="date" id="sla-from" title="开始日期" style="display:none">
+          <input type="date" id="sla-to" title="结束日期" style="display:none">
+          <button class="mon-filter-btn" id="sla-custom-btn" onclick="toggleSLACustom()" data-i18n="sla.range_custom">自定义</button>
+          <span class="sla-sep"></span>
+          <select id="sla-group" onchange="loadSLAPage()" title="分组筛选"><option value="" data-i18n="sla.filter_group">全部分组</option></select>
+          <div class="sla-actions">
+            <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
+            <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
+            <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="overview-grid" style="margin-bottom:14px;">
+          <div class="overview-card">
+            <div class="card-header"><div class="card-icon" style="background:linear-gradient(135deg,#00b093,#008f7a)">📈</div><div class="card-title" data-i18n="sla.card_overall">整体在线率</div></div>
+            <div class="card-count mon-count-blue" id="sla-kpi-overall">-</div>
+            <div class="mon-count-sub" id="sla-kpi-overall-sub">-</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-header"><div class="card-icon" style="background:linear-gradient(135deg,#0A2A6E,#0A2A6E)">🗄️</div><div class="card-title" data-i18n="sla.card_instances">受监控实例</div></div>
+            <div class="card-count mon-count-blue" id="sla-kpi-instances">-</div>
+            <div class="mon-count-sub" id="sla-kpi-instances-sub">-</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-header"><div class="card-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626)">⚠️</div><div class="card-title" data-i18n="sla.card_downtime">累计宕机次数</div></div>
+            <div class="card-count mon-count-red" id="sla-kpi-downtime">-</div>
+            <div class="mon-count-sub" id="sla-kpi-downtime-sub">-</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-header"><div class="card-icon" style="background:linear-gradient(135deg,#f97316,#ea580c)">⏱️</div><div class="card-title" data-i18n="sla.card_unavailable">累计不可用时长</div></div>
+            <div class="card-count mon-count-orange" id="sla-kpi-down">-</div>
+            <div class="mon-count-sub" id="sla-kpi-down-sub">-</div>
+          </div>
+        </div>
+        <div id="sla-insufficient-tip" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:8px;background:rgba(249,115,22,.12);color:var(--text);font-size:12px"></div>
+
+        <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text)" data-i18n="sla.chart_title">各实例在线率</h3>
+        <div id="sla-chart" style="height:300px;margin-bottom:18px"></div>
+
+        <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text)" data-i18n="sla.table_instance">实例明细</h3>
+        <div class="table-wrap" style="margin-bottom:18px">
+          <table class="data-table" id="sla-instance-table">
+            <thead><tr>
+              <th data-i18n="sla.col.instance">实例</th>
+              <th data-i18n="sla.col.group">分组</th>
+              <th data-i18n="sla.col.sla">在线率</th>
+              <th data-i18n="sla.col.effective">有效监控</th>
+              <th data-i18n="sla.col.down">不可用</th>
+              <th data-i18n="sla.col.monitor">监控异常</th>
+              <th data-i18n="sla.col.count">宕机次数</th>
+              <th data-i18n="sla.col.status">数据状态</th>
+            </tr></thead>
+            <tbody id="sla-instance-body"><tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px">加载中...</td></tr></tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text)" data-i18n="sla.table_downtime">宕机记录</h3>
+        <div class="table-wrap">
+          <table class="data-table" id="sla-downtime-table">
+            <thead><tr>
+              <th data-i18n="sla.col.instance">实例</th>
+              <th data-i18n="sla.col.down_at">宕机时间</th>
+              <th data-i18n="sla.col.recover_at">恢复时间</th>
+              <th data-i18n="sla.col.duration">不可用时长</th>
+              <th data-i18n="sla.col.reason">原因码</th>
+              <th data-i18n="sla.col.ongoing">状态</th>
+            </tr></thead>
+            <tbody id="sla-downtime-body"><tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">加载中...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- ══ Page: Data Management ══ -->
       <div class="page" id="page-data-management" style="display:none;" data-page-node-id="RqSL1Gy37cXLB6YWXzUYw6">
         <div class="page-content" id="data-management-content" data-page-node-id="mlg7v0QoiHnIaQhcIVNQNQ">
@@ -13655,6 +13742,7 @@ function applyI18N() {
     'server-thresholds': ['服务器阈值配置', '配置服务器健康评分阈值'],
     'monitor-slow':     ['实时慢查询',     '定时拉取各数据源 Top SQL'],
     'monitor-conn':     ['活跃连接监控',   '实时查看各数据源连接数'],
+    'sla':              [i18n('webui.sla_title') || '在线率报表（SLA）', i18n('webui.sla_desc') || ''],
     'dm8-offline':      [i18n('webui.nav_dm8_offline') || '达梦离线存储检查', i18n('webui.dm8_offline_desc_short') || '扫描 DM8 数据文件目录，检查存储完整性'],
     'shares':           [i18n('webui.shares_title') || '🔗 分享管理', i18n('webui.shares_desc') || '管理已生成的巡检报告分享链接'],
     'plugin-market':    [i18n('webui.plugin_market_title') || '插件市场', ''],
@@ -14296,6 +14384,7 @@ function showPage(name) {
     shares: [i18n('webui.shares_title') || '🔗 分享管理', i18n('webui.shares_desc') || '管理已生成的巡检报告分享链接'],
     'monitor-slow': [i18n('monitor.slow_title') || '实时慢查询', i18n('monitor.slow_desc') || '定时拉取各数据源 Top SQL'],
     'monitor-conn': [i18n('monitor.conn_title') || '活跃连接监控', i18n('monitor.conn_desc') || '实时查看各数据源连接数'],
+    'sla': [i18n('webui.sla_title') || '在线率报表（SLA）', i18n('webui.sla_desc') || '按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出'],
     'data-management': [i18n('webui.data_management_title') || '数据管理', i18n('webui.data_management_desc') || '管理 {{ product_name }} 自身数据文件'],
     'disaster-recovery': [i18n('webui.nav_disaster_recovery') || '容灾备份', i18n('dr.page_subtitle') || '基于 autobackup 的定时备份与调度'],
     'awr': [i18n('webui.awr_nav') || 'AWR 报告分析', i18n('webui.awr_desc') || '上传 Oracle AWR HTML 报告自动生成分析报告'],
@@ -14382,12 +14471,246 @@ function showPage(name) {
   }
   if (name === 'monitor-slow') loadMonitorSlow();
   if (name === 'monitor-conn') loadMonitorConn();
+  if (name === 'sla') loadSLAPage();
   // SQL 编辑器需要 height 约束（其他页面用 min-height 允许滚动）
   var mainEl = document.querySelector('.main');
   if (mainEl) {
     if (name === 'sql-editor') { mainEl.classList.add('sql-editor-active'); }
     else { mainEl.classList.remove('sql-editor-active'); }
   }
+}
+
+// ─── 在线率报表 SLA（issue #69）─────────────────────
+var slaState = { days: 30, custom: false, data: null, chart: null, loading: false };
+
+function slaT(key, fallback) { return i18n(key) || fallback; }
+
+function slaDateText(ts) {
+  if (!ts) return '-';
+  var d = new Date(Number(ts) * 1000);
+  if (isNaN(d.getTime())) return '-';
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+         String(d.getDate()).padStart(2, '0') + ' ' +
+         String(d.getHours()).padStart(2, '0') + ':' +
+         String(d.getMinutes()).padStart(2, '0');
+}
+
+function slaBuildParams() {
+  var now = Math.floor(Date.now() / 1000);
+  var from, to = now;
+  if (slaState.custom) {
+    var f = document.getElementById('sla-from').value;
+    var t = document.getElementById('sla-to').value;
+    if (f) from = Math.floor(new Date(f + 'T00:00:00').getTime() / 1000);
+    if (t) to = Math.floor(new Date(t + 'T23:59:59').getTime() / 1000);
+  }
+  if (!from || !to || to <= from) {
+    from = now - Number(slaState.days || 30) * 86400;
+    to = now;
+  }
+  var g = document.getElementById('sla-group');
+  return {
+    from: from, to: to,
+    group: (g && g.value) ? g.value : ''
+  };
+}
+
+function slaQueryString(withFormat) {
+  var p = slaBuildParams();
+  var qs = 'from=' + p.from + '&to=' + p.to + '&group=' + encodeURIComponent(p.group);
+  if (withFormat) qs += '&format=' + withFormat;
+  return qs;
+}
+
+function setSLARange(days) {
+  slaState.days = Number(days);
+  slaState.custom = false;
+  document.querySelectorAll('.sla-range-btn').forEach(function (b) {
+    b.classList.toggle('active', Number(b.getAttribute('data-days')) === Number(days));
+  });
+  document.getElementById('sla-from').style.display = 'none';
+  document.getElementById('sla-to').style.display = 'none';
+  document.getElementById('sla-custom-btn').classList.remove('active');
+  loadSLAPage();
+}
+
+function toggleSLACustom() {
+  slaState.custom = !slaState.custom;
+  var show = slaState.custom ? 'inline-block' : 'none';
+  document.getElementById('sla-from').style.display = show;
+  document.getElementById('sla-to').style.display = show;
+  document.getElementById('sla-custom-btn').classList.toggle('active', slaState.custom);
+  if (slaState.custom) {
+    var to = new Date();
+    var from = new Date(to.getTime() - 7 * 86400000);
+    var fmt = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    document.getElementById('sla-from').value = fmt(from);
+    document.getElementById('sla-to').value = fmt(to);
+    document.querySelectorAll('.sla-range-btn').forEach(function (b) { b.classList.remove('active'); });
+    loadSLAPage();
+  }
+}
+
+async function loadSLAPage() {
+  if (slaState.loading) return;
+  slaState.loading = true;
+  try {
+    var res = await fetch('/api/dashboard/sla/summary?' + slaQueryString());
+    var data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'load failed');
+    slaState.data = data;
+    var ov = data.overall || {};
+    document.getElementById('sla-kpi-overall').textContent =
+      ov.sla_pct === null || ov.sla_pct === undefined ? '-' : String(ov.sla_pct) + '%';
+    document.getElementById('sla-kpi-overall-sub').textContent =
+      slaT('sla.card_data_note', '有效 ' + ov.effective_minutes + ' 分钟 · 排除监控异常 ' + ov.monitor_minutes + ' 分钟');
+    document.getElementById('sla-kpi-instances').textContent = ov.instance_count || 0;
+    document.getElementById('sla-kpi-instances-sub').textContent =
+      (ov.insufficient_count || 0) + ' ' + slaT('sla.status_insufficient_short', '数据不足');
+    document.getElementById('sla-kpi-downtime').textContent = ov.downtime_count || 0;
+    document.getElementById('sla-kpi-downtime-sub').textContent =
+      slaT('sla.card_total_unavailable', '累计不可用 ' + (ov.down_minutes || 0) + ' 分钟');
+    document.getElementById('sla-kpi-down').textContent = (ov.down_minutes || 0) + ' min';
+    document.getElementById('sla-kpi-down-sub').textContent =
+      slaT('sla.card_gap_note', '采样空洞排除 ' + (ov.unknown_minutes || 0) + ' 分钟');
+    document.getElementById('sla-range-text').textContent =
+      slaDateText(data.from) + ' ~ ' + slaDateText(data.to);
+
+    var tip = document.getElementById('sla-insufficient-tip');
+    if (ov.insufficient_count > 0) {
+      tip.style.display = 'block';
+      tip.textContent = slaT('sla.insufficient_tip',
+        ov.insufficient_count + ' 个实例无升级前的历史分类数据，未计入整体在线率（升级后开始累计）。');
+    } else {
+      tip.style.display = 'none';
+    }
+
+    slaFillGroups(data.instances || []);
+    renderSLACards(data.instances || []);
+    renderSLAChart(data.instances || []);
+    await loadSLADowntime();
+  } catch (e) {
+    document.getElementById('sla-instance-body').innerHTML =
+      '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px">' +
+      (e.message || '加载失败') + '</td></tr>';
+  } finally {
+    slaState.loading = false;
+  }
+}
+
+function slaFillGroups(rows) {
+  var sel = document.getElementById('sla-group');
+  var current = sel.value;
+  var groups = [];
+  (rows || []).forEach(function (r) {
+    var g = r.group || 'default';
+    if (groups.indexOf(g) < 0) groups.push(g);
+  });
+  sel.innerHTML = '<option value="">' + slaT('sla.filter_group', '全部分组') + '</option>' +
+    groups.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
+  sel.value = current;
+  if (sel.value !== current) sel.value = '';
+}
+
+function escSla(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function renderSLACards(rows) {
+  var body = document.getElementById('sla-instance-body');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px">' +
+      slaT('sla.no_data', '暂无在线率数据，请先启动监控采集。') + '</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(function (r) {
+    var pct = r.sla_pct === null || r.sla_pct === undefined ? '-' : String(r.sla_pct) + '%';
+    var status = r.insufficient
+      ? slaT('sla.status_insufficient', '数据不足')
+      : slaT('sla.status_ok', '正常');
+    var color = r.insufficient ? 'var(--text-muted)' :
+      (r.sla_pct !== null && r.sla_pct !== undefined && r.sla_pct < 99 ? '#ef4444' : '#00b093');
+    return '<tr>' +
+      '<td title="' + escSla(r.iid) + '">' + escSla(r.name) + '</td>' +
+      '<td>' + escSla(r.group) + '</td>' +
+      '<td style="color:' + color + ';font-weight:600">' + pct + '</td>' +
+      '<td>' + r.effective_minutes + ' min</td>' +
+      '<td>' + r.down_minutes + ' min</td>' +
+      '<td>' + r.monitor_minutes + ' min</td>' +
+      '<td>' + r.downtime_count + '</td>' +
+      '<td>' + status + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function renderSLAChart(rows) {
+  var el = document.getElementById('sla-chart');
+  if (!el || typeof echarts === 'undefined') return;
+  if (slaState.chart) { try { slaState.chart.dispose(); } catch (e) {} slaState.chart = null; }
+  slaState.chart = echarts.init(el);
+  var sorted = (rows || []).slice().sort(function (a, b) { return (a.sla_pct || 0) - (b.sla_pct || 0); });
+  slaState.chart.setOption({
+    grid: { left: 8, right: 60, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%', fontSize: 11 } },
+    yAxis: {
+      type: 'category',
+      data: sorted.map(function (r) { return r.name; }),
+      axisLabel: { fontSize: 11, width: 160, overflow: 'truncate' }
+    },
+    tooltip: {
+      trigger: 'axis', axisPointer: { type: 'shadow' },
+      formatter: function (p) {
+        var r = sorted[p[0].dataIndex];
+        return escSla(r.name) + '<br/>' + slaT('sla.col.sla', '在线率') + ': ' +
+          (r.sla_pct === null ? '-' : r.sla_pct + '%') + '<br/>' +
+          slaT('sla.col.down', '不可用') + ': ' + r.down_minutes + ' min';
+      }
+    },
+    series: [{
+      type: 'bar', barMaxWidth: 18,
+      data: sorted.map(function (r) {
+        var v = r.sla_pct === null || r.sla_pct === undefined ? 0 : r.sla_pct;
+        return { value: v, itemStyle: { color: r.insufficient ? '#9ca3af' : (v < 99 ? '#ef4444' : '#00b093'), borderRadius: [0, 4, 4, 0] } };
+      }),
+      showBackground: true, backgroundStyle: { color: 'rgba(127,127,127,.14)', borderRadius: 4 },
+      label: { show: true, position: 'right', fontSize: 11,
+        formatter: function (p) { return sorted[p.dataIndex].sla_pct === null ? '-' : p.value + '%'; } }
+    }]
+  });
+  try { slaState.chart.resize(); } catch (e) {}
+}
+
+async function loadSLADowntime() {
+  var body = document.getElementById('sla-downtime-body');
+  try {
+    var res = await fetch('/api/dashboard/sla/downtime?' + slaQueryString());
+    var data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'load failed');
+    if (!data.downtimes.length) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">' +
+        slaT('sla.no_downtime', '指定时间范围内没有宕机记录。') + '</td></tr>';
+      return;
+    }
+    body.innerHTML = data.downtimes.map(function (d) {
+      return '<tr>' +
+        '<td>' + escSla(d.name) + '</td>' +
+        '<td>' + slaDateText(d.down_ts) + '</td>' +
+        '<td>' + (d.recover_ts ? slaDateText(d.recover_ts) : '-') + '</td>' +
+        '<td>' + d.duration_minutes + ' min</td>' +
+        '<td><code>' + escSla(d.reason_code) + '</code></td>' +
+        '<td>' + (d.ongoing ? slaT('sla.export.ongoing', '进行中') : slaT('sla.export.recovered', '已恢复')) + '</td>' +
+        '</tr>';
+    }).join('');
+  } catch (e) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">' +
+      (e.message || '加载失败') + '</td></tr>';
+  }
+}
+
+function exportSLA(fmt) {
+  window.location.href = '/api/dashboard/sla/export?' + slaQueryString(fmt);
 }
 
 // ─── 数据管理 ─────────────────────────────────────
@@ -22559,6 +22882,31 @@ async function executeFixSql(taskId, sql) {
   }
   .mon-export-link:hover { text-decoration:underline; }
 
+  /* issue #69：在线率报表紧凑顶部。
+     全局 select{width:100%} 会让分组下拉撑满整行、把工具栏挤成多行，这里必须限宽。 */
+  .sla-head {
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+    margin:0 0 8px;
+  }
+  .sla-head h2 { margin:0;font-size:17px;font-weight:700;white-space:nowrap; }
+  .sla-head-desc { margin:0;font-size:12px;color:var(--text-muted); }
+  .sla-head-range { margin-left:auto;font-size:11px;color:var(--text-muted);white-space:nowrap; }
+  .sla-toolbar {
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    margin:0 0 10px;padding:6px 10px;
+    background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  }
+  .sla-toolbar .mon-filter-btn { padding:4px 10px;font-size:12px;border-radius:5px; }
+  .sla-toolbar .mon-filter-btn.active { box-shadow:0 0 0 2px rgba(59,130,246,.35);font-weight:600; }
+  .sla-toolbar select, .sla-toolbar input[type="date"] {
+    width:auto;min-width:0;height:26px;padding:3px 8px;font-size:12px;
+    border-radius:5px;background:var(--surface);border:1px solid var(--border);color:var(--text);
+  }
+  .sla-toolbar select { max-width:150px; }
+  .sla-sep { width:1px;height:18px;background:var(--border);flex:0 0 1px;margin:0 2px; }
+  .sla-actions { display:flex;align-items:center;gap:6px;margin-left:auto; }
+  @media (max-width:1100px) { .sla-head-desc { display:none; } }
+
   /* 自动刷新指示器 */
   .mon-refresh-indicator {
     display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);
@@ -22916,7 +23264,10 @@ async function initApp() {
   }
   // 初始加载 Pro 状态，更新侧边栏徽章
   await loadProStatus();
-  showPage('home');
+  // 支持从监控大屏汇总卡跳转：/?page=sla
+  var _deepPage = '';
+  try { _deepPage = new URLSearchParams(location.search).get('page') || ''; } catch (e) {}
+  showPage(_deepPage === 'sla' ? 'sla' : 'home');
 }
 initApp();
 

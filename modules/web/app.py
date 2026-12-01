@@ -6458,6 +6458,10 @@ def monitor_screen_page():
     S['theme_order'] = _theme_order
     S['theme_labels'] = {k: _t('webui.theme.' + k) for k in _theme_order}
     S['theme_select_title'] = _t('webui.theme_select_title')
+    # 整体 SLA 汇总卡（issue #69）：点进在线率报表页看明细
+    S['k_sla'] = _t('sla.screen_card', default='整体 SLA（30 天）')
+    S['k_sla_tip'] = _t('webui.sla_desc', default='点击查看在线率报表')
+    S['k_sla_cta'] = _t('sla.screen_cta', default='查看报表')
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])
@@ -6583,6 +6587,225 @@ def api_dashboard_history_overview():
         return jsonify(ov)
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
+
+
+# ── 在线率 / SLA（issue #69）───────────────────────────────────────
+def _sla_request_range():
+    """解析 from/to（epoch 秒）；默认最近 30 天，最长 366 天。"""
+    now = time.time()
+    try:
+        to_ts = float(request.args.get('to', now))
+    except (TypeError, ValueError):
+        to_ts = now
+    try:
+        from_ts = float(request.args.get('from', to_ts - 30 * 86400))
+    except (TypeError, ValueError):
+        from_ts = to_ts - 30 * 86400
+    if to_ts <= from_ts or (to_ts - from_ts) > 366 * 86400:
+        raise ValueError('时间范围无效')
+    return from_ts, to_ts
+
+
+def _sla_visible_instances():
+    """返回 (身份, {iid: 展示信息})；只保留当前身份可见的数据源。"""
+    from modules.pro.instance_manager import get_instance_manager
+    from modules.access import principal_from_session, filter_visible
+    user = principal_from_session()
+    rows = filter_visible(
+        user, get_instance_manager().get_all_instances(mask_password=True),
+        'instance')
+    mapping = {}
+    for inst in rows:
+        iid = str(inst.get('id') or '')
+        if iid:
+            mapping[iid] = {
+                'name': inst.get('name') or iid,
+                'group': inst.get('group') or 'default',
+                'db_type': inst.get('db_type') or '',
+            }
+    return user, mapping
+
+
+def _sla_filter_iids(mapping, group):
+    group = (group or '').strip()
+    if not group or group in ('__all__', 'all'):
+        return list(mapping)
+    return [iid for iid, info in mapping.items() if info.get('group') == group]
+
+
+@app.route('/api/dashboard/sla/summary', methods=['GET'])
+def api_dashboard_sla_summary():
+    """在线率汇总：整体 + 各实例 + 数据不足清单（仅可见数据源）。"""
+    try:
+        from_ts, to_ts = _sla_request_range()
+        _user, mapping = _sla_visible_instances()
+        iids = _sla_filter_iids(mapping, request.args.get('group'))
+        from modules.monitor.sla_metrics import build_sla_report
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        report['generated_at'] = datetime.datetime.now().isoformat()
+        return jsonify({'ok': True, **report})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)[:300]}), 500
+
+
+@app.route('/api/dashboard/sla/downtime', methods=['GET'])
+def api_dashboard_sla_downtime():
+    """宕机记录：iid 下钻需通过 assert_visible，越权返回 403。"""
+    try:
+        from_ts, to_ts = _sla_request_range()
+        from modules.access import assert_visible
+        user, mapping = _sla_visible_instances()
+        iid = (request.args.get('iid') or '').strip()
+        if iid:
+            ok, err = assert_visible(user, 'instance', iid)
+            if not ok:
+                return jsonify({'ok': False, **err}), 403
+            if iid not in mapping:
+                return jsonify({'ok': False, 'error': '资源不存在或无权访问'}), 403
+            iids = [iid]
+        else:
+            iids = _sla_filter_iids(mapping, request.args.get('group'))
+        from modules.monitor.sla_metrics import build_sla_report
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        return jsonify({'ok': True, 'from': from_ts, 'to': to_ts,
+                        'downtimes': report['downtimes'],
+                        'total': len(report['downtimes'])})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)[:300]}), 500
+
+
+def _sla_ts_text(ts):
+    if ts is None:
+        return ''
+    try:
+        return datetime.datetime.fromtimestamp(float(ts)).strftime('%Y-%m-%d %H:%M:%S')
+    except (TypeError, ValueError, OSError, OverflowError):
+        return str(ts)
+
+
+@app.route('/api/dashboard/sla/export', methods=['GET'])
+def api_dashboard_sla_export():
+    """导出 SLA 报表：xlsx（三 sheet）或 csv（三段式，带 BOM）。"""
+    try:
+        fmt = (request.args.get('format') or 'xlsx').lower()
+        if fmt not in ('xlsx', 'csv'):
+            return jsonify({'ok': False, 'error': 'format 仅支持 xlsx 或 csv'}), 400
+        from_ts, to_ts = _sla_request_range()
+        _user, mapping = _sla_visible_instances()
+        iids = _sla_filter_iids(mapping, request.args.get('group'))
+        from modules.monitor.sla_metrics import build_sla_report
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        ov = report['overall']
+        generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+        T = lambda k, d: _t(k, default=d)
+        summary_rows = [
+            (T('sla.export.range', '统计范围'),
+             '%s ~ %s' % (_sla_ts_text(from_ts), _sla_ts_text(to_ts))),
+            (T('sla.export.instances', '受监控实例数'), ov['instance_count']),
+            (T('sla.export.overall', '整体在线率(%)'), ov['sla_pct']),
+            (T('sla.export.effective', '累计有效监控(分钟)'), ov['effective_minutes']),
+            (T('sla.export.down', '累计不可用(分钟)'), ov['down_minutes']),
+            (T('sla.export.monitor', '监控异常排除(分钟)'), ov['monitor_minutes']),
+            (T('sla.export.unknown', '采样空洞排除(分钟)'), ov['unknown_minutes']),
+            (T('sla.export.downtime_count', '累计宕机次数'), ov['downtime_count']),
+            (T('sla.export.insufficient', '数据不足实例数'), ov['insufficient_count']),
+            (T('sla.export.generated', '生成时间'), generated),
+        ]
+        inst_header = [
+            T('sla.export.col.instance', '实例'), T('sla.export.col.group', '分组'),
+            T('sla.export.col.dbtype', '库型'), T('sla.export.col.sla', '在线率(%)'),
+            T('sla.export.col.effective', '有效监控(分钟)'),
+            T('sla.export.col.down', '不可用(分钟)'),
+            T('sla.export.col.monitor', '监控异常(分钟)'),
+            T('sla.export.col.unknown', '采样空洞(分钟)'),
+            T('sla.export.col.count', '宕机次数'),
+            T('sla.export.col.status', '数据状态'),
+        ]
+        inst_rows = []
+        for r in report['instances']:
+            inst_rows.append([
+                r['name'], r['group'], r['db_type'], r['sla_pct'],
+                r['effective_minutes'], r['down_minutes'], r['monitor_minutes'],
+                r['unknown_minutes'], r['downtime_count'],
+                T('sla.export.insufficient_short', '数据不足') if r['insufficient']
+                else T('sla.export.ok_short', '正常'),
+            ])
+        down_header = [
+            T('sla.export.col.instance', '实例'), T('sla.export.col.group', '分组'),
+            T('sla.export.col.down_at', '宕机时间'),
+            T('sla.export.col.recover_at', '恢复时间'),
+            T('sla.export.col.duration', '不可用时长(分钟)'),
+            T('sla.export.col.reason', '原因码'),
+            T('sla.export.col.ongoing', '是否恢复'),
+        ]
+        down_rows = [[
+            d['name'], d['group'], _sla_ts_text(d['down_ts']),
+            _sla_ts_text(d['recover_ts']), d['duration_minutes'],
+            d['reason_code'],
+            T('sla.export.ongoing', '进行中') if d['ongoing']
+            else T('sla.export.recovered', '已恢复'),
+        ] for d in report['downtimes']]
+
+        if fmt == 'xlsx':
+            from openpyxl import Workbook
+            from openpyxl.styles import Font
+            wb = Workbook()
+            ws = wb.active
+            ws.title = T('sla.export.sheet_summary', '整体汇总')
+            ws.append([T('sla.export.col.item', '项目'), T('sla.export.col.value', '值')])
+            for row in summary_rows:
+                ws.append(list(row))
+            ws2 = wb.create_sheet(T('sla.export.sheet_instances', '实例在线率'))
+            ws2.append(inst_header)
+            for row in inst_rows:
+                ws2.append(row)
+            ws3 = wb.create_sheet(T('sla.export.sheet_downtime', '宕机记录'))
+            ws3.append(down_header)
+            for row in down_rows:
+                ws3.append(row)
+            for sheet in (ws, ws2, ws3):
+                for cell in sheet[1]:
+                    cell.font = Font(bold=True)
+                sheet.freeze_panes = 'A2'
+            buf = io.BytesIO()
+            wb.save(buf)
+            body = buf.getvalue()
+            mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        else:
+            import csv
+            sio = io.StringIO()
+            sio.write('\ufeff')
+            w = csv.writer(sio)
+            w.writerow([T('sla.export.sheet_summary', '整体汇总')])
+            for row in summary_rows:
+                w.writerow(list(row))
+            w.writerow([])
+            w.writerow([T('sla.export.sheet_instances', '实例在线率')])
+            w.writerow(inst_header)
+            w.writerows(inst_rows)
+            w.writerow([])
+            w.writerow([T('sla.export.sheet_downtime', '宕机记录')])
+            w.writerow(down_header)
+            w.writerows(down_rows)
+            body = sio.getvalue().encode('utf-8')
+            mime = 'text/csv; charset=utf-8'
+
+        fname = 'raccoonx-sla-%s.%s' % (
+            datetime.datetime.now().strftime('%Y%m%d-%H%M%S'), fmt)
+        resp = Response(body, mimetype=mime)
+        resp.headers['Content-Disposition'] = 'attachment; filename="%s"' % fname
+        return resp
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)[:300]}), 500
 
 
 def _monitor_frame_label(iid, frame, im=None):

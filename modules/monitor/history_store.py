@@ -36,7 +36,8 @@ from collections import deque
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DB_PATH = os.path.join(_REPO_ROOT, 'data', 'monitor_history.db')
 
-RETENTION_DAYS = 30
+# 留存天数可配置：默认保持原有 30 天（SLA 考核走独立的 90 天 sla_history.db）
+RETENTION_DAYS = int(os.environ.get('DBCHECK_HISTORY_RETENTION_DAYS', '30'))
 FLUSH_INTERVAL = 1.0
 
 # ── 非敏感白名单列（唯一允许进库的数据）──
