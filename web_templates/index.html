@@ -12104,7 +12104,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           </div>
         </div>
 
-        <div class="overview-grid" style="margin-bottom:14px;">
+        <div class="overview-grid" id="sla-kpi-grid" style="margin-bottom:10px;">
           <div class="overview-card">
             <div class="card-header"><div class="card-icon" style="background:linear-gradient(135deg,#00b093,#008f7a)">📈</div><div class="card-title" data-i18n="sla.card_overall">整体在线率</div></div>
             <div class="card-count mon-count-blue" id="sla-kpi-overall">-</div>
@@ -22906,6 +22906,48 @@ async function executeFixSql(taskId, sql) {
   .sla-sep { width:1px;height:18px;background:var(--border);flex:0 0 1px;margin:0 2px; }
   .sla-actions { display:flex;align-items:center;gap:6px;margin-left:auto; }
   @media (max-width:1100px) { .sla-head-desc { display:none; } }
+
+  /* issue #69：在线率报表 4 张 KPI 卡紧凑化。
+     全局 .overview-card 是 40px 图标 + 16px 头间距 + 32px 数字 + 12px 内边距，
+     在这里改成「标题 + 数值同行、副标题一行」的两行卡；作用域限定 id，
+     不影响首页、慢查询、连接数等其它页面的 overview-card。 */
+  #sla-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  #sla-kpi-grid .overview-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px; row-gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  #sla-kpi-grid .overview-card .card-header {
+    grid-column: 1; grid-row: 1;
+    margin: 0; gap: 6px; min-width: 0;
+  }
+  #sla-kpi-grid .overview-card .card-icon {
+    width: 24px; height: 24px; flex: 0 0 24px;
+    border-radius: 6px; font-size: 13px;
+  }
+  #sla-kpi-grid .overview-card .card-title {
+    font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #sla-kpi-grid .overview-card .card-count {
+    grid-column: 2; grid-row: 1;
+    margin: 0; font-size: 22px; line-height: 1.1;
+    letter-spacing: -0.01em; white-space: nowrap;
+  }
+  #sla-kpi-grid .overview-card .mon-count-sub {
+    grid-column: 1 / -1; grid-row: 2;
+    margin: 0; font-size: 11px;
+  }
+  @media (max-width: 760px) {
+    #sla-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    #sla-kpi-grid .overview-card .card-count { font-size: 20px; }
+  }
 
   /* 自动刷新指示器 */
   .mon-refresh-indicator {
