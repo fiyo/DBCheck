@@ -12086,7 +12086,13 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <input type="date" id="sla-to" title="结束日期" style="display:none">
           <button class="mon-filter-btn" id="sla-custom-btn" onclick="toggleSLACustom()" data-i18n="sla.range_custom">自定义</button>
           <span class="sla-sep"></span>
-          <select id="sla-group" onchange="loadSLAPage()" title="分组筛选"><option value="" data-i18n="sla.filter_group">全部分组</option></select>
+          <div class="sla-group-pills" id="sla-group-pills" role="group" aria-label="分组筛选">
+            <span class="sla-group-label" data-i18n="webui.pro_ds_group">分组</span>
+            <button type="button" class="sla-group-pill active" data-group="" onclick="slaSelectGroup(this)" style="--gp-color:#64748B">
+              <span class="sla-group-dot"></span><span data-i18n="sla.filter_group">全部分组</span>
+            </button>
+          </div>
+          <input type="hidden" id="sla-group" value="">
           <div class="sla-actions">
             <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
             <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
@@ -14478,7 +14484,7 @@ function showPage(name) {
 }
 
 // ─── 在线率报表 SLA（issue #69）─────────────────────
-var slaState = { days: 30, custom: false, data: null, chart: null, loading: false, urlGroupApplied: false };
+var slaState = { days: 30, custom: false, data: null, chart: null, loading: false, urlGroupApplied: false, pendingGroup: '' };
 
 function slaT(key, fallback) { return i18n(key) || fallback; }
 
@@ -14506,8 +14512,8 @@ function slaBuildParams() {
     to = now;
   }
   // 大屏 SLA 卡跳转 /?page=sla&group=<code>：首次进入报表时把 URL group
-  // 存到 slaState.pendingGroup，由 slaFillGroups() 渲染完 option 后回填；
-  // 之后用户手动切换以 sel.value 为准，不被 URL 覆盖（issue #74）。
+  // 存到 slaState.pendingGroup，由 slaFillGroups() 渲染完胶囊按钮后回填隐藏域；
+  // 之后用户手动切换以隐藏域的值为准，不被 URL 覆盖（issue #74）。
   if (!slaState.urlGroupApplied) {
     slaState.urlGroupApplied = true;
     try {
@@ -14605,12 +14611,34 @@ async function loadSLAPage() {
 }
 
 // 分组选项来自全量分组接口，而不是当前筛选结果（issue #74）：
-// 否则选了「生产」后下拉只剩生产，无法再切回其它环境。
-// 保留当前选中值；URL 传入的 group 优先（大屏 SLA 卡跳转时带过来）。
+// 否则选了「生产」后只剩生产，无法再切回其它环境。
+// 以胶囊按钮呈现；隐藏域 #sla-group 只负责保存选中的英文 code，
+// 让 slaQueryString() / 导出 / 大屏跳转沿用同一取值口径。
+var SLA_GROUP_COLORS = { production: '#E24B4A', test: '#639922', development: '#3788DD' };
+
+function slaSetGroupActive(code) {
+  document.querySelectorAll('#sla-group-pills .sla-group-pill').forEach(function (b) {
+    b.classList.toggle('active', (b.getAttribute('data-group') || '') === (code || ''));
+  });
+}
+
+function slaSelectGroup(btn) {
+  var code = btn.getAttribute('data-group') || '';
+  var hidden = document.getElementById('sla-group');
+  if (!hidden || hidden.value === code) return;
+  hidden.value = code;
+  slaSetGroupActive(code);
+  loadSLAPage();
+}
+
 async function slaFillGroups() {
-  var sel = document.getElementById('sla-group');
-  if (!sel) return;
-  var current = sel.value || slaState.pendingGroup || '';
+  var box = document.getElementById('sla-group-pills');
+  var hidden = document.getElementById('sla-group');
+  if (!box || !hidden) return;
+  var current = hidden.value || slaState.pendingGroup || '';
+  // 兼容老书签里的中文分组名（内部值已改英文 code，issue #73/#74）
+  var legacy = { '生产': 'production', '测试': 'test', '开发': 'development', 'default': 'development' };
+  if (legacy[current]) current = legacy[current];
   var groups = [];
   try {
     var res = await fetch('/api/pro/groups');
@@ -14621,14 +14649,22 @@ async function slaFillGroups() {
   } catch (e) {}
   // 接口不可用时的兜底：三套标准环境（内部 code）
   if (!groups.length) groups = ['production', 'test', 'development'];
-  sel.innerHTML = '<option value="">' + slaT('sla.filter_group', '全部分组') + '</option>' +
-    groups.map(function (g) { return '<option value="' + escSla(g) + '">' + escSla(groupLabelText(g)) + '</option>'; }).join('');
-  // 兼容老书签里的中文分组名（内部值已改英文 code，issue #73/#74）
-  var legacy = { '生产': 'production', '测试': 'test', '开发': 'development', 'default': 'development' };
-  if (legacy[current]) current = legacy[current];
   // 已选分组若不在全量列表里（历史残留值）则回退「全部」
-  sel.value = current;
-  if (sel.value !== current) sel.value = '';
+  if (current && groups.indexOf(current) < 0) current = '';
+  var pill = function (code, label, i18nKey) {
+    return '<button type="button" class="sla-group-pill' + (code === current ? ' active' : '') +
+      '" data-group="' + escSla(code) + '" onclick="slaSelectGroup(this)"' +
+      ' style="--gp-color:' + (SLA_GROUP_COLORS[code] || '#64748B') + '">' +
+      '<span class="sla-group-dot"></span>' +
+      '<span data-i18n="' + escSla(i18nKey) + '">' + escSla(label) + '</span></button>';
+  };
+  var html = pill('', slaT('sla.filter_group', '全部分组'), 'sla.filter_group');
+  groups.forEach(function (g) {
+    html += pill(g, groupLabelText(g), 'webui.group.' + g);
+  });
+  box.innerHTML = '<span class="sla-group-label" data-i18n="webui.pro_ds_group">' +
+    escSla(slaT('webui.pro_ds_group', '分组')) + '</span>' + html;
+  hidden.value = current;
   slaState.pendingGroup = '';
 }
 
@@ -22926,6 +22962,41 @@ async function executeFixSql(taskId, sql) {
   .sla-sep { width:1px;height:18px;background:var(--border);flex:0 0 1px;margin:0 2px; }
   .sla-actions { display:flex;align-items:center;gap:6px;margin-left:auto; }
   @media (max-width:1100px) { .sla-head-desc { display:none; } }
+
+  /* 分组筛选：胶囊选项按钮。时间范围按钮是实心蓝色方形渐变，
+     这里用虚线容器 + 圆点胶囊 + 环境色选中态，视觉上明确区分两组控件。 */
+  .sla-group-pills {
+    display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap;
+    padding:2px 5px 2px 8px;border-radius:999px;
+    background:var(--surface);border:1px dashed var(--border);
+  }
+  .sla-group-label {
+    font-size:11px;color:var(--text-muted);white-space:nowrap;
+    margin-right:3px;letter-spacing:.02em;
+  }
+  .sla-group-pill {
+    display:inline-flex;align-items:center;gap:5px;
+    padding:3px 9px;border-radius:999px;
+    border:1px solid transparent;background:transparent;
+    color:var(--text-muted);font-size:11.5px;line-height:1.35;
+    font-weight:500;white-space:nowrap;cursor:pointer;
+    transition:background .18s,color .18s,box-shadow .18s,transform .18s;
+  }
+  .sla-group-pill:hover { background:var(--surface2);color:var(--text);transform:translateY(-1px); }
+  .sla-group-dot {
+    width:7px;height:7px;flex:0 0 7px;border-radius:50%;
+    background:var(--gp-color,#64748B);
+  }
+  .sla-group-pill.active {
+    background:var(--gp-color,#64748B);color:#fff;font-weight:600;
+    box-shadow:0 2px 6px rgba(0,0,0,.18);
+  }
+  .sla-group-pill.active:hover { background:var(--gp-color,#64748B);color:#fff; }
+  .sla-group-pill.active .sla-group-dot { background:#fff; }
+  @media (max-width:760px) {
+    .sla-group-pills { flex-wrap:wrap;border-radius:12px; }
+    .sla-actions { margin-left:0; }
+  }
 
   /* issue #69：在线率报表 4 张 KPI 卡紧凑化。
      全局 .overview-card 是 40px 图标 + 16px 头间距 + 32px 数字 + 12px 内边距，
