@@ -521,50 +521,6 @@
             80%     { transform: translateX(5px); }
         }
 
-        /* ─── 演示账户信息 ─── */
-        .demo-info {
-            margin-top: 20px;
-            padding: 14px 16px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 12px;
-            font-size: 12px;
-            color: rgba(255,255,255,0.4);
-        }
-        html[data-theme="light"] .demo-info {
-            background: rgba(10,42,110,0.04);
-            border-color: rgba(10,42,110,0.08);
-            color: #64748b;
-        }
-        .demo-info strong {
-            color: rgba(255,255,255,0.6);
-            display: block;
-            margin-bottom: 8px;
-        }
-        html[data-theme="light"] .demo-info strong { color: #1e293b; }
-        .demo-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 4px;
-        }
-        .demo-row:last-child { margin-bottom: 0; }
-        .demo-tag {
-            display: inline-block;
-            padding: 1px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: 600;
-            background: rgba(74,159,216,0.15);
-            color: var(--c-blue);
-            min-width: 48px;
-            text-align: center;
-        }
-        html[data-theme="light"] .demo-tag {
-            background: rgba(10,42,110,0.08);
-            color: var(--c-navy);
-        }
-
         /* ─── 底部版本信息 ─── */
         .login-footer {
             text-align: center;
@@ -719,9 +675,6 @@
         html[data-theme="raccoon"] .pwd-toggle:hover { color: #FF8A4C; background: rgba(255,138,76,0.08); }
         html[data-theme="raccoon"] .login-btn { background: linear-gradient(135deg, #9A3412 0%, #FF8A4C 100%); }
         html[data-theme="raccoon"] .login-btn:hover { box-shadow: 0 8px 25px rgba(194,65,12,0.45), 0 2px 8px rgba(255,138,76,0.25); }
-        html[data-theme="raccoon"] .demo-info { background: rgba(255,138,76,0.05); border-color: rgba(255,138,76,0.12); color: rgba(255,243,236,0.5); }
-        html[data-theme="raccoon"] .demo-info strong { color: rgba(255,243,236,0.7); }
-        html[data-theme="raccoon"] .demo-tag { background: rgba(255,138,76,0.15); color: #FF8A4C; }
         html[data-theme="raccoon"] .login-footer { color: rgba(255,243,236,0.4); }
         html[data-theme="raccoon"] .theme-select-login {
             background-color: rgba(36,26,20,0.72);
@@ -776,9 +729,6 @@
         html[data-theme="dawn"] .pwd-toggle:hover { color: #D96A28; background: rgba(217,106,40,0.07); }
         html[data-theme="dawn"] .login-btn { background: linear-gradient(135deg, #9A4A1E 0%, #E88A3C 100%); }
         html[data-theme="dawn"] .login-btn:hover { box-shadow: 0 8px 25px rgba(154,74,30,0.35), 0 2px 8px rgba(232,138,60,0.25); }
-        html[data-theme="dawn"] .demo-info { background: rgba(255,255,255,0.55); border-color: rgba(168,108,64,0.16); color: #7A6A5F; }
-        html[data-theme="dawn"] .demo-info strong { color: #4A362A; }
-        html[data-theme="dawn"] .demo-tag { background: rgba(217,106,40,0.12); color: #9A4A1E; }
         html[data-theme="dawn"] .login-footer { color: #7A6A5F; }
         html[data-theme="dawn"] .theme-select-login {
             background-color: rgba(255,251,246,0.80);
@@ -866,7 +816,7 @@
             background: var(--p-accent); animation-name: dotPulseWarm;
         }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.feature-icon,.demo-tag) {
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .feature-icon {
             background: var(--p-soft-bg); color: var(--p-accent);
         }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
@@ -881,9 +831,9 @@
             background: linear-gradient(90deg, transparent, var(--p-deep), var(--p-accent), transparent);
         }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.welcome-title,.demo-info strong) { color: var(--p-fg); }
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .welcome-title { color: var(--p-fg); }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.welcome-desc,.form-label,.demo-info,.login-footer) { color: var(--p-muted); }
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.welcome-desc,.form-label,.login-footer) { color: var(--p-muted); }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
             html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .form-input {
             background: var(--p-input); border-color: var(--p-input-br); color: var(--p-fg);
@@ -908,10 +858,6 @@
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
             html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-btn:hover {
             box-shadow: 0 8px 25px var(--p-shadow), 0 2px 8px var(--p-glow);
-        }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .demo-info {
-            background: var(--p-soft-bg); border-color: var(--p-card-br);
         }
         :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
             html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .theme-select-login {
@@ -1074,23 +1020,6 @@
                         <span class="btn-text" id="btn-text" data-i18n="login.button">登 录</span>
                     </button>
                 </form>
-
-                <!-- 演示账户 -->
-                <div class="demo-info">
-                    <strong data-i18n="login.demo_title">演示账户</strong>
-                    <div class="demo-row">
-                        <span class="demo-tag" data-i18n="login.demo_admin">管理员</span>
-                        <span>admin / admin123</span>
-                    </div>
-                    <div class="demo-row">
-                        <span class="demo-tag" data-i18n="login.demo_viewer">只读</span>
-                        <span>viewer / viewer123</span>
-                    </div>
-                    <div class="demo-row">
-                        <span class="demo-tag" data-i18n="login.demo_operator">运维</span>
-                        <span>operator / operator123</span>
-                    </div>
-                </div>
 
                 <!-- 底部版本 -->
                 <div class="login-footer">
