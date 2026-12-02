@@ -3109,6 +3109,18 @@ def single_inspection(args):
                                 'col3': _t('report.risk_ts_mid').format(pct=f'{used_pct:.1f}')})
                     except (ValueError, TypeError):
                         pass
+            # 表空间使用率 Top5：让 AI 看到真实数据，避免误判为监控权限问题
+            _ts_pairs = []
+            for row in ts.get('data_tablespaces', []):
+                if len(row) >= 8:
+                    try:
+                        _ts_pairs.append((str(row[0]), float(row[7])))
+                    except (ValueError, TypeError):
+                        pass
+            _ts_top5 = '\n'.join(
+                f'  - {n}: {p:.2f}%' for n, p in
+                sorted(_ts_pairs, key=lambda x: x[1], reverse=True)[:5]
+            ) or 'N/A'
             # 收集等待事件 Top5
             perf = check_results.get('性能指标', {})
             wait_top5 = perf.get('wait_events', [])[:5]
@@ -3132,6 +3144,7 @@ def single_inspection(args):
                 'uptime': os_data.get('uptime', 'N/A'),
                 'risk_count': len(risk_items),
                 'tablespace_count': len(ts.get('data_tablespaces', [])),
+                'tablespace_usage_top5': _ts_top5,
                 'wait_events_top5': wait_summary,
                 'blocked_sessions': blocked_summary,
                 'top_sql_top5': top_sql_summary,

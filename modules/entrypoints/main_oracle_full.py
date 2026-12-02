@@ -2196,7 +2196,8 @@ def extract_risks_from_unified(unified_chapters):
             name_col_idx = None
             for i, col in enumerate(columns):
                 col_s = str(col).lower()
-                if 'pct' in col_s or '%' in col_s or '使用率' in col_s or 'used_pct' in col_s:
+                if ('pct' in col_s or '%' in col_s or 'percent' in col_s
+                        or '使用率' in col_s or 'used_pct' in col_s):
                     pct_col_idx = i
                 if 'name' in col_s or '表空间' in col_s or 'tablespace' in col_s:
                     name_col_idx = i
@@ -2233,6 +2234,246 @@ def extract_risks_from_unified(unified_chapters):
                 risk_items.append(('alert', ch_title, 'high', f'发现 {len(data)} 条告警'))
 
     return risk_items, summary_items
+
+
+def _collect_ai_tablespaces(check_results, chapter_results):
+    """收集 AI 诊断用的表空间数据，返回 (rows, source)。
+
+    模板模式下「表空间」硬编码检查会被跳过（见 _TEMPLATE_COVERED），
+    真实数据显示在 chapter_results 的 tablespace_usage 查询里。AI 诊断
+    若仍只读 check_results，就会把「表空间数量」误报为 0，并进一步误导
+    为权限问题。这里优先取模板数据，回退到硬编码结果。
+
+    rows 元素格式：(tablespace_name, used_percent 或 None)。
+    """
+    rows = []
+    source = ''
+
+    # 1) 模板模式：从配置章节的表空间使用率查询提取
+    if chapter_results:
+        for ch in chapter_results:
+            for qr in ch.get('queries_results', []):
+                qkey = str(qr.get('query_key', '')).lower()
+                qdesc = str(qr.get('query_description_zh', ''))
+                if ('tablespace' not in qkey and 'tablespace' not in qdesc.lower()
+                        and '表空间' not in qdesc):
+                    continue
+                columns = [str(c).strip().lower() for c in qr.get('columns', [])]
+                # 只认带「使用率」列的查询，排除 temp_space / datafile_status 等
+                pct_idx = None
+                for i, col in enumerate(columns):
+                    if ('percent' in col or 'pct' in col or '使用率' in col):
+                        pct_idx = i
+                        break
+                if pct_idx is None:
+                    continue
+                name_idx = 0
+                for i, col in enumerate(columns):
+                    if 'name' in col or 'tablespace' in col or '表空间' in col:
+                        name_idx = i
+                        break
+                for raw in qr.get('data', []):
+                    name = (str(raw[name_idx]) if len(raw) > name_idx
+                            and raw[name_idx] is not None else 'N/A')
+                    try:
+                        pct = (float(raw[pct_idx]) if len(raw) > pct_idx
+                               and raw[pct_idx] not in (None, '', '-') else None)
+                    except (ValueError, TypeError):
+                        pct = None
+                    rows.append((name, pct))
+                if rows:
+                    source = 'template'
+                    break
+            if rows:
+                break
+
+    # 2) 硬编码回退模式
+    if not rows:
+        ts = check_results.get('表空间', {}) or {}
+        for raw in ts.get('data_tablespaces', []):
+            name = str(raw[0]) if raw else 'N/A'
+            pct = None
+            if len(raw) >= 8:
+                try:
+                    pct = float(raw[7])
+                except (ValueError, TypeError):
+                    pct = None
+            rows.append((name, pct))
+        if rows:
+            source = 'check_results'
+
+    return rows, source
+
+
+def _format_ts_usage_top5(ts_rows, top_n=5):
+    """把 (name, pct) 列表格式化为 AI 可直接引用的使用率 Top N 文本。"""
+    ranked = sorted([r for r in ts_rows if r[1] is not None],
+                    key=lambda x: x[1], reverse=True)[:top_n]
+    if not ranked:
+        return 'N/A'
+    return '\n'.join(f'  - {name}: {pct:.2f}%' for name, pct in ranked)
+
+
+def _collect_ai_wait_events(check_results, chapter_results):
+    """收集 AI 诊断用的等待事件，返回 (rows, source)。
+
+    rows 统一为 (event, total_waits, time_sec, pct, wait_class)，与硬编码
+    oracle_check_performance()['wait_events'] 同形。模板模式下数据只存在于
+    chapter_results 的 session_wait 查询中。
+    """
+    rows = []
+    source = ''
+
+    def _num(value, default=0.0):
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            return default
+
+    if chapter_results:
+        for ch in chapter_results:
+            for qr in ch.get('queries_results', []):
+                qkey = str(qr.get('query_key', '')).lower()
+                if 'wait' not in qkey:
+                    continue
+                columns = [str(c).strip().lower() for c in qr.get('columns', [])]
+                idx_event = next((i for i, c in enumerate(columns) if 'event' in c), None)
+                idx_waits = next((i for i, c in enumerate(columns)
+                                  if 'total_waits' in c or 'wait_count' in c), None)
+                idx_time = next((i for i, c in enumerate(columns)
+                                 if 'time_sec' in c or 'total_time' in c or 'time_waited' in c), None)
+                if idx_event is None or (idx_waits is None and idx_time is None):
+                    continue
+                idx_pct = next((i for i, c in enumerate(columns)
+                                if 'wait_pct' in c or 'pct' in c or 'percent' in c), None)
+                idx_class = next((i for i, c in enumerate(columns) if 'class' in c), None)
+
+                for raw in qr.get('data', []):
+                    event = str(raw[idx_event]) if len(raw) > idx_event else 'N/A'
+                    waits = (_num(raw[idx_waits]) if idx_waits is not None
+                             and len(raw) > idx_waits else 0.0)
+                    sec = 0.0
+                    if idx_time is not None and len(raw) > idx_time:
+                        sec = _num(raw[idx_time])
+                        # v$session_event / v$system_event 的 time_waited 单位是厘秒
+                        if 'sec' not in columns[idx_time]:
+                            sec /= 100.0
+                    pct = None
+                    if idx_pct is not None and len(raw) > idx_pct:
+                        try:
+                            pct = float(raw[idx_pct])
+                        except (ValueError, TypeError):
+                            pct = None
+                    wclass = (str(raw[idx_class]) if idx_class is not None
+                              and len(raw) > idx_class else '')
+                    rows.append((event, waits, round(sec, 2), pct, wclass))
+                if rows:
+                    total_waits = sum(r[1] for r in rows) or 1.0
+                    rows = [(e, w, s, round(w / total_waits * 100, 2) if p is None else p, c)
+                            for e, w, s, p, c in rows]
+                    source = 'template'
+                    break
+            if rows:
+                break
+
+    if not rows:
+        perf = check_results.get('性能指标', {}) or {}
+        for raw in perf.get('wait_events', []):
+            row = list(raw[:5])
+            row += [''] * (5 - len(row))
+            rows.append(tuple(row[:5]))
+        if rows:
+            source = 'check_results'
+
+    rows.sort(key=lambda r: (r[2], r[1]), reverse=True)
+    return rows, source
+
+
+def _collect_ai_top_sql(check_results, chapter_results):
+    """收集 AI 诊断用的 Top SQL，返回 (rows, source)。
+
+    rows 统一为 (sql_id, sql_text, buf_mb, disk_mb, executions, elapsed_sec,
+    gets_per_exec, module)，与硬编码 top_sql_buffer_gets 同形。模板模式下
+    数据只存在于 chapter_results 的 top_sql_* 查询中。
+    """
+    def _num(value, default=0.0):
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            return default
+
+    def _to_row(raw, columns):
+        def _idx(*parts):
+            for part in parts:
+                for i, col in enumerate(columns):
+                    if part in col:
+                        return i
+            return None
+
+        i_id = _idx('sql_id')
+        i_text = _idx('sql_text', 'sql_preview')
+        i_buf = _idx('buf_mb', 'buffer_gets')
+        i_disk = _idx('disk_mb', 'disk_reads')
+        i_exec = _idx('executions', 'execs')
+        i_elapsed = _idx('elapsed_sec', 'elapsed_time')
+        i_module = _idx('module')
+
+        def _val(idx, default=''):
+            return (raw[idx] if idx is not None and idx < len(raw)
+                    and raw[idx] is not None else default)
+
+        sql_id = str(_val(i_id, 'N/A'))
+        sql_text = str(_val(i_text, ''))[:80]
+        buf = _num(_val(i_buf, 0))
+        if i_buf is not None and 'buffer_gets' in columns[i_buf]:
+            buf /= 1024.0 * 1024.0
+        disk = _num(_val(i_disk, 0))
+        if i_disk is not None and 'disk_reads' in columns[i_disk]:
+            disk /= 1024.0 * 1024.0
+        execs = _num(_val(i_exec, 0))
+        elapsed = _num(_val(i_elapsed, 0))
+        if i_elapsed is not None and 'elapsed_time' in columns[i_elapsed]:
+            elapsed /= 1000000.0
+        gets_per_exec = (buf * 1024.0 * 1024.0 / execs) if execs else 0.0
+        return (sql_id, sql_text, round(buf, 2), round(disk, 2),
+                int(execs) if float(execs).is_integer() else execs,
+                round(elapsed, 2), round(gets_per_exec, 2), str(_val(i_module, '')))
+
+    rows = []
+    source = ''
+    if chapter_results:
+        candidates = []
+        # 优先按「Buffer Gets → 耗时 → CPU」顺序取，保证 AI 看到最有价值的 Top SQL
+        for wanted in ('top_sql_buffer_gets', 'top_sql_elapsed', 'top_sql_cpu'):
+            for ch in chapter_results:
+                for qr in ch.get('queries_results', []):
+                    if str(qr.get('query_key', '')).lower() != wanted or not qr.get('data'):
+                        continue
+                    columns = [str(c).strip().lower() for c in qr.get('columns', [])]
+                    if any('sql_id' in c for c in columns):
+                        candidates.append((qr, columns))
+        if not candidates:
+            for ch in chapter_results:
+                for qr in ch.get('queries_results', []):
+                    columns = [str(c).strip().lower() for c in qr.get('columns', [])]
+                    if qr.get('data') and any('sql_id' in c for c in columns):
+                        candidates.append((qr, columns))
+        if candidates:
+            qr, columns = candidates[0]
+            rows = [_to_row(raw, columns) for raw in qr['data']]
+            source = 'template'
+
+    if not rows:
+        top_sql_raw = check_results.get('Top SQL', {}) or {}
+        for raw in top_sql_raw.get('top_sql_buffer_gets', []):
+            row = list(raw[:8])
+            row += [''] * (8 - len(row))
+            rows.append(tuple(row[:8]))
+        if rows:
+            source = 'check_results'
+
+    rows.sort(key=lambda r: (r[2], r[5]), reverse=True)
+    return rows, source
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -3189,24 +3430,23 @@ def single_inspection(args):
                     _db_info.setdefault('VERSION', row[3])
             label = _db_info.get('NAME', args.servicename or args.sid or 'ORACLE')
             print(f"  🤖 {_t('oracle_log_ai_calling')} ({advisor.backend} / {advisor.model})...")
-            # 收集风险项作为上下文
+            # 收集风险项作为上下文（模板模式下数据只在 chapter_results 中）
+            ts_rows, ts_source = _collect_ai_tablespaces(check_results, chapter_results)
+            print(f"  ℹ  tablespace context: {len(ts_rows)} rows ({ts_source})")
             risk_items = []
-            ts = check_results.get('表空间', {})
-            for row in ts.get('data_tablespaces', []):
-                if len(row) >= 8 and row[7] != '-':
-                    try:
-                        used_pct = float(row[7])
-                        if used_pct > 90:
-                            risk_items.append({'col1': _t('report.risk_tablespace').format(name=row[0]), 'col2': _t('report.risk_high'),
-                                'col3': _t('report.risk_ts_high').format(pct=f'{used_pct:.1f}')})
-                        elif used_pct > 80:
-                            risk_items.append({'col1': _t('report.risk_tablespace').format(name=row[0]), 'col2': _t('report.risk_mid'),
-                                'col3': _t('report.risk_ts_mid').format(pct=f'{used_pct:.1f}')})
-                    except (ValueError, TypeError):
-                        pass
-            # 收集等待事件 Top5
-            perf = check_results.get('性能指标', {})
-            wait_top5 = perf.get('wait_events', [])[:5]
+            for ts_name, used_pct in ts_rows:
+                if used_pct is None:
+                    continue
+                if used_pct > 90:
+                    risk_items.append({'col1': _t('report.risk_tablespace').format(name=ts_name), 'col2': _t('report.risk_high'),
+                        'col3': _t('report.risk_ts_high').format(pct=f'{used_pct:.1f}')})
+                elif used_pct > 80:
+                    risk_items.append({'col1': _t('report.risk_tablespace').format(name=ts_name), 'col2': _t('report.risk_mid'),
+                        'col3': _t('report.risk_ts_mid').format(pct=f'{used_pct:.1f}')})
+            # 收集等待事件 Top5（模板模式下数据只在 chapter_results 中）
+            wait_rows, wait_source = _collect_ai_wait_events(check_results, chapter_results)
+            print(f"  ℹ  wait events context: {len(wait_rows)} rows ({wait_source})")
+            wait_top5 = wait_rows[:5]
             wait_summary = '\n'.join([_t('oracle_log_ai_wait_fmt').format(w0=w[0], w1=w[1], w2=w[2], w3=w[3])
                                       for w in wait_top5]) if wait_top5 else 'N/A'
             # 收集阻塞会话
@@ -3214,9 +3454,10 @@ def single_inspection(args):
             blocking_rows = blocked_data.get('blocking_chain', [])
             blocked_sessions = len(blocking_rows)
             blocked_summary = _t('oracle_log_ai_blocked').format(n=blocked_sessions) if blocked_sessions else _t('oracle_log_ai_no_blocked')
-            # 收集 Top SQL（按 Buffer Gets 前5）
-            top_sql_raw = check_results.get('Top SQL', {})
-            top_sql5 = top_sql_raw.get('top_sql_buffer_gets', [])[:5]
+            # 收集 Top SQL（按 Buffer Gets 前5，模板模式同样兼容）
+            top_sql_rows, sql_source = _collect_ai_top_sql(check_results, chapter_results)
+            print(f"  ℹ  top SQL context: {len(top_sql_rows)} rows ({sql_source})")
+            top_sql5 = top_sql_rows[:5]
             top_sql_summary = '\n'.join([
                 _t('oracle_log_ai_top_sql_fmt').format(s0=r[0], s1=str(r[1])[:60], s2=r[2], s4=r[4], s5=r[5])
                 for r in top_sql5]) if top_sql5 else 'N/A'
@@ -3226,7 +3467,8 @@ def single_inspection(args):
                 'hostname': _db_info.get('HOST_NAME', os_data.get('hostname', 'N/A')),
                 'uptime': os_data.get('uptime', 'N/A'),
                 'risk_count': len(risk_items),
-                'tablespace_count': len(ts.get('data_tablespaces', [])),
+                'tablespace_count': len(ts_rows),
+                'tablespace_usage_top5': _format_ts_usage_top5(ts_rows),
                 'wait_events_top5': wait_summary,
                 'blocked_sessions': blocked_summary,
                 'top_sql_top5': top_sql_summary,
