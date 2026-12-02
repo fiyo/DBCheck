@@ -7454,7 +7454,7 @@ function formatBytes(bytes) {
           if (data.ok && data.datasources && data.datasources.length > 0) {
             let list = data.datasources;
             if (currentGroupFilter) {
-              list = list.filter(ds => (ds.group || 'default') === currentGroupFilter);
+              list = list.filter(ds => (ds.group || '开发') === currentGroupFilter);
             }
             countEl.textContent = list.length;
             if (list.length === 0) {
@@ -7470,7 +7470,7 @@ function formatBytes(bytes) {
                 ? '<img src="' + logo + '" alt="' + (ds.db_type||'') + '" style="width:14px;height:14px;object-fit:contain;vertical-align:middle" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline\'"><span style="display:none">' + icon + '</span>'
                 : icon;
               const tagClass = 'tag-' + (ds.db_type === 'oracle' || ds.db_type === 'oracle_jdbc' ? 'oracle' : ds.db_type === 'sqlserver' ? 'sqlserver' : ds.db_type);
-              const groupLabel = ds.group || 'default';
+              const groupLabel = ds.group || '开发';
               return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
                 '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
                 '<div style="flex:1">' +
@@ -7500,11 +7500,9 @@ function formatBytes(bytes) {
           allChip.className = 'group-chip' + (!currentGroupFilter ? ' active' : '');
           wrap.innerHTML = data.groups.map(g => {
             const isActive = currentGroupFilter === g.name;
-            const isDefault = g.name === 'default';
-            const delBtn = isDefault ? '' : '<button onclick="event.stopPropagation();deleteGroup(\'' + g.name.replace(/'/g, "\\'") + '\')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);padding:0 2px;margin-left:4px;font-size:11px;line-height:1" title="' + i18n('webui.delete_group_title') + '">✕</button>';
-            return '<span class="group-chip' + (isActive ? ' active' : '') + '" onclick="filterByGroup(\'' + g.name.replace(/'/g, "\\'") + '\')" style="display:inline-flex;align-items:center;padding:4px 8px 4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid ' + (isActive ? 'var(--accent)' : 'transparent') + '">' +
+            return '<span class="group-chip' + (isActive ? ' active' : '') + '" onclick="filterByGroup(\'' + g.name.replace(/'/g, "\\'") + '\')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid ' + (isActive ? 'var(--accent)' : 'transparent') + '">' +
               '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (g.color||'#3788DD') + ';margin-right:6px;"></span>' +
-              escHtml(g.name) + delBtn + '</span>';
+              escHtml(g.name) + '</span>';
           }).join('');
         } catch(e) {}
       }
@@ -7527,7 +7525,7 @@ function formatBytes(bytes) {
       }
 
       async function deleteGroup(groupName) {
-        if (groupName === 'default') { toastError(i18n('webui.pro_group_delete_default')); return; }
+        if (['生产', '测试', '开发'].indexOf(groupName) >= 0) { toastError(i18n('webui.pro_group_delete_default')); return; }
         showConfirmModal(
           i18n('webui.group_delete_title'),
           i18n('webui.group_delete_confirm').replace('{}', groupName),
@@ -7562,7 +7560,7 @@ function formatBytes(bytes) {
             '<div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px">' + i18n('webui.group_create_title') + '</div>' +
             '<div style="display:grid;gap:12px">' +
               '<div><label style="font-size:12px;color:var(--text-muted)">' + i18n('webui.group_name_label') + '</label>' +
-                '<input id="group-name-input" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="default"></div>' +
+                '<input id="group-name-input" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="生产"></div>' +
               '<div><label style="font-size:12px;color:var(--text-muted)">' + i18n('webui.group_color_label') + '</label>' +
                 '<input id="group-color-input" type="color" value="#3788DD" style="width:40px;height:28px;margin-top:4px;padding:0;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer"></div>' +
             '</div>' +
@@ -7636,7 +7634,7 @@ function formatBytes(bytes) {
   '<div id="ds-trust-server-cert-wrap" style="grid-column:1/-1;display:none"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0"><input type="checkbox" id="ds-trust-server-cert" style="width:16px;height:16px;accent-color:var(--accent)" checked><span style="font-size:13px;color:var(--text-muted)">信任服务器证书 (trustServerCertificate)</span></label></div>' +
   '<div id="ds-mongo-wrap" style="grid-column:1/-1;display:none"><div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px">MongoDB 连接参数 <span style="color:#43a047">NoSQL</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label style="font-size:12px;color:var(--text-muted)">连接模式</label><select id="ds-connect-mode" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="standard">standard</option><option value="srv">srv</option></select></div><div><label style="font-size:12px;color:var(--text-muted)">认证源</label><input id="ds-auth-source" value="admin" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="admin"></div><div><label style="font-size:12px;color:var(--text-muted)">认证机制</label><input id="ds-auth-mechanism" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="SCRAM-SHA-256（留空默认）"></div><div><label style="font-size:12px;color:var(--text-muted)">副本集</label><input id="ds-replica-set" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空表示单机"></div><div><label style="font-size:12px;color:var(--text-muted)">TLS CA 证书路径</label><input id="ds-tls-ca-file" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空不使用"></div><div><label style="font-size:12px;color:var(--text-muted)">TLS 客户端证书路径</label><input id="ds-tls-cert-key-file" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空不使用"></div></div><div style="display:flex;gap:18px;margin-top:8px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ds-tls" style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text-muted)">启用 TLS</span></label><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ds-tls-allow-invalid" style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text-muted)">允许无效证书</span></label></div></div>' +
   '<div id="ds-redis-seed-wrap" style="grid-column:1/-1;display:none"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">集群种子节点 <span style="color:var(--text-muted);font-weight:normal">（多个用逗号分隔 host:port）</span></label><input id="ds-redis-seed-nodes" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="127.0.0.1:6379,127.0.0.1:6380"></div>' +
-  '<div style="grid-column:1/-1"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_group') + '</label><select id="ds-group" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="default">default</option></select></div>' +
+  '<div style="grid-column:1/-1"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_group') + '</label><select id="ds-group" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="生产">生产</option><option value="测试">测试</option><option value="开发" selected>开发</option></select></div>' +
 '</div>' +
             // SSH 配置（开关 + 下拉切换认证方式）
             '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">' +
@@ -7707,13 +7705,6 @@ function formatBytes(bytes) {
           });
         }
         onDsDbTypeChange();
-        // 填充分组 select
-        fetch('/api/pro/groups').then(r=>r.json()).then(d=>{
-          const sel = document.getElementById('ds-group');
-          if(sel && d.ok && d.groups){
-            sel.innerHTML = d.groups.map(g=>'<option value="'+escHtml(g.name)+'">'+escHtml(g.name)+'</option>').join('') + '<option value="default">default</option>';
-          }
-        });
       }
 
       let _currentDbType = '';
@@ -7983,7 +7974,7 @@ function formatBytes(bytes) {
           port: parseInt(document.getElementById('ds-port').value) || 3306,
           user: document.getElementById('ds-user').value.trim(),
           password: document.getElementById('ds-password').value || undefined,
-          group: document.getElementById('ds-group').value.trim() || 'default',
+          group: document.getElementById('ds-group').value.trim() || '开发',
         };
         const sshOn = document.getElementById('ds-ssh-section')?.style.display !== 'none';
         payload.ssh_enabled = sshOn ? 1 : 0;
@@ -8110,7 +8101,7 @@ function formatBytes(bytes) {
               // 密码留空，不回显
               document.getElementById('ds-password').placeholder = '（不修改请留空）';
               document.getElementById('ds-password').value = '';
-              document.getElementById('ds-group').value = ds.group || 'default';
+              document.getElementById('ds-group').value = ds.group || '开发';
               // 数据库名回填：按 SHOW_DB_FIELD 通用覆盖（db2/tdsqlc_mysql/插件类型此前漏填）
               if (window.SHOW_DB_FIELD && window.SHOW_DB_FIELD[ds.db_type]) {
                 document.getElementById('ds-database').value = ds.database || '';
@@ -11325,7 +11316,6 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.group_filter" data-page-node-id="6tw5NyAKDDXZEFlog8bWqM">分组筛选：</span>
             <span id="group-all-chip" class="group-chip active" onclick="filterByGroup('')" style="display:inline-block;padding:4px 12px;background:var(--surface2);border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-i18n="webui.group_all" data-page-node-id="OfW8fLPFZAvLM0iVANzxWp">全部</span>
             <span id="group-chips-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap" data-page-node-id="PUsHOMe6yZ0tb91AN1IXt5"></span>
-            <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px;margin-left:4px" onclick="showAddGroupModalFromDatasource()" data-i18n="webui.add_group_btn" data-page-node-id="7EwbNY6S2JQv6lwZxSCshh">＋分组</button>
           </div>
           <div id="datasources-list" style="margin-top:12px;" data-page-node-id="AZ5DDFCP4CD5Ua1A3i8u0s">
             <div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.datasources_empty" data-page-node-id="Nh4XmeRDS4gXlSN6qYon2K">暂无数据源，点击上方按钮添加</div>
@@ -14603,7 +14593,7 @@ function slaFillGroups(rows) {
   var current = sel.value;
   var groups = [];
   (rows || []).forEach(function (r) {
-    var g = r.group || 'default';
+    var g = r.group || '开发';
     if (groups.indexOf(g) < 0) groups.push(g);
   });
   sel.innerHTML = '<option value="">' + slaT('sla.filter_group', '全部分组') + '</option>' +

@@ -1002,7 +1002,7 @@ class ScreenCollector:
             'id': iid,  # 告警状态机按 id 跟踪实例（update() 无 id 的快照会被跳过）
             'name': inst.get('name', iid),
             'db_type': db_type,
-            'group': inst.get('group') or 'default',
+            'group': inst.get('group') or '开发',
             'host': inst.get('host', ''),
             'port': inst.get('port', ''),
             'label': "%s (%s:%s)" % (inst.get('name', iid), inst.get('host', '?'), inst.get('port', '?')),
@@ -1168,7 +1168,7 @@ class ScreenCollector:
             'id': iid,
             'name': inst.get('name', iid),
             'db_type': db_type,
-            'group': inst.get('group') or 'default',
+            'group': inst.get('group') or '开发',
             'host': inst.get('host', ''),
             'port': inst.get('port', ''),
             'label': "%s (%s:%s)" % (inst.get('name', iid), inst.get('host', '?'), inst.get('port', '?')),
@@ -1440,12 +1440,12 @@ def _filter_nodes_by_group(nodes, group):
     """按数据源分组筛选大屏节点；group 为空表示全部环境。"""
     if not group:
         return list(nodes)
-    return [n for n in nodes if (n.get('group') or 'default') == group]
+    return [n for n in nodes if (n.get('group') or '开发') == group]
 
 
 def _all_group_names(nodes):
     """节点中出现过的全部分组名，稳定排序后供大屏下拉选项使用。"""
-    return sorted(set((n.get('group') or 'default') for n in nodes))
+    return sorted(set((n.get('group') or '开发') for n in nodes))
 
 
 def assemble_overview(nodes, collector, trend=None):
@@ -1659,8 +1659,8 @@ def build_history_overview(from_ts, to_ts, at_ts, group=None):
     group_ids = None
     if group:
         group_ids = set(iid for iid, s0 in live.items()
-                        if (s0.get('group') or 'default') == group)
-        nodes = [n for n in nodes if (n.get('group') or 'default') == group]
+                        if (s0.get('group') or '开发') == group)
+        nodes = [n for n in nodes if (n.get('group') or '开发') == group]
 
     # 历史趋势：按 ts 桶聚合 qps 之和；分组模式下只累计该组实例
     agg = {}
@@ -1672,7 +1672,7 @@ def build_history_overview(from_ts, to_ts, at_ts, group=None):
     trend = [{'ts': t, 'qps': round(agg[t], 1)} for t in sorted(agg)]
 
     ov = assemble_overview(nodes, collector, trend=trend)
-    ov['all_groups'] = sorted(set((s0.get('group') or 'default')
+    ov['all_groups'] = sorted(set((s0.get('group') or '开发')
                                    for s0 in live.values()))
     ov['group'] = group or ''
     return ov

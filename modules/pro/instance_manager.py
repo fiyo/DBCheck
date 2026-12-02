@@ -220,7 +220,7 @@ class DatabaseInstance:
     ssh_key_password: str = "" # SSH 私钥密码
     ssh_enabled: bool = False  # 是否启用 SSH
     tags: List[str] = None  # 标签列表
-    group: str = "default"  # 分组
+    group: str = "开发"  # 环境分组：生产 / 测试 / 开发
     enabled: bool = True
     description: str = ""
     created_at: str = ""
@@ -287,6 +287,18 @@ class InstanceGroup:
         }
 
 
+# 数据源环境分组固定为三套（issue #73）：生产 / 测试 / 开发。
+# 老库里的 default / production / test 在加载时迁移为 开发 / 生产 / 测试；
+# 未知分组统一收敛到「开发」，不再保留自由创建的分组。
+STANDARD_GROUPS = (
+    ("生产", "生产环境", "#E24B4A"),
+    ("测试", "测试环境", "#639922"),
+    ("开发", "开发环境", "#3788DD"),
+)
+STANDARD_GROUP_NAMES = tuple(name for name, _desc, _color in STANDARD_GROUPS)
+LEGACY_GROUP_MAP = {"production": "生产", "test": "测试", "default": "开发"}
+
+
 # instances 表的唯一 schema 出口：CREATE TABLE 与存量库自动补列共用这份 DDL。
 # 新增字段只改这里即可，_load_data / _save_data 会按 PRAGMA 对比后自动补齐，
 # 不再需要为新列逐条手写 ALTER。漏写 ALTER 会让 DELETE + 全字段 INSERT 整表抛
@@ -304,7 +316,7 @@ _INSTANCES_TABLE_SQL = """
         ssh_user TEXT DEFAULT '', ssh_password TEXT DEFAULT '',
         ssh_key_file TEXT DEFAULT '', ssh_key_password TEXT DEFAULT '', ssh_enabled INTEGER DEFAULT 0,
         ssh_tunnel INTEGER DEFAULT 0,
-        tags TEXT DEFAULT '[]', "group" TEXT DEFAULT 'default',
+        tags TEXT DEFAULT '[]', "group" TEXT DEFAULT '开发',
         enabled INTEGER DEFAULT 1, description TEXT DEFAULT '',
         created_at TEXT DEFAULT '', updated_at TEXT DEFAULT '',
         connection_mode TEXT DEFAULT 'odbc',
@@ -483,11 +495,11 @@ class InstanceManager:
             except Exception:
                 pass
 
-        # 默认分组
-        if not self._groups:
-            self._groups["default"] = InstanceGroup("default", "默认分组", "#888888")
-            self._groups["production"] = InstanceGroup("production", "生产环境", "#E24B4A")
-            self._groups["test"] = InstanceGroup("test", "测试环境", "#639922")
+        # ── 环境分组标准化（issue #73）──
+        # 老库的 default / production / test 在内存中映射为 开发 / 生产 / 测试，
+        # 并持久化回库，避免下次启动或从别的进程重新读到旧分组。
+        if self._normalize_environment_groups():
+            self._save_data()
 
         # ── 跨进程缓存失效依据：读取 rev 戳 ──
         self._instances_rev = self._read_rev(self.instances_db)
@@ -663,7 +675,7 @@ class InstanceManager:
                     d.get("ssh_key_file", ""), d.get("ssh_key_password", ""), 1 if d.get("ssh_enabled") else 0,
                     1 if d.get("ssh_tunnel") else 0,
                     json.dumps(d.get("tags", []), ensure_ascii=False),
-                    d.get("group", "default"), 1 if d.get("enabled", True) else 0,
+                    self._normalize_group_name(d.get("group")), 1 if d.get("enabled", True) else 0,
                     d.get("description", ""), d.get("created_at", ""), d.get("updated_at", ""),
                     # 空值归一化，避免存量空字符串导致路由拿到无效模式。
                     # sqlserver_jdbc 类型语义即 JDBC，缺省必须归一为 'jdbc'，
@@ -871,8 +883,8 @@ class InstanceManager:
         existing_groups = {g.name for g in self.get_all_groups()}
         for g in (payload.get('groups') or []):
             try:
-                name = (g or {}).get('name')
-                if name and name not in existing_groups:
+                name = self._normalize_group_name((g or {}).get('name'))
+                if name in STANDARD_GROUP_NAMES and name not in existing_groups:
                     self.add_group(InstanceGroup(
                         name=name, description=g.get('description', ''),
                         color=g.get('color', '#378ADD')))
@@ -889,6 +901,8 @@ class InstanceManager:
                     continue
                 data = {k: v for k, v in raw.items() if k in valid_fields}
                 data['db_type'] = str(data.get('db_type') or '').lower()
+                # 导入文件里的历史分组名同样收敛到三套标准环境（issue #73）
+                data['group'] = self._normalize_group_name(data.get('group'))
                 if not (data.get('name') and data.get('db_type') and data.get('host')):
                     skipped += 1
                     errors.append(label + ' 缺少 name/db_type/host，已跳过')
@@ -1166,6 +1180,7 @@ class InstanceManager:
 
     def add_instance(self, instance: DatabaseInstance) -> Dict[str, Any]:
         """添加实例（密码自动加密）"""
+        instance.group = self._normalize_group_name(instance.group)
         if not instance.id:
             instance.id = self._generate_id(instance.name, instance.db_type)
         if instance.id in self._instances:
@@ -1194,6 +1209,8 @@ class InstanceManager:
                 if isinstance(value, str) and value == '' and key not in (
                         'ssh_host', 'ssh_user', 'ssh_key_file', 'monitor_services'):
                     continue
+                if key == 'group':
+                    value = self._normalize_group_name(value)
                 # 密码字段自动加密
                 if key in ('password', 'ssh_password', 'ssh_key_password') and value:
                     value = _encrypt_pwd(value)
@@ -1344,30 +1361,46 @@ class InstanceManager:
         return [inst for inst in self._instances.values() if inst.enabled]
 
     # 分组管理
-    def add_group(self, group: InstanceGroup) -> Dict[str, Any]:
-        """添加分组"""
-        if group.name in self._groups:
-            return {"ok": False, "message": "分组已存在"}
+    @staticmethod
+    def _normalize_group_name(name) -> str:
+        """把历史/外部传入的分组名收敛到三套标准环境。"""
+        value = str(name or '').strip()
+        value = LEGACY_GROUP_MAP.get(value, value)
+        return value if value in STANDARD_GROUP_NAMES else '开发'
 
-        self._groups[group.name] = group
+    def _normalize_environment_groups(self) -> bool:
+        """把内存中的实例分组与分组表整体归一为 生产/测试/开发，返回是否发生迁移。"""
+        changed = False
+        for inst in self._instances.values():
+            old = getattr(inst, 'group', '')
+            new = self._normalize_group_name(old)
+            if old != new:
+                inst.group = new
+                changed = True
+        if set(self._groups.keys()) != set(STANDARD_GROUP_NAMES):
+            changed = True
+        self._groups = {
+            name: InstanceGroup(name, desc, color)
+            for name, desc, color in STANDARD_GROUPS
+        }
+        return changed
+
+    def add_group(self, group: InstanceGroup) -> Dict[str, Any]:
+        """添加分组：仅允许三套标准环境，且固定存在、不可新建。"""
+        name = self._normalize_group_name(group.name)
+        if name not in STANDARD_GROUP_NAMES:
+            return {"ok": False, "message": "仅支持生产 / 测试 / 开发三个环境分组"}
+        if name in self._groups:
+            return {"ok": False, "message": "环境分组已存在"}
+
+        self._groups[name] = group
         self._save_data()
         return {"ok": True, "message": "分组添加成功"}
 
     def delete_group(self, group_name: str) -> Dict[str, Any]:
-        """删除分组"""
-        if group_name == "default":
-            return {"ok": False, "message": "默认分组不能删除"}
-
-        if group_name in self._groups:
-            # 将该分组的实例移到默认分组
-            for inst in self._instances.values():
-                if inst.group == group_name:
-                    inst.group = "default"
-
-            del self._groups[group_name]
-            self._save_data()
-            return {"ok": True, "message": "分组删除成功"}
-
+        """删除分组：三套标准环境固定保留，不允许删除。"""
+        if group_name in STANDARD_GROUP_NAMES:
+            return {"ok": False, "message": "生产 / 测试 / 开发环境分组不能删除"}
         return {"ok": False, "message": "分组不存在"}
 
     def get_all_groups(self) -> List[InstanceGroup]:
@@ -1566,7 +1599,7 @@ class InstanceManager:
                     password=row.get("password", ""),
                     service_name=row.get("service_name", ""),
                     tags=row.get("tags", "").split(","),
-                    group=row.get("group", "default"),
+                    group=row.get("group") or "开发",
                     description=row.get("description", "")
                 )
                 result = self.add_instance(instance)

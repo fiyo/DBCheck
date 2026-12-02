@@ -6620,7 +6620,7 @@ def _sla_visible_instances():
         if iid:
             mapping[iid] = {
                 'name': inst.get('name') or iid,
-                'group': inst.get('group') or 'default',
+                'group': inst.get('group') or '开发',
                 'db_type': inst.get('db_type') or '',
             }
     return user, mapping
@@ -7437,7 +7437,7 @@ def api_pro_statistics():
             by_type, by_group = {}, {}
             for inst in visible:
                 by_type[inst.get('db_type', '')] = by_type.get(inst.get('db_type', ''), 0) + 1
-                grp = inst.get('group', 'default')
+                grp = inst.get('group') or '开发'
                 by_group[grp] = by_group.get(grp, 0) + 1
             stats['total_instances'] = len(visible)
             stats['enabled_instances'] = len([i for i in visible if i.get('enabled')])
@@ -7865,7 +7865,7 @@ def api_pro_datasource_add():
             driver_version=data.get('driver_version', '') or '',
             use_sid=bool(data.get('use_sid', False)),
             tags=data.get('tags', []),
-            group=data.get('group', 'default'),
+            group=data.get('group') or '开发',
             description=data.get('description', ''),
         )
         im = get_instance_manager()
@@ -8072,7 +8072,7 @@ def api_pro_datasources_export():
                 'password': '',  # 永不导出密码
                 'service_name': inst.get('service_name', ''),
                 'sysdba': inst.get('sysdba', 0),
-                'group': inst.get('group', 'default'),
+                'group': inst.get('group') or '开发',
                 'tags': ','.join(inst.get('tags') or []),
                 'description': inst.get('description', ''),
             })
