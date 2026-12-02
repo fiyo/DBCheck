@@ -3756,3 +3756,10 @@ JA.update({
 JA.update({
   "sla.screen_cta": "レポートを見る",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+JA.update({
+  "webui.group.production": "本番",
+  "webui.group.test": "テスト",
+  "webui.group.development": "開発",
+})

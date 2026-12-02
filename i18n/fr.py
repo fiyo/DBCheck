@@ -3706,3 +3706,10 @@ FR.update({
 FR.update({
   "sla.screen_cta": "Voir le rapport",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+FR.update({
+  "webui.group.production": "Production",
+  "webui.group.test": "Test",
+  "webui.group.development": "Développement",
+})

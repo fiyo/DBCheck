@@ -3704,3 +3704,10 @@ KO.update({
 KO.update({
   "sla.screen_cta": "보고서 보기",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+KO.update({
+  "webui.group.production": "운영",
+  "webui.group.test": "테스트",
+  "webui.group.development": "개발",
+})

@@ -4081,3 +4081,10 @@ EN.update({
 EN.update({
   "sla.screen_cta": "View report",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+EN.update({
+  "webui.group.production": "Production",
+  "webui.group.test": "Test",
+  "webui.group.development": "Development",
+})

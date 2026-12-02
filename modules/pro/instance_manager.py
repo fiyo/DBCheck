@@ -220,7 +220,7 @@ class DatabaseInstance:
     ssh_key_password: str = "" # SSH 私钥密码
     ssh_enabled: bool = False  # 是否启用 SSH
     tags: List[str] = None  # 标签列表
-    group: str = "开发"  # 环境分组：生产 / 测试 / 开发
+    group: str = "development"  # 环境分组：production / test / development
     enabled: bool = True
     description: str = ""
     created_at: str = ""
@@ -287,16 +287,28 @@ class InstanceGroup:
         }
 
 
-# 数据源环境分组固定为三套（issue #73）：生产 / 测试 / 开发。
-# 老库里的 default / production / test 在加载时迁移为 开发 / 生产 / 测试；
-# 未知分组统一收敛到「开发」，不再保留自由创建的分组。
+# 数据源环境分组固定为三套（issue #73）：production / test / development。
+# 内部值统一用英文 code（稳定、与语言无关），显示名由前端 i18n 键
+# webui.group.<code> 翻译；后端不存中文，避免切换语言后要回写数据库。
+# 兼容两代历史数据：
+#   - #73 之前的 default / production / test
+#   - #73 曾写入的中文 生产 / 测试 / 开发（本轮反向迁回英文）
+# 未知分组统一收敛到 development，不再保留自由创建的分组。
 STANDARD_GROUPS = (
-    ("生产", "生产环境", "#E24B4A"),
-    ("测试", "测试环境", "#639922"),
-    ("开发", "开发环境", "#3788DD"),
+    ("production", "生产环境", "#E24B4A"),
+    ("test", "测试环境", "#639922"),
+    ("development", "开发环境", "#3788DD"),
 )
 STANDARD_GROUP_NAMES = tuple(name for name, _desc, _color in STANDARD_GROUPS)
-LEGACY_GROUP_MAP = {"production": "生产", "test": "测试", "default": "开发"}
+LEGACY_GROUP_MAP = {
+    "production": "production",
+    "test": "test",
+    "default": "development",
+    "生产": "production",
+    "测试": "test",
+    "开发": "development",
+}
+DEFAULT_GROUP = "development"
 
 
 # instances 表的唯一 schema 出口：CREATE TABLE 与存量库自动补列共用这份 DDL。
@@ -316,7 +328,7 @@ _INSTANCES_TABLE_SQL = """
         ssh_user TEXT DEFAULT '', ssh_password TEXT DEFAULT '',
         ssh_key_file TEXT DEFAULT '', ssh_key_password TEXT DEFAULT '', ssh_enabled INTEGER DEFAULT 0,
         ssh_tunnel INTEGER DEFAULT 0,
-        tags TEXT DEFAULT '[]', "group" TEXT DEFAULT '开发',
+        tags TEXT DEFAULT '[]', "group" TEXT DEFAULT 'development',
         enabled INTEGER DEFAULT 1, description TEXT DEFAULT '',
         created_at TEXT DEFAULT '', updated_at TEXT DEFAULT '',
         connection_mode TEXT DEFAULT 'odbc',
@@ -496,8 +508,8 @@ class InstanceManager:
                 pass
 
         # ── 环境分组标准化（issue #73）──
-        # 老库的 default / production / test 在内存中映射为 开发 / 生产 / 测试，
-        # 并持久化回库，避免下次启动或从别的进程重新读到旧分组。
+        # 老库的 default / production / test 与 #73 曾写入的中文 生产/测试/开发，
+        # 统一在内存中收敛为英文 code 并持久化回库，避免下次启动或别的进程读到旧分组。
         if self._normalize_environment_groups():
             self._save_data()
 
@@ -1363,13 +1375,13 @@ class InstanceManager:
     # 分组管理
     @staticmethod
     def _normalize_group_name(name) -> str:
-        """把历史/外部传入的分组名收敛到三套标准环境。"""
+        """把历史/外部传入的分组名收敛到三套标准环境的英文 code。"""
         value = str(name or '').strip()
         value = LEGACY_GROUP_MAP.get(value, value)
-        return value if value in STANDARD_GROUP_NAMES else '开发'
+        return value if value in STANDARD_GROUP_NAMES else DEFAULT_GROUP
 
     def _normalize_environment_groups(self) -> bool:
-        """把内存中的实例分组与分组表整体归一为 生产/测试/开发，返回是否发生迁移。"""
+        """把内存中的实例分组与分组表整体归一为英文 code，返回是否发生迁移。"""
         changed = False
         for inst in self._instances.values():
             old = getattr(inst, 'group', '')
@@ -1389,7 +1401,7 @@ class InstanceManager:
         """添加分组：仅允许三套标准环境，且固定存在、不可新建。"""
         name = self._normalize_group_name(group.name)
         if name not in STANDARD_GROUP_NAMES:
-            return {"ok": False, "message": "仅支持生产 / 测试 / 开发三个环境分组"}
+            return {"ok": False, "message": "仅支持 production / test / development 三个环境分组"}
         if name in self._groups:
             return {"ok": False, "message": "环境分组已存在"}
 
@@ -1400,7 +1412,7 @@ class InstanceManager:
     def delete_group(self, group_name: str) -> Dict[str, Any]:
         """删除分组：三套标准环境固定保留，不允许删除。"""
         if group_name in STANDARD_GROUP_NAMES:
-            return {"ok": False, "message": "生产 / 测试 / 开发环境分组不能删除"}
+            return {"ok": False, "message": "production / test / development 环境分组不能删除"}
         return {"ok": False, "message": "分组不存在"}
 
     def get_all_groups(self) -> List[InstanceGroup]:
@@ -1599,7 +1611,7 @@ class InstanceManager:
                     password=row.get("password", ""),
                     service_name=row.get("service_name", ""),
                     tags=row.get("tags", "").split(","),
-                    group=row.get("group") or "开发",
+                    group=row.get("group") or DEFAULT_GROUP,
                     description=row.get("description", "")
                 )
                 result = self.add_instance(instance)

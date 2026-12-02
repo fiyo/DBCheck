@@ -4082,3 +4082,10 @@ ZI.update({
 ZI.update({
   "sla.screen_cta": "查看报表",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+ZI.update({
+  "webui.group.production": "生产",
+  "webui.group.test": "测试",
+  "webui.group.development": "开发",
+})

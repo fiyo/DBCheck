@@ -1188,6 +1188,12 @@ var foldedGroups = {}; // group → true(手动开合)
 var pinnedId = null;
 var flowT = 0;
 
+// 分组内部值为英文 code，显示按当前语言翻译（S.group_labels 由后端注入）
+function groupLabelText(code){
+  var c = code || 'development';
+  return (S.group_labels && S.group_labels[c]) || c;
+}
+
 function resizeCanvas(){
   var r = topo.getBoundingClientRect();
   var dpr = window.devicePixelRatio || 1;
@@ -1243,6 +1249,8 @@ function setGroupFilter(value){
   // 宿主折线按实例缓存：换组必须清空并按新组 iid 重新回填，避免混入其它环境历史帧
   // 同时清 DOM：否则旧行与旧 canvas 滞留，新行再追加 → 重复行 + 图表叠加
   hostSeries = {}; resetHostList(); hostSeriesLastFetch = 0;
+  syncSlaLink();                          // 跳转链接同步当前分组
+  refreshSLACard();                       // 立即按新分组刷新 SLA 卡，不等 5 分钟
   if (historyMode) loadHistory(); else poll();
 }
 function renderGroupButtons(groups, echoed){
@@ -1258,7 +1266,7 @@ function renderGroupButtons(groups, echoed){
     if (!historyMode) poll();
   }
   var html = '<button class="gbtn" data-g="">' + esc(S.group_all) + '</button>' + arr.map(function(g){
-    return '<button class="gbtn" data-g="' + esc(g) + '" title="' + esc(g) + '">' + esc(g) + '</button>';
+    return '<button class="gbtn" data-g="' + esc(g) + '" title="' + esc(groupLabelText(g)) + '">' + esc(groupLabelText(g)) + '</button>';
   }).join('');
   if (el.innerHTML !== html){
     el.innerHTML = html;
@@ -1784,7 +1792,7 @@ function drawTopo(){
       ctx.fillStyle = C.nodeFill; ctx.strokeStyle = statusColor(st); ctx.lineWidth = 1.2;
       rr(h.x, h.y, h.w, h.h, 8); ctx.fill(); ctx.stroke();
       ctx.fillStyle = C.tx; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText('▤ ' + h.group, h.x + 10, h.y + 14);
+      ctx.fillText('▤ ' + groupLabelText(h.group), h.x + 10, h.y + 14);
       ctx.font = '11px sans-serif';
       ctx.fillStyle = C.ok;  ctx.fillText('●' + h.counts[0], h.x + 10, h.y + 32);
       ctx.fillStyle = C.warn; ctx.fillText('●' + h.counts[1], h.x + 56, h.y + 32);
@@ -2153,7 +2161,7 @@ topo.addEventListener('mousemove', function(e){
   var tip = document.getElementById('tip');
   // 实例指标已内联到节点卡片，仅折叠机柜节点保留悬停提示
   if (hit && hit.kind === 'fold'){
-    tip.innerHTML = '<b>▤ ' + hit.group + '</b>（' + S.fold_tip + '）<br>' +
+    tip.innerHTML = '<b>▤ ' + esc(groupLabelText(hit.group)) + '</b>（' + S.fold_tip + '）<br>' +
       '<span class="muted">' + S.total_n + ' ' + hit.total + ' ' + S.n_hosts + ' · </span>' +
       '<span style="color:' + C.ok + '">' + S.st_ok + ' ' + hit.counts[0] + '</span> ' +
       '<span style="color:' + C.warn + '">' + S.st_warn + ' ' + hit.counts[1] + '</span> ' +
@@ -2196,7 +2204,7 @@ function overviewHtml(n){
              pending: S.st_pending, unsupported: S.st_unsupported }[n.status];
   var rows = [
     [S.d_status, '<span style="color:' + statusColor(n.status) + '">' + st + '</span>'],
-    [S.d_type, dbLogoHtml(n.db_type) + ' ' + esc(n.db_type) + ' / ' + esc(n.group)],
+    [S.d_type, dbLogoHtml(n.db_type) + ' ' + esc(n.db_type) + ' / ' + esc(groupLabelText(n.group))],
     [S.d_addr, esc(n.host) + ':' + esc(n.port)],
     [S.ssh, (n.ssh && n.ssh.enabled) ? esc(n.ssh.host) + ':' + esc(n.ssh.port) + ' (' + esc(n.ssh.user) + ')' : '–'],
     [S.d_conn, n.conn ? n.conn.total + ' / ' + n.conn.max_conn : '–'],
@@ -2651,13 +2659,21 @@ async function refreshSLACard(){
   try {
     var to = Math.floor(Date.now() / 1000);
     var from = to - 30 * 86400;
-    var res = await fetch('/api/dashboard/sla/summary?from=' + from + '&to=' + to);
+    // SLA 卡跟随大屏当前环境分组（issue #74）
+    var res = await fetch('/api/dashboard/sla/summary?from=' + from + '&to=' + to + groupQuery());
     var d = await res.json();
     if (d && d.ok && d.overall) {
       var v = d.overall.sla_pct;
       setKpi('k-sla', (v === null || v === undefined) ? '–' : String(v) + '%');
     }
   } catch (e) {}
+}
+
+// 大屏 SLA 卡跳转报表时带上当前环境分组（issue #74）
+function syncSlaLink(){
+  var link = document.getElementById('kpi-sla-link');
+  if (!link) return;
+  link.href = '/?page=sla' + (groupFilter ? '&group=' + encodeURIComponent(groupFilter) : '');
 }
 
 function refresh(data){
@@ -2986,6 +3002,7 @@ setInterval(updateFreshness, 1000);
 frame();
 fetchHostSeries(true);             // 宿主折线：回填 30 分钟历史序列（首次强制，后续按需补拉）
 poll().then(scheduleNextPoll, scheduleNextPoll);
+syncSlaLink();                      // 恢复 localStorage 分组后同步跳转链接
 refreshSLACard();
 setInterval(refreshSLACard, 300000);
 </script>

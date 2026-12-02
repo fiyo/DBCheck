@@ -7454,7 +7454,7 @@ function formatBytes(bytes) {
           if (data.ok && data.datasources && data.datasources.length > 0) {
             let list = data.datasources;
             if (currentGroupFilter) {
-              list = list.filter(ds => (ds.group || '开发') === currentGroupFilter);
+              list = list.filter(ds => (ds.group || 'development') === currentGroupFilter);
             }
             countEl.textContent = list.length;
             if (list.length === 0) {
@@ -7470,7 +7470,7 @@ function formatBytes(bytes) {
                 ? '<img src="' + logo + '" alt="' + (ds.db_type||'') + '" style="width:14px;height:14px;object-fit:contain;vertical-align:middle" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline\'"><span style="display:none">' + icon + '</span>'
                 : icon;
               const tagClass = 'tag-' + (ds.db_type === 'oracle' || ds.db_type === 'oracle_jdbc' ? 'oracle' : ds.db_type === 'sqlserver' ? 'sqlserver' : ds.db_type);
-              const groupLabel = ds.group || '开发';
+              const groupLabel = groupLabelText(ds.group);
               return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
                 '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
                 '<div style="flex:1">' +
@@ -7502,7 +7502,7 @@ function formatBytes(bytes) {
             const isActive = currentGroupFilter === g.name;
             return '<span class="group-chip' + (isActive ? ' active' : '') + '" onclick="filterByGroup(\'' + g.name.replace(/'/g, "\\'") + '\')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid ' + (isActive ? 'var(--accent)' : 'transparent') + '">' +
               '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (g.color||'#3788DD') + ';margin-right:6px;"></span>' +
-              escHtml(g.name) + '</span>';
+              escHtml(groupLabelText(g.name)) + '</span>';
           }).join('');
         } catch(e) {}
       }
@@ -7525,7 +7525,7 @@ function formatBytes(bytes) {
       }
 
       async function deleteGroup(groupName) {
-        if (['生产', '测试', '开发'].indexOf(groupName) >= 0) { toastError(i18n('webui.pro_group_delete_default')); return; }
+        if (['production', 'test', 'development'].indexOf(groupName) >= 0) { toastError(i18n('webui.pro_group_delete_default')); return; }
         showConfirmModal(
           i18n('webui.group_delete_title'),
           i18n('webui.group_delete_confirm').replace('{}', groupName),
@@ -7560,7 +7560,7 @@ function formatBytes(bytes) {
             '<div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px">' + i18n('webui.group_create_title') + '</div>' +
             '<div style="display:grid;gap:12px">' +
               '<div><label style="font-size:12px;color:var(--text-muted)">' + i18n('webui.group_name_label') + '</label>' +
-                '<input id="group-name-input" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="生产"></div>' +
+                '<input id="group-name-input" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="production"></div>' +
               '<div><label style="font-size:12px;color:var(--text-muted)">' + i18n('webui.group_color_label') + '</label>' +
                 '<input id="group-color-input" type="color" value="#3788DD" style="width:40px;height:28px;margin-top:4px;padding:0;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer"></div>' +
             '</div>' +
@@ -7634,7 +7634,7 @@ function formatBytes(bytes) {
   '<div id="ds-trust-server-cert-wrap" style="grid-column:1/-1;display:none"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0"><input type="checkbox" id="ds-trust-server-cert" style="width:16px;height:16px;accent-color:var(--accent)" checked><span style="font-size:13px;color:var(--text-muted)">信任服务器证书 (trustServerCertificate)</span></label></div>' +
   '<div id="ds-mongo-wrap" style="grid-column:1/-1;display:none"><div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px">MongoDB 连接参数 <span style="color:#43a047">NoSQL</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label style="font-size:12px;color:var(--text-muted)">连接模式</label><select id="ds-connect-mode" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="standard">standard</option><option value="srv">srv</option></select></div><div><label style="font-size:12px;color:var(--text-muted)">认证源</label><input id="ds-auth-source" value="admin" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="admin"></div><div><label style="font-size:12px;color:var(--text-muted)">认证机制</label><input id="ds-auth-mechanism" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="SCRAM-SHA-256（留空默认）"></div><div><label style="font-size:12px;color:var(--text-muted)">副本集</label><input id="ds-replica-set" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空表示单机"></div><div><label style="font-size:12px;color:var(--text-muted)">TLS CA 证书路径</label><input id="ds-tls-ca-file" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空不使用"></div><div><label style="font-size:12px;color:var(--text-muted)">TLS 客户端证书路径</label><input id="ds-tls-cert-key-file" style="width:100%;margin-top:4px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="留空不使用"></div></div><div style="display:flex;gap:18px;margin-top:8px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ds-tls" style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text-muted)">启用 TLS</span></label><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ds-tls-allow-invalid" style="width:16px;height:16px;accent-color:var(--accent)" /><span style="font-size:13px;color:var(--text-muted)">允许无效证书</span></label></div></div>' +
   '<div id="ds-redis-seed-wrap" style="grid-column:1/-1;display:none"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">集群种子节点 <span style="color:var(--text-muted);font-weight:normal">（多个用逗号分隔 host:port）</span></label><input id="ds-redis-seed-nodes" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="127.0.0.1:6379,127.0.0.1:6380"></div>' +
-  '<div style="grid-column:1/-1"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_group') + '</label><select id="ds-group" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="生产">生产</option><option value="测试">测试</option><option value="开发" selected>开发</option></select></div>' +
+  '<div style="grid-column:1/-1"><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_group') + '</label><select id="ds-group" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px"><option value="production">' + groupLabelText('production') + '</option><option value="test">' + groupLabelText('test') + '</option><option value="development" selected>' + groupLabelText('development') + '</option></select></div>' +
 '</div>' +
             // SSH 配置（开关 + 下拉切换认证方式）
             '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">' +
@@ -7974,7 +7974,7 @@ function formatBytes(bytes) {
           port: parseInt(document.getElementById('ds-port').value) || 3306,
           user: document.getElementById('ds-user').value.trim(),
           password: document.getElementById('ds-password').value || undefined,
-          group: document.getElementById('ds-group').value.trim() || '开发',
+          group: document.getElementById('ds-group').value.trim() || 'development',
         };
         const sshOn = document.getElementById('ds-ssh-section')?.style.display !== 'none';
         payload.ssh_enabled = sshOn ? 1 : 0;
@@ -8101,7 +8101,7 @@ function formatBytes(bytes) {
               // 密码留空，不回显
               document.getElementById('ds-password').placeholder = '（不修改请留空）';
               document.getElementById('ds-password').value = '';
-              document.getElementById('ds-group').value = ds.group || '开发';
+              document.getElementById('ds-group').value = ds.group || 'development';
               // 数据库名回填：按 SHOW_DB_FIELD 通用覆盖（db2/tdsqlc_mysql/插件类型此前漏填）
               if (window.SHOW_DB_FIELD && window.SHOW_DB_FIELD[ds.db_type]) {
                 document.getElementById('ds-database').value = ds.database || '';
@@ -13708,6 +13708,13 @@ function i18n(key) {
   return I18N[key] !== undefined ? I18N[key] : undefined;
 }
 
+// 环境分组内部值固定为英文 code（production/test/development），
+// 显示时按当前语言翻译；缺键时回退 code 本身（issue #73）。
+function groupLabelText(code) {
+  var c = code || 'development';
+  return i18n('webui.group.' + c) || c;
+}
+
 function applyI18N() {
   try {
     document.documentElement.setAttribute('data-lang', CURRENT_LANG || 'zh');
@@ -14471,7 +14478,7 @@ function showPage(name) {
 }
 
 // ─── 在线率报表 SLA（issue #69）─────────────────────
-var slaState = { days: 30, custom: false, data: null, chart: null, loading: false };
+var slaState = { days: 30, custom: false, data: null, chart: null, loading: false, urlGroupApplied: false };
 
 function slaT(key, fallback) { return i18n(key) || fallback; }
 
@@ -14498,11 +14505,20 @@ function slaBuildParams() {
     from = now - Number(slaState.days || 30) * 86400;
     to = now;
   }
+  // 大屏 SLA 卡跳转 /?page=sla&group=<code>：首次进入报表时把 URL group
+  // 存到 slaState.pendingGroup，由 slaFillGroups() 渲染完 option 后回填；
+  // 之后用户手动切换以 sel.value 为准，不被 URL 覆盖（issue #74）。
+  if (!slaState.urlGroupApplied) {
+    slaState.urlGroupApplied = true;
+    try {
+      var urlGroup = new URLSearchParams(location.search).get('group') || '';
+      var legacy = { '生产': 'production', '测试': 'test', '开发': 'development', 'default': 'development' };
+      slaState.pendingGroup = legacy[urlGroup] || urlGroup || '';
+    } catch (e) {}
+  }
   var g = document.getElementById('sla-group');
-  return {
-    from: from, to: to,
-    group: (g && g.value) ? g.value : ''
-  };
+  var chosen = (g && g.value) || (slaState.pendingGroup || '');
+  return { from: from, to: to, group: chosen };
 }
 
 function slaQueryString(withFormat) {
@@ -14575,7 +14591,7 @@ async function loadSLAPage() {
       tip.style.display = 'none';
     }
 
-    slaFillGroups(data.instances || []);
+    await slaFillGroups();
     renderSLACards(data.instances || []);
     renderSLAChart(data.instances || []);
     await loadSLADowntime();
@@ -14588,18 +14604,32 @@ async function loadSLAPage() {
   }
 }
 
-function slaFillGroups(rows) {
+// 分组选项来自全量分组接口，而不是当前筛选结果（issue #74）：
+// 否则选了「生产」后下拉只剩生产，无法再切回其它环境。
+// 保留当前选中值；URL 传入的 group 优先（大屏 SLA 卡跳转时带过来）。
+async function slaFillGroups() {
   var sel = document.getElementById('sla-group');
-  var current = sel.value;
+  if (!sel) return;
+  var current = sel.value || slaState.pendingGroup || '';
   var groups = [];
-  (rows || []).forEach(function (r) {
-    var g = r.group || '开发';
-    if (groups.indexOf(g) < 0) groups.push(g);
-  });
+  try {
+    var res = await fetch('/api/pro/groups');
+    var data = await res.json();
+    if (data.ok && data.groups) {
+      groups = data.groups.map(function (g) { return g.name; });
+    }
+  } catch (e) {}
+  // 接口不可用时的兜底：三套标准环境（内部 code）
+  if (!groups.length) groups = ['production', 'test', 'development'];
   sel.innerHTML = '<option value="">' + slaT('sla.filter_group', '全部分组') + '</option>' +
-    groups.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
+    groups.map(function (g) { return '<option value="' + escSla(g) + '">' + escSla(groupLabelText(g)) + '</option>'; }).join('');
+  // 兼容老书签里的中文分组名（内部值已改英文 code，issue #73/#74）
+  var legacy = { '生产': 'production', '测试': 'test', '开发': 'development', 'default': 'development' };
+  if (legacy[current]) current = legacy[current];
+  // 已选分组若不在全量列表里（历史残留值）则回退「全部」
   sel.value = current;
   if (sel.value !== current) sel.value = '';
+  slaState.pendingGroup = '';
 }
 
 function escSla(s) {
@@ -14624,7 +14654,7 @@ function renderSLACards(rows) {
       (r.sla_pct !== null && r.sla_pct !== undefined && r.sla_pct < 99 ? '#ef4444' : '#00b093');
     return '<tr>' +
       '<td title="' + escSla(r.iid) + '">' + escSla(r.name) + '</td>' +
-      '<td>' + escSla(r.group) + '</td>' +
+      '<td>' + escSla(groupLabelText(r.group)) + '</td>' +
       '<td style="color:' + color + ';font-weight:600">' + pct + '</td>' +
       '<td>' + r.effective_minutes + ' min</td>' +
       '<td>' + r.down_minutes + ' min</td>' +
@@ -18434,7 +18464,7 @@ function twinRenderAll() {
 
 function twinLayout(nodes) {
   const groups = {};
-  nodes.forEach(n => { const g = n.group || '默认'; (groups[g] = groups[g] || []).push(n); });
+  nodes.forEach(n => { const g = n.group || 'development'; (groups[g] = groups[g] || []).push(n); });
   const names = Object.keys(groups).sort((a, b) => a.localeCompare(b));
   const W = 184, H = 78, COLW = W + 66, ROWH = H + 24, TOP = 64, LEFT = 56;
   let maxRows = 1;
@@ -18485,10 +18515,10 @@ function twinRenderCanvas(d) {
   // 列头（环境分组）
   let headers = '';
   L.names.forEach(g => {
-    const first = nodes.find(n => (n.group || '默认') === g);
+    const first = nodes.find(n => (n.group || 'development') === g);
     if (!first) return;
     const p = L.pos[first.iid];
-    headers += '<text x="' + (p.x + p.w / 2) + '" y="34" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--text-muted)">' + escapeHtml(g) + '</text>';
+    headers += '<text x="' + (p.x + p.w / 2) + '" y="34" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--text-muted)">' + escapeHtml(groupLabelText(g)) + '</text>';
   });
 
   // 连线（先画，节点压在上层）

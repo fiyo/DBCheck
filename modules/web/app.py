@@ -6462,6 +6462,11 @@ def monitor_screen_page():
     S['k_sla'] = _t('sla.screen_card', default='整体 SLA（30 天）')
     S['k_sla_tip'] = _t('webui.sla_desc', default='点击查看在线率报表')
     S['k_sla_cta'] = _t('sla.screen_cta', default='查看报表')
+    # 环境分组内部值为英文 code，大屏按当前语言翻译显示（issue #73）
+    S['group_labels'] = {
+        code: _t('webui.group.' + code, default=label)
+        for code, label in (('production', '生产'), ('test', '测试'), ('development', '开发'))
+    }
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])
@@ -6620,7 +6625,7 @@ def _sla_visible_instances():
         if iid:
             mapping[iid] = {
                 'name': inst.get('name') or iid,
-                'group': inst.get('group') or '开发',
+                'group': inst.get('group') or 'development',
                 'db_type': inst.get('db_type') or '',
             }
     return user, mapping
@@ -6630,6 +6635,13 @@ def _sla_filter_iids(mapping, group):
     group = (group or '').strip()
     if not group or group in ('__all__', 'all'):
         return list(mapping)
+    # 兼容老链接/老书签里的中文分组名与 default，统一映射到英文 code（issue #74）
+    try:
+        from modules.pro.instance_manager import LEGACY_GROUP_MAP
+        group = LEGACY_GROUP_MAP.get(group, group)
+    except Exception:
+        group = {'生产': 'production', '测试': 'test',
+                 '开发': 'development', 'default': 'development'}.get(group, group)
     return [iid for iid, info in mapping.items() if info.get('group') == group]
 
 
@@ -7437,7 +7449,7 @@ def api_pro_statistics():
             by_type, by_group = {}, {}
             for inst in visible:
                 by_type[inst.get('db_type', '')] = by_type.get(inst.get('db_type', ''), 0) + 1
-                grp = inst.get('group') or '开发'
+                grp = inst.get('group') or 'development'
                 by_group[grp] = by_group.get(grp, 0) + 1
             stats['total_instances'] = len(visible)
             stats['enabled_instances'] = len([i for i in visible if i.get('enabled')])
@@ -7865,7 +7877,7 @@ def api_pro_datasource_add():
             driver_version=data.get('driver_version', '') or '',
             use_sid=bool(data.get('use_sid', False)),
             tags=data.get('tags', []),
-            group=data.get('group') or '开发',
+            group=data.get('group') or 'development',
             description=data.get('description', ''),
         )
         im = get_instance_manager()
@@ -8072,7 +8084,7 @@ def api_pro_datasources_export():
                 'password': '',  # 永不导出密码
                 'service_name': inst.get('service_name', ''),
                 'sysdba': inst.get('sysdba', 0),
-                'group': inst.get('group') or '开发',
+                'group': inst.get('group') or 'development',
                 'tags': ','.join(inst.get('tags') or []),
                 'description': inst.get('description', ''),
             })

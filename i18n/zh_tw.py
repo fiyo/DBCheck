@@ -4199,3 +4199,10 @@ ZH_TW.update({
 ZH_TW.update({
   "sla.screen_cta": "查看報表",
 })
+
+# ── issue #73 数据源环境分组显示名（内部值为英文 code）──
+ZH_TW.update({
+  "webui.group.production": "生產",
+  "webui.group.test": "測試",
+  "webui.group.development": "開發",
+})

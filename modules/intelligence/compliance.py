@@ -591,7 +591,7 @@ def load_instances() -> List[Dict[str, Any]]:
                 'name': r['name'],
                 'db_type': (r['db_type'] or '').lower(),
                 'host': r['host'],
-                'group': r['group'] or '开发',
+                'group': r['group'] or 'development',
                 'tags': r['tags'] or '[]',
                 'enabled': r['enabled'],
             })
@@ -647,7 +647,7 @@ def build_overview(instances: Optional[List[Dict[str, Any]]] = None) -> Dict[str
                 'host': inst.get('host'),
                 'db_type': dt,
                 'db_type_name': _DB_TYPE_NAME_ZH.get(dt, dt),
-                'group': inst.get('group') or '开发',
+                'group': inst.get('group') or 'development',
                 'enabled': inst.get('enabled', 1),
                 'tags': inst.get('tags'),
                 'suggestions': _suggestions_for(dt),
