@@ -4089,3 +4089,9 @@ ZI.update({
   "webui.group.test": "测试",
   "webui.group.development": "开发",
 })
+
+# ── issue #76 SLA 在线率图表排序按钮 ──
+ZI.update({
+  "sla.sort_asc": "↑ 低 → 高",
+  "sla.sort_desc": "↓ 高 → 低",
+})

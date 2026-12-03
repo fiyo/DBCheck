@@ -3713,3 +3713,9 @@ DE.update({
   "webui.group.test": "Test",
   "webui.group.development": "Entwicklung",
 })
+
+# ── issue #76 SLA 在线率图表排序按钮 ──
+DE.update({
+  "sla.sort_asc": "↑ Niedrig → Hoch",
+  "sla.sort_desc": "↓ Hoch → Niedrig",
+})

@@ -3711,3 +3711,9 @@ KO.update({
   "webui.group.test": "테스트",
   "webui.group.development": "개발",
 })
+
+# ── issue #76 SLA 在线率图表排序按钮 ──
+KO.update({
+  "sla.sort_asc": "↑ 낮음 → 높음",
+  "sla.sort_desc": "↓ 높음 → 낮음",
+})

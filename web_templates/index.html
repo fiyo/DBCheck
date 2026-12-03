@@ -12124,8 +12124,14 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
         <div id="sla-insufficient-tip" style="display:none;margin-bottom:12px;padding:8px 12px;border-radius:8px;background:rgba(249,115,22,.12);color:var(--text);font-size:12px"></div>
 
-        <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text)" data-i18n="sla.chart_title">各实例在线率</h3>
-        <div id="sla-chart" style="height:300px;margin-bottom:18px"></div>
+        <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text);display:flex;align-items:center;gap:8px">
+          <span data-i18n="sla.chart_title">各实例在线率</span>
+          <span class="sla-chart-tools">
+            <button type="button" class="sla-sort-btn" id="sla-sort-asc" onclick="setSLASort('asc')" data-i18n="sla.sort_asc" title="在线率从低到高">↑ 低 → 高</button>
+            <button type="button" class="sla-sort-btn" id="sla-sort-desc" onclick="setSLASort('desc')" data-i18n="sla.sort_desc" title="在线率从高到低">↓ 高 → 低</button>
+          </span>
+        </h3>
+        <div id="sla-chart-scroll"><div id="sla-chart" style="height:300px"></div></div>
 
         <h3 style="font-size:13px;font-weight:600;margin:6px 0 10px;color:var(--text)" data-i18n="sla.table_instance">实例明细</h3>
         <div class="table-wrap" style="margin-bottom:18px">
@@ -14484,7 +14490,7 @@ function showPage(name) {
 }
 
 // ─── 在线率报表 SLA（issue #69）─────────────────────
-var slaState = { days: 30, custom: false, data: null, chart: null, loading: false, urlGroupApplied: false, pendingGroup: '' };
+var slaState = { days: 30, custom: false, data: null, chart: null, loading: false, urlGroupApplied: false, pendingGroup: '', sortOrder: 'asc' };
 
 function slaT(key, fallback) { return i18n(key) || fallback; }
 
@@ -14705,37 +14711,65 @@ function renderSLAChart(rows) {
   var el = document.getElementById('sla-chart');
   if (!el || typeof echarts === 'undefined') return;
   if (slaState.chart) { try { slaState.chart.dispose(); } catch (e) {} slaState.chart = null; }
+  // issue #76：按实例数自适应高度（每行 26px），外层容器独立纵向滚动。
+  // 原来固定 300px，几十个实例挤在一屏 → 名称截断、柱子过密、数值重叠。
+  var SLA_ROW_H = 26;
+  var arr = (rows || []).slice();
+  el.style.height = Math.max(300, arr.length * SLA_ROW_H + 24) + 'px';
   slaState.chart = echarts.init(el);
-  var sorted = (rows || []).slice().sort(function (a, b) { return (a.sla_pct || 0) - (b.sla_pct || 0); });
+  function pct(r) { return r.sla_pct === null || r.sla_pct === undefined ? -1 : Number(r.sla_pct); }
+  var desc = slaState.sortOrder === 'desc';
+  arr.sort(function (a, b) { return desc ? pct(b) - pct(a) : pct(a) - pct(b); });
+  var labelW = Math.max(140, Math.min(280, Math.round(el.clientWidth * 0.32)));
   slaState.chart.setOption({
-    grid: { left: 8, right: 60, top: 8, bottom: 8, containLabel: true },
+    grid: { left: 8, right: 64, top: 8, bottom: 8, containLabel: true },
     xAxis: { type: 'value', min: 0, max: 100, axisLabel: { formatter: '{value}%', fontSize: 11 } },
     yAxis: {
       type: 'category',
-      data: sorted.map(function (r) { return r.name; }),
-      axisLabel: { fontSize: 11, width: 160, overflow: 'truncate' }
+      data: arr.map(function (r) { return r.name; }),
+      axisLabel: { fontSize: 11, width: labelW, overflow: 'truncate', margin: 10 }
     },
     tooltip: {
-      trigger: 'axis', axisPointer: { type: 'shadow' },
+      trigger: 'axis', axisPointer: { type: 'shadow' }, appendToBody: true,
       formatter: function (p) {
-        var r = sorted[p[0].dataIndex];
-        return escSla(r.name) + '<br/>' + slaT('sla.col.sla', '在线率') + ': ' +
-          (r.sla_pct === null ? '-' : r.sla_pct + '%') + '<br/>' +
-          slaT('sla.col.down', '不可用') + ': ' + r.down_minutes + ' min';
+        var r = arr[p[0].dataIndex];
+        return '<div style="font-weight:600;margin-bottom:4px">' + escSla(r.name) + '</div>' +
+          slaT('sla.col.group', '分组') + ': ' + escSla(groupLabelText(r.group)) + '<br/>' +
+          slaT('sla.col.sla', '在线率') + ': ' +
+          (r.sla_pct === null || r.sla_pct === undefined ? '-' : r.sla_pct + '%') + '<br/>' +
+          slaT('sla.col.effective', '有效监控') + ': ' + r.effective_minutes + ' min<br/>' +
+          slaT('sla.col.down', '不可用') + ': ' + r.down_minutes + ' min<br/>' +
+          slaT('sla.col.monitor', '监控异常') + ': ' + r.monitor_minutes + ' min<br/>' +
+          slaT('sla.col.count', '宕机次数') + ': ' + r.downtime_count;
       }
     },
     series: [{
-      type: 'bar', barMaxWidth: 18,
-      data: sorted.map(function (r) {
-        var v = r.sla_pct === null || r.sla_pct === undefined ? 0 : r.sla_pct;
+      type: 'bar', barMaxWidth: 16,
+      data: arr.map(function (r) {
+        var raw = pct(r), v = raw < 0 ? 0 : raw;
         return { value: v, itemStyle: { color: r.insufficient ? '#9ca3af' : (v < 99 ? '#ef4444' : '#00b093'), borderRadius: [0, 4, 4, 0] } };
       }),
       showBackground: true, backgroundStyle: { color: 'rgba(127,127,127,.14)', borderRadius: 4 },
       label: { show: true, position: 'right', fontSize: 11,
-        formatter: function (p) { return sorted[p.dataIndex].sla_pct === null ? '-' : p.value + '%'; } }
+        formatter: function (p) {
+          var r = arr[p.dataIndex];
+          return r.sla_pct === null || r.sla_pct === undefined ? '-' : p.value + '%';
+        } }
     }]
   });
   try { slaState.chart.resize(); } catch (e) {}
+  syncSLASortBtns();
+}
+function setSLASort(order) {
+  slaState.sortOrder = order === 'desc' ? 'desc' : 'asc';
+  syncSLASortBtns();
+  renderSLAChart((slaState.data && slaState.data.instances) || []);
+}
+function syncSLASortBtns() {
+  var a = document.getElementById('sla-sort-asc');
+  var d = document.getElementById('sla-sort-desc');
+  if (a) a.classList.toggle('active', slaState.sortOrder === 'asc');
+  if (d) d.classList.toggle('active', slaState.sortOrder === 'desc');
 }
 
 async function loadSLADowntime() {
@@ -22997,6 +23031,28 @@ async function executeFixSql(taskId, sql) {
     .sla-group-pills { flex-wrap:wrap;border-radius:12px; }
     .sla-actions { margin-left:0; }
   }
+
+  /* issue #76：实例在线率图表按实例数自适应高度 + 独立纵向滚动。
+     每行固定 26px，名称与数值不会挤在一起；容器最高 340px，超出部分独立滚动。 */
+  .sla-chart-tools { margin-left:auto;display:inline-flex;align-items:center;gap:4px; }
+  .sla-sort-btn {
+    padding:2px 9px;border-radius:6px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text-muted);
+    font-size:11px;line-height:1.5;white-space:nowrap;cursor:pointer;
+    transition:background .18s,color .18s,border-color .18s;
+  }
+  .sla-sort-btn:hover { background:var(--surface2);color:var(--text);border-color:var(--text-muted); }
+  .sla-sort-btn.active { background:var(--surface2);color:var(--text);border-color:#00b093;font-weight:600; }
+  #sla-chart-scroll {
+    max-height:340px;min-height:60px;margin-bottom:18px;overflow-y:auto;overflow-x:hidden;
+    border:1px solid var(--border);border-radius:8px;background:var(--surface);
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  }
+  #sla-chart-scroll::-webkit-scrollbar { width:8px; }
+  #sla-chart-scroll::-webkit-scrollbar-track { background:transparent; }
+  #sla-chart-scroll::-webkit-scrollbar-thumb { background:var(--border);border-radius:4px; }
+  #sla-chart-scroll::-webkit-scrollbar-thumb:hover { background:var(--text-muted); }
+  @media (max-width:760px) { .sla-chart-tools { margin-left:0; } }
 
   /* issue #69：在线率报表 4 张 KPI 卡紧凑化。
      全局 .overview-card 是 40px 图标 + 16px 头间距 + 32px 数字 + 12px 内边距，

@@ -4206,3 +4206,9 @@ ZH_TW.update({
   "webui.group.test": "測試",
   "webui.group.development": "開發",
 })
+
+# ── issue #76 SLA 在线率图表排序按钮 ──
+ZH_TW.update({
+  "sla.sort_asc": "↑ 低 → 高",
+  "sla.sort_desc": "↓ 高 → 低",
+})
