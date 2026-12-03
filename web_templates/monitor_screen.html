@@ -385,11 +385,33 @@
           cursor: pointer; }
   .gbtn:hover { border-color: var(--tx2); color: var(--tx); }
   .gbtn.on { background: var(--panel2); color: var(--tx); border-color: var(--accent); }
-  #matrix-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid;
-                 grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-                 gap: 8px; padding: 4px 10px 10px; align-content: start; }
-  #matrix-grid::-webkit-scrollbar { width: 6px; }
-  #matrix-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  /* 实例矩阵分页轮播（issue #77）：每屏容量由 JS 按实测容器尺寸计算，左右滑动翻页 */
+  #matrix-viewport { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  #matrix-track { display: flex; height: 100%; width: 100%;
+                  transition: transform .45s cubic-bezier(.22,.61,.36,1); will-change: transform; }
+  .matrix-page { flex: 0 0 100%; width: 100%; min-width: 0; height: 100%;
+                 display: grid; align-content: start; gap: 8px; padding: 4px 10px 10px;
+                 grid-template-columns: repeat(var(--mx-cols, 4), minmax(0, 1fr));
+                 grid-auto-rows: var(--mx-rowh, 104px); overflow: hidden; }
+  /* 隐藏测量单元：吃同一份 .mcard 样式，供 JS 实测真实卡片高度 */
+  #matrix-probe { position: absolute; visibility: hidden; pointer-events: none;
+                  width: 158px; left: 0; top: 0; z-index: -1; }
+  #matrix-dots { flex: none; display: flex; align-items: center; justify-content: center;
+                 gap: 3px; min-height: 20px; padding-bottom: 4px; }
+  #matrix-dots-inner { display: inline-flex; align-items: center; gap: 6px; }
+  .mdot-arrow { background: none; border: none; color: var(--tx2); font-size: 16px;
+                line-height: 1; padding: 0 5px; cursor: pointer; }
+  .mdot-arrow:hover { color: var(--accent); }
+  .mdot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--tx2);
+          background: transparent; padding: 0; cursor: pointer;
+          transition: background .2s, transform .2s; }
+  .mdot:hover { background: var(--hover); }
+  .mdot.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  #matrix-auto { flex: none; background: none; border: 1px solid var(--border); border-radius: 5px;
+                 color: var(--tx2); font-size: 11px; line-height: 16px; padding: 2px 8px;
+                 cursor: pointer; white-space: nowrap; }
+  #matrix-auto:hover { border-color: var(--tx2); color: var(--tx); }
+  #matrix-auto.on { background: var(--panel2); color: var(--tx); border-color: var(--accent); }
   .mcard { position: relative; background: var(--panel2); border: 1px solid var(--border);
            border-top: 3px solid var(--ok); border-radius: 8px; padding: 7px 9px 6px;
            cursor: pointer; min-width: 0; overflow: hidden; }
@@ -636,12 +658,21 @@
         <span class="mchip c-warn" id="mf-warn" onclick="setStatusFilter('warn')"><span class="dot" style="background:var(--warn)"></span>{{ S.st_warn }} <b id="mf-n-warn">0</b></span>
         <span class="mchip c-ok" id="mf-ok" onclick="setStatusFilter('ok')"><span class="dot" style="background:var(--ok)"></span>{{ S.st_ok }} <b id="mf-n-ok">0</b></span>
         <button class="mchip on" id="matrix-sort" onclick="toggleCritFirst()">⇅ {{ S.crit_first }}</button>
+        <button class="mchip" id="matrix-auto" onclick="toggleMatrixAuto()" title="{{ S.matrix_auto_tip }}">▶ {{ S.matrix_auto }}</button>
         <span class="group-filter">
           <span>{{ S.group_filter }}</span>
           <span class="gf-buttons" id="group-buttons"></span>
         </span>
       </div>
-      <div id="matrix-grid"></div>
+      <div id="matrix-viewport">
+        <div id="matrix-track"></div>
+        <div id="matrix-probe" class="mcard"><div class="r1"><span class="lg"></span><span class="nm">探针</span></div><div class="qrow"><span class="qps">0</span></div><svg class="sp" viewBox="0 0 100 20"></svg><div class="r4">探针</div></div>
+      </div>
+      <div id="matrix-dots">
+        <button class="mdot-arrow" onclick="matrixTurn(-1)" title="‹">‹</button>
+        <span id="matrix-dots-inner"></span>
+        <button class="mdot-arrow" onclick="matrixTurn(1)" title="›">›</button>
+      </div>
     </div>
     <canvas id="topo"></canvas>
     <div class="topo-tip" id="tip"></div>
@@ -857,6 +888,7 @@ function openDetailById(iid, tab){
   detailTab = tab || 'overview';
   pinnedId = iid;
   document.getElementById('detail').style.display = 'flex';
+  matrixTimerReset();   // issue #77：详情打开期间暂停矩阵自动轮播
   var node = null;
   for (var i = 0; i < topoData.length; i++){ if (topoData[i].id === iid){ node = topoData[i]; break; } }
   // 概览用 topoData 即时渲染；连接/会话、慢查询等明细异步拉取（已截顶脱敏）
@@ -1220,6 +1252,106 @@ var viewMode = 'matrix';           // 'matrix' | 'topo'
 var statusFilter = 'all';          // 'all' | 'crit'(含 down) | 'warn' | 'ok'(含 pending)
 var critFirst = true;              // 排序：异常置顶
 
+/* ══ 实例矩阵分页轮播（issue #77）══
+   每屏容量按实测容器尺寸动态计算（列数×行数），不写死条数，适配不同分辨率；
+   默认手动切换（圆点/左右箭头），开启自动后约 8 秒翻一屏，末尾回到第一屏；
+   鼠标悬停、详情弹窗、页面不可见、切到拓扑视图时暂停计时。 */
+var MX_AUTO_KEY = 'dbcheck-screen-matrix-auto';
+var MX_AUTO_MS  = 8000;
+var matrixPage = 0, matrixPages = 1, matrixCap = 0;
+var matrixAuto = false, matrixTimer = null, matrixHover = false;
+
+/* 实测每屏容量：列数由容器宽度与 CSS minmax(158px,1fr) 推得，
+   行数由隐藏探针卡片高度 + 容器高度推得，二者相乘即一屏可容纳的实例数。 */
+function matrixMeasure(){
+  var vp = document.getElementById('matrix-viewport');
+  var probe = document.getElementById('matrix-probe');
+  if (!vp || !probe) return { cols: 1, rows: 1, cap: 1, rowH: 104 };
+  var gap = 8, padX = 20, padY = 14;
+  var contentW = Math.max(158, vp.clientWidth - padX);
+  var cols = Math.max(1, Math.floor((contentW + gap) / (158 + gap)));
+  var colW = Math.max(158, (contentW - (cols - 1) * gap) / cols);
+  probe.style.width = colW + 'px';
+  var cardH = Math.ceil(probe.getBoundingClientRect().height) || 104;
+  // 探针文字较短，真实卡片 r4 可能换行；多留 4px 余量，宁可少放一行也不裁卡片
+  var rowH = cardH + gap + 4;
+  var contentH = Math.max(rowH - gap, vp.clientHeight - padY);
+  var rows = Math.max(1, Math.floor((contentH + gap) / rowH));
+  return { cols: cols, rows: rows, cap: cols * rows, rowH: cardH };
+}
+function matrixApplyLayout(m){
+  var vp = document.getElementById('matrix-viewport');
+  if (!vp) return;
+  vp.style.setProperty('--mx-cols', m.cols);
+  vp.style.setProperty('--mx-rowh', m.rowH + 'px');
+}
+function matrixApply(instant){
+  var track = document.getElementById('matrix-track');
+  if (!track) return;
+  if (instant) track.style.transition = 'none';
+  track.style.transform = 'translateX(-' + (matrixPage * 100) + '%)';
+  if (instant){ void track.offsetWidth; track.style.transition = ''; }
+  matrixUpdateDots();
+}
+function matrixUpdateDots(){
+  var inner = document.getElementById('matrix-dots-inner');
+  var dots = document.getElementById('matrix-dots');
+  var auto = document.getElementById('matrix-auto');
+  if (!inner || !dots) return;
+  if (matrixPages <= 1){
+    inner.innerHTML = '';
+    dots.style.display = 'none';
+    if (auto) auto.style.display = 'none';
+    return;
+  }
+  dots.style.display = 'flex';
+  if (auto) auto.style.display = '';
+  if (inner.childElementCount !== matrixPages){
+    var html = '';
+    for (var i = 0; i < matrixPages; i++)
+      html += '<button class="mdot" data-i="' + i + '" title="' + (i + 1) + '/' + matrixPages +
+              '" onclick="matrixGo(' + i + ')"></button>';
+    inner.innerHTML = html;
+  }
+  Array.prototype.forEach.call(inner.querySelectorAll('.mdot'), function(b, i){
+    b.classList.toggle('on', i === matrixPage);
+  });
+}
+function matrixGo(i){
+  var n = Math.min(Math.max(i, 0), matrixPages - 1);
+  if (n === matrixPage) return;
+  matrixPage = n;
+  matrixApply();
+  matrixTimerReset();
+}
+function matrixTurn(d){ matrixGo(matrixPage + d); }
+function matrixDetailOpen(){
+  var d = document.getElementById('detail');
+  return !!d && d.style.display && d.style.display !== 'none';
+}
+function matrixTimerReset(){
+  if (matrixTimer){ clearInterval(matrixTimer); matrixTimer = null; }
+  if (!matrixAuto || matrixPages <= 1 || matrixHover || viewMode !== 'matrix' || document.hidden) return;
+  if (matrixDetailOpen()) return;
+  matrixTimer = setInterval(function(){
+    if (document.hidden || matrixHover || viewMode !== 'matrix' || matrixDetailOpen()) return;
+    matrixGo(matrixPage + 1 >= matrixPages ? 0 : matrixPage + 1);
+  }, MX_AUTO_MS);
+}
+function syncMatrixAutoBtn(){
+  var b = document.getElementById('matrix-auto');
+  if (!b) return;
+  b.classList.toggle('on', matrixAuto);
+  b.textContent = (matrixAuto ? '❚❚ ' : '▶ ') + S.matrix_auto;
+  b.title = S.matrix_auto_tip || '';
+}
+function toggleMatrixAuto(){
+  matrixAuto = !matrixAuto;
+  try { localStorage.setItem(MX_AUTO_KEY, matrixAuto ? '1' : '0'); } catch(e){}
+  syncMatrixAutoBtn();
+  matrixTimerReset();
+}
+
 /* ══ 数据源分组筛选（issue #67）══
    选项直接复用数据源管理中已配置的 group 字段（overview.all_groups 返回全量），
    不另建环境管理配置；选择持久化到 localStorage，刷新大屏自动沿用。
@@ -1289,6 +1421,7 @@ function setViewMode(m){
     document.getElementById('pageNav').style.display = 'none';
     renderMatrix();
   } else {
+    if (matrixTimer){ clearInterval(matrixTimer); matrixTimer = null; }  // 切到拓扑暂停矩阵轮播
     fittedForCount = -1;   // 隐藏期间 rect 为 0，强制下次 drawTopo 按真实可见尺寸重新拟合
     resizeCanvas();        // 恢复画布位图尺寸（隐藏期间 resize 会把它清成 0）
     updatePageNav();       // 按当前 topoPages 恢复分页器显隐
@@ -1328,8 +1461,8 @@ function mSparkSvg(sp, col){
          '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.4"/></svg>';
 }
 function renderMatrix(){
-  var grid = document.getElementById('matrix-grid');
-  if (!grid) return;
+  var track = document.getElementById('matrix-track');
+  if (!track) return;
   var all = topoData, cnt = { all: all.length, crit: 0, warn: 0, ok: 0 };
   all.forEach(function(n){
     if (n.status === 'down' || n.status === 'crit') cnt.crit++;
@@ -1354,10 +1487,23 @@ function renderMatrix(){
     return ((b.qps || 0) - (a.qps || 0));
   });
   if (!arr.length){
-    grid.innerHTML = '<div class="no-data" style="grid-column:1/-1">' + esc(S.no_data) + '</div>';
+    track.innerHTML = '<div class="matrix-page"><div class="no-data" style="grid-column:1/-1">' + esc(S.no_data) + '</div></div>';
+    matrixPages = 1; matrixPage = 0;
+    matrixApply(true); matrixTimerReset();
     return;
   }
-  grid.innerHTML = arr.map(function(n){
+  var m = matrixMeasure();
+  matrixApplyLayout(m);
+  var cap = Math.max(1, m.cap);
+  // 容量随窗口/主题变化：保持当前页语义，只做边界收敛
+  matrixCap = cap;
+  matrixPages = Math.ceil(arr.length / cap);
+  if (matrixPage >= matrixPages) matrixPage = matrixPages - 1;
+  if (matrixPage < 0) matrixPage = 0;
+  var pagesHtml = '';
+  for (var pi = 0; pi < matrixPages; pi++){
+    var seg = arr.slice(pi * cap, (pi + 1) * cap);
+    pagesHtml += '<div class="matrix-page">' + seg.map(function(n){
     var cssCol = { ok: 'var(--ok)', warn: 'var(--warn)', crit: 'var(--crit)', down: 'var(--down)', pending: 'var(--down)' }[n.status] || 'var(--ok)';
     var qCol = (n.status === 'down' || n.status === 'crit') ? 'var(--crit)' : n.status === 'warn' ? 'var(--warn)' : n.status === 'pending' ? 'var(--tx2)' : 'var(--accent)';
     var stTxt = { ok: S.st_ok, warn: S.st_warn, crit: S.st_crit, down: S.st_down, pending: S.st_pending }[n.status] || '';
@@ -1391,7 +1537,11 @@ function renderMatrix(){
            '<div class="qrow"><span class="qps">' + fmt(n.qps) + '</span><span class="qps-l">QPS</span></div>' +
            mSparkSvg(n.spark, cssCol) +
            '<div class="r4">' + r4 + '</div>' + cuBar + '</div>';
-  }).join('');
+    }).join('') + '</div>';
+  }
+  track.innerHTML = pagesHtml;
+  matrixApply(true);      // 15s 刷新重建后无动画回到当前页，避免闪回第一屏
+  matrixTimerReset();
 }
 
 /* 布局几何常量（layout 与 drawTopo 共用）；instH=82 为含内联指标的多行卡片 */
@@ -2235,6 +2385,7 @@ function overviewHtml(n){
 function closeDetail(){
   pinnedId = null;
   document.getElementById('detail').style.display = 'none';
+  matrixTimerReset();   // issue #77：关闭详情后恢复自动轮播计时
 }
 
 /* ══════════════ 数据轮询与图表刷新 ══════════════ */
@@ -2983,6 +3134,30 @@ function scheduleNextPoll(){
 }
 /* 恢复上次选择的大屏分组；若该分组已被删除，首个 overview 返回时自动回退全量 */
 try { groupFilter = localStorage.getItem(GROUP_STORAGE_KEY) || ''; } catch(e) {}
+/* issue #77：恢复矩阵轮播开关；悬停/页面隐藏暂停；容器尺寸变化时重算每屏容量 */
+try { matrixAuto = localStorage.getItem(MX_AUTO_KEY) === '1'; } catch(e){}
+syncMatrixAutoBtn();
+(function bindMatrixCarousel(){
+  var vp = document.getElementById('matrix-viewport');
+  if (vp){
+    vp.addEventListener('mouseenter', function(){
+      matrixHover = true;
+      if (matrixTimer){ clearInterval(matrixTimer); matrixTimer = null; }
+    });
+    vp.addEventListener('mouseleave', function(){ matrixHover = false; matrixTimerReset(); });
+    try {
+      new ResizeObserver(function(){
+        var m = matrixMeasure();
+        if (m.cap !== matrixCap && topoData.length) renderMatrix();
+        else matrixApplyLayout(m);
+      }).observe(vp);
+    } catch(e){}
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && matrixTimer){ clearInterval(matrixTimer); matrixTimer = null; }
+    else if (!document.hidden) matrixTimerReset();
+  });
+})();
 initTheme();           // 先按 localStorage 应用主题并重取色板（TIP_STYLE / C 就位后再建图表）
 loadDBLogos();
 initCharts();          // 页面加载即初始化所有 ECharts 占位面板（秒出基础结构）

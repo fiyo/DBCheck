@@ -6467,6 +6467,10 @@ def monitor_screen_page():
         code: _t('webui.group.' + code, default=label)
         for code, label in (('production', '生产'), ('test', '测试'), ('development', '开发'))
     }
+    # 实例矩阵分页轮播（issue #77）：文案走 i18n，缺键时中文兜底
+    S['matrix_auto'] = _t('webui.screen_matrix_auto', default='自动轮播')
+    S['matrix_auto_tip'] = _t('webui.screen_matrix_auto_tip',
+                              default='开启后每 8 秒翻到下一屏；鼠标悬停或打开详情时暂停')
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])
