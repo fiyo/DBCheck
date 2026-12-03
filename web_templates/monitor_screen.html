@@ -21,6 +21,7 @@
     --bg: #0B1220; --panel: #0E1626; --panel2: #111C30; --border: #1C2A44;
     --tx: #D7E1F0; --tx2: #8FA3C0; --accent: #00C8A0; --blue: #38BDF8;
     --ok: #22C55E; --warn: #F59E0B; --crit: #EF4444; --down: #6B7280; --pending: #7C8699;
+    --hdr-h: 50px;
     /* 派生变量：浮层/画布/悬停等历史硬编码色统一走变量，亮色主题在下方覆盖 */
     --onaccent: #04121E; --ovl: rgba(13,22,40,.96); --loadbg: rgba(11,18,32,.42);
     --scrim: rgba(3,8,18,.55); --tipbg: #131E33; --nodebg: #13223C;
@@ -100,19 +101,30 @@
   }
   /* ── 顶栏 ── */
   header {
-    height: 56px; flex: none; display: flex; align-items: center; gap: 18px;
-    padding: 0 18px; border-bottom: 1px solid var(--border); background: var(--panel);
+    height: var(--hdr-h); flex: none; display: flex; align-items: center; gap: 12px;
+    padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--panel);
+    overflow: hidden; position: relative;
   }
-  .logo { display: flex; align-items: baseline; gap: 8px; }
-  .logo b { font-size: 19px; color: var(--accent); letter-spacing: .5px; }
-  .logo span { font-size: 13px; color: var(--tx2); }
-  .kpis { display: flex; gap: 10px; margin-left: 12px; flex: 1; min-width: 0; flex-wrap: nowrap; }
+  /* 顶部一道极淡的强调线，低分辨率下也能把顶栏与下方内容分清楚 */
+  header::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.28;
+    pointer-events:none;
+  }
+  .logo { display: flex; align-items: baseline; gap: 7px; flex: none; min-width: 0; }
+  .logo b { font-size: 17px; color: var(--accent); letter-spacing: .3px; }
+  .logo span { font-size: 11px; color: var(--tx2); white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }
+  .kpis { display: flex; gap: 7px; margin-left: 2px; flex: 1 1 auto; min-width: 0;
+          flex-wrap: nowrap; overflow: hidden; }
   .kpi {
-    background: var(--panel2); border: 1px solid var(--border); border-radius: 9px;
-    padding: 5px 12px; min-width: 86px; text-align: center; white-space: nowrap;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 3px 9px; min-width: 64px; max-width: 112px; text-align: center;
+    white-space: nowrap; flex: 0 1 auto;
   }
-  .kpi .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .kpi .l { font-size: 11px; color: var(--tx2); }
+  .kpi .v { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kpi .l { font-size: 10px; color: var(--tx2); line-height: 1.25;
+            overflow: hidden; text-overflow: ellipsis; }
   .kpi.ok .v { color: var(--ok); } .kpi.warn .v { color: var(--warn); }
   .kpi.crit .v { color: var(--crit); } .kpi.acc .v { color: var(--accent); }
   .kpi.blue .v { color: var(--blue); }
@@ -120,33 +132,59 @@
      文字用 --onaccent，十套主题下与 accent 背景均保持可读。 */
   .kpi-sla-btn {
     cursor:pointer;text-decoration:none;background:var(--accent);color:var(--onaccent);
-    border:1px solid var(--accent);box-shadow:0 2px 10px rgba(0,176,147,.28),inset 0 1px 0 rgba(255,255,255,.2);
+    border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,176,147,.18),inset 0 1px 0 rgba(255,255,255,.18);
     transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
-    animation:slaGlow 3.2s ease-in-out infinite;
+    animation:slaGlow 3.4s ease-in-out infinite;
   }
-  .kpi-sla-btn .v { color:var(--onaccent);font-weight:700; }
-  .kpi-sla-btn .l { color:var(--onaccent);opacity:.92; }
-  .kpi-sla-btn .sla-go { margin-left:6px;font-size:13px;font-weight:700; }
-  .kpi-sla-btn .sla-cta { font-weight:700;text-decoration:underline;text-underline-offset:2px; }
-  .kpi-sla-btn:hover { transform:translateY(-2px);filter:brightness(1.08);
-    box-shadow:0 6px 18px rgba(0,176,147,.5);animation:none; }
+  .kpi-sla-btn .v { color:var(--onaccent);font-weight:700;font-size:14px; }
+  .kpi-sla-btn .l { color:var(--onaccent);opacity:.92;font-size:10px; }
+  .kpi-sla-btn .sla-go { margin-left:4px;font-size:11px;font-weight:700; }
+  .kpi-sla-btn .sla-cta { font-weight:700;font-size:10px;text-decoration:underline;text-underline-offset:2px; }
+  .kpi-sla-btn:hover { transform:translateY(-1px);filter:brightness(1.08);
+    box-shadow:0 4px 12px rgba(0,176,147,.35);animation:none; }
   .kpi-sla-btn:active { transform:translateY(0); }
   @keyframes slaGlow {
-    0%,100% { box-shadow:0 2px 10px rgba(0,176,147,.28),inset 0 1px 0 rgba(255,255,255,.2); }
-    50%     { box-shadow:0 2px 16px rgba(0,176,147,.55),inset 0 1px 0 rgba(255,255,255,.2); }
+    0%,100% { box-shadow:0 2px 8px rgba(0,176,147,.18),inset 0 1px 0 rgba(255,255,255,.18); }
+    50%     { box-shadow:0 2px 12px rgba(0,176,147,.38),inset 0 1px 0 rgba(255,255,255,.18); }
   }
   @media (prefers-reduced-motion:reduce) { .kpi-sla-btn { animation:none; } }
-  @media (max-width:1500px) { .kpi-sla-btn .sla-cta { display:none; } }
-  #hist-badge { display: none; align-self: center; padding: 2px 10px; font-size: 11px;
-                color: var(--tx2); border: 1px dashed var(--border); border-radius: 10px;
+  /* 右侧整组：时钟 / 新鲜度 / 主题 / 操作按钮，统一尺寸，窄屏时整体收缩 */
+  .hdr-side { flex: none; display: flex; align-items: center; gap: 7px; margin-left: auto; }
+  #hist-badge { display: none; align-self: center; padding: 1px 7px; font-size: 10px;
+                color: var(--tx2); border: 1px dashed var(--border); border-radius: 9px;
                 white-space: nowrap; }
   #hist-badge.show { display: inline-block; }
-  #clock { font-size: 15px; color: var(--tx2); font-variant-numeric: tabular-nums; }
-  #btn-fs {
-    background: var(--panel2); color: var(--tx); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+  #clock { font-size: 12px; color: var(--tx2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hdr-btn, .theme-select-screen {
+    height: 28px; background: var(--panel2); color: var(--tx); border: 1px solid var(--border);
+    border-radius: 7px; padding: 0 9px; font-size: 11.5px; cursor: pointer; line-height: 1;
+    white-space: nowrap;
   }
-  #btn-fs:hover { border-color: var(--accent); color: var(--accent); }
+  .hdr-btn:hover, .theme-select-screen:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-select-screen { max-width: 96px; padding-right: 6px; }
+  .theme-select-screen option { background: var(--panel); color: var(--tx); font-size: 11px; }
+  /* 分辨率收窄时按「间距 → 文案 → 次要元素」的顺序收缩，始终不挤压主体高度 */
+  @media (max-width:1600px) {
+    header { gap: 9px; padding: 0 10px; }
+    .logo span { max-width: 150px; }
+    .kpi { min-width: 58px; padding: 3px 7px; }
+    .kpi .v { font-size: 14px; }
+    .hdr-side { gap: 5px; }
+    .hdr-btn, .theme-select-screen { padding: 0 7px; font-size: 11px; }
+    #clock { font-size: 11px; }
+    .kpi-sla-btn .sla-cta { display: none; }
+  }
+  @media (max-width:1366px) {
+    .logo span { display: none; }
+    .kpi { min-width: 54px; max-width: 90px; }
+    .kpi .l { font-size: 9px; }
+    .theme-select-screen { max-width: 72px; }
+    .hdr-btn { padding: 0 6px; font-size: 10.5px; }
+  }
+  @media (max-width:1100px) {
+    #freshness { display: none; }
+    .kpi { min-width: 50px; padding: 3px 5px; }
+  }
   /* ── 主体三栏 ── */
   main { flex: 1; display: grid; grid-template-columns: 23% 1fr 23%; gap: 10px; padding: 10px; min-height: 0; }
   aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -487,7 +525,7 @@
   @keyframes pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
   /* ── 全局「努力读取监控数据」横幅：顶部居中，明显提示数据加载中 ── */
   #loading-bar {
-    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: calc(var(--hdr-h) + 4px); left: 50%; transform: translateX(-50%);
     z-index: 45; display: none; align-items: center; gap: 9px;
     background: var(--ovl); border: 1px solid var(--accent);
     color: var(--tx); font-size: 12.5px; padding: 6px 16px; border-radius: 20px;
@@ -501,7 +539,7 @@
   }
   /* ── 全局错误 / 引导横幅：数据获取失败 / 无实例 / 采集器未启动 ── */
   .status-bar {
-    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: calc(var(--hdr-h) + 4px); left: 50%; transform: translateX(-50%);
     z-index: 46; display: none; align-items: center; gap: 9px;
     font-size: 12.5px; padding: 6px 16px; border-radius: 20px;
     box-shadow: 0 6px 22px rgba(0, 0, 0, .55); max-width: 92vw;
@@ -516,29 +554,22 @@
     background: var(--ovl); border: 1px solid var(--blue); color: var(--tx);
   }
   #guide-bar .sb-icon { color: var(--blue); }
-  #freshness { font-size: 12px; color: var(--tx2); font-variant-numeric: tabular-nums;
-    padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; min-width: 92px; text-align: center; }
+  #freshness { font-size: 11px; color: var(--tx2); font-variant-numeric: tabular-nums;
+    padding: 3px 8px; border: 1px solid var(--border); border-radius: 7px; min-width: 76px;
+    text-align: center; white-space: nowrap; }
   #freshness.stale { color: var(--crit); border-color: var(--crit); }
   .trend-toggle { float: right; font-size: 11px; font-weight: 400; margin-top: -1px; }
   .trend-toggle button { background: transparent; color: var(--tx2); border: 1px solid var(--border);
     border-radius: 6px; padding: 1px 8px; margin-left: 4px; cursor: pointer; font-size: 11px; }
   .trend-toggle button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); font-weight: 600; }
   /* ── 阈值设置抽屉 ── */
-  #btn-th {
-    background: var(--panel2); color: var(--tx); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer;
-  }
-  #btn-th:hover { border-color: var(--accent); color: var(--accent); }
-  #btn-hist {
-    background: var(--panel2); color: var(--tx); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer;
-  }
-  #btn-hist:hover { border-color: var(--accent); color: var(--accent); }
+  /* 顶栏按钮尺寸统一由 .hdr-btn 控制；这里只保留状态色 */
+  #btn-th:hover, #btn-hist:hover { border-color: var(--accent); color: var(--accent); }
   #btn-hist.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); font-weight: 600; }
 
   /* ── 历史回放条 ── */
   #hist-bar {
-    position: fixed; left: 0; right: 0; top: 56px; z-index: 40;
+    position: fixed; left: 0; right: 0; top: var(--hdr-h); z-index: 40;
     display: none; align-items: center; gap: 14px;
     padding: 8px 18px; background: var(--ovl);
     border-bottom: 1px solid var(--border); color: var(--tx);
@@ -601,23 +632,25 @@
 <header>
   <div class="logo"><b>RaccoonX</b><span>{{ S.subtitle }} · {{ version }}</span></div>
   <div class="kpis">
-    <div class="kpi ok"><div class="v" id="k-online">–</div><div class="l">{{ S.k_online }}</div></div>
-    <div class="kpi warn"><div class="v" id="k-warn">–</div><div class="l">{{ S.k_warn }}</div></div>
-    <div class="kpi crit"><div class="v" id="k-crit">–</div><div class="l">{{ S.k_crit }}</div></div>
-    <div class="kpi blue"><div class="v" id="k-conn">–</div><div class="l">{{ S.k_conn }}</div></div>
-    <div class="kpi acc"><div class="v" id="k-qps">–</div><div class="l">{{ S.k_qps }}</div></div>
-    <div class="kpi acc"><div class="v" id="k-tps">–</div><div class="l">{{ S.k_tps }}</div></div>
+    <div class="kpi ok" title="{{ S.k_online }}"><div class="v" id="k-online">–</div><div class="l">{{ S.k_online }}</div></div>
+    <div class="kpi warn" title="{{ S.k_warn }}"><div class="v" id="k-warn">–</div><div class="l">{{ S.k_warn }}</div></div>
+    <div class="kpi crit" title="{{ S.k_crit }}"><div class="v" id="k-crit">–</div><div class="l">{{ S.k_crit }}</div></div>
+    <div class="kpi blue" title="{{ S.k_conn }}"><div class="v" id="k-conn">–</div><div class="l">{{ S.k_conn }}</div></div>
+    <div class="kpi acc" title="{{ S.k_qps }}"><div class="v" id="k-qps">–</div><div class="l">{{ S.k_qps }}</div></div>
+    <div class="kpi acc" title="{{ S.k_tps }}"><div class="v" id="k-tps">–</div><div class="l">{{ S.k_tps }}</div></div>
     <a class="kpi kpi-sla-btn" id="kpi-sla-link" href="/?page=sla" target="_blank" title="{{ S.k_sla_tip }}" aria-label="{{ S.k_sla_tip }}"><div class="v"><span id="k-sla">–</span><span class="sla-go">↗</span></div><div class="l">{{ S.k_sla }}<span class="sla-cta"> · {{ S.k_sla_cta }} →</span></div></a>
     <span id="hist-badge">{{ S.hist_ns }}</span>
   </div>
-  <div id="clock">--:--:--</div>
-  <div id="freshness" class="fresh" title="">–</div>
-  <select class="theme-select-screen" id="theme-select" onchange="setTheme(this.value)" title="{{ S.theme_select_title }}" aria-label="{{ S.theme_select_title }}">
-    {% for tk in S.theme_order %}<option value="{{ tk }}">{{ S.theme_labels[tk] }}</option>{% endfor %}
-  </select>
-  <button id="btn-fs" onclick="toggleFs()">{{ S.btn_fs }}</button>
-  <button id="btn-th" onclick="openSettings()" title="{{ S.th_tip }}">{{ S.th_btn }}</button>
-  <button id="btn-hist" onclick="toggleHistory()" title="{{ S.hist_tip }}">{{ S.hist_btn }}</button>
+  <div class="hdr-side">
+    <div id="clock">--:--:--</div>
+    <div id="freshness" class="fresh" title="">–</div>
+    <select class="theme-select-screen" id="theme-select" onchange="setTheme(this.value)" title="{{ S.theme_select_title }}" aria-label="{{ S.theme_select_title }}">
+      {% for tk in S.theme_order %}<option value="{{ tk }}">{{ S.theme_labels[tk] }}</option>{% endfor %}
+    </select>
+    <button class="hdr-btn" id="btn-fs" onclick="toggleFs()">{{ S.btn_fs }}</button>
+    <button class="hdr-btn" id="btn-th" onclick="openSettings()" title="{{ S.th_tip }}">{{ S.th_btn }}</button>
+    <button class="hdr-btn" id="btn-hist" onclick="toggleHistory()" title="{{ S.hist_tip }}">{{ S.hist_btn }}</button>
+  </div>
 </header>
 
 <div id="loading-bar"><span class="spin-dot"></span><span id="loading-bar-txt"></span></div>
