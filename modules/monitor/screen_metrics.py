@@ -143,18 +143,26 @@ ORACLE_STAT_SQL = (
 )
 
 ORACLE_TBS_SQL = (
-    "SELECT df.tablespace_name AS name, "
-    "ROUND(SUM(df.bytes) / 1048576, 1) AS total_mb, "
+    # df / fr 必须各自先聚合成一行再 JOIN：老的写法把按表空间汇总的 free_bytes
+    # 再按每个数据文件重复 SUM，free_mb 会被数据文件数放大，free_pct 因此可能 >100%
+    "WITH df_agg AS ("
+    "  SELECT tablespace_name, "
+    "         SUM(bytes) AS total_bytes, "
     # 最大可用容量：AUTOEXTEND 数据文件取 MAXBYTES 上限（无上限/未开启取当前 bytes），
     # 剩余率按「最大可用」口径计算，避免可扩展表空间误告警（#61）
-    "ROUND(SUM(CASE WHEN df.autoextensible = 'YES' "
-    "            THEN GREATEST(df.maxbytes, df.bytes) ELSE df.bytes END) / 1048576, 1) AS max_mb, "
-    "ROUND(NVL(SUM(fr.free_bytes), 0) / 1048576, 1) AS free_mb "
-    "FROM dba_data_files df "
-    "LEFT JOIN (SELECT tablespace_name, SUM(bytes) AS free_bytes "
-    "           FROM dba_free_space GROUP BY tablespace_name) fr "
-    "  ON fr.tablespace_name = df.tablespace_name "
-    "GROUP BY df.tablespace_name ORDER BY free_mb ASC"
+    "         SUM(CASE WHEN autoextensible = 'YES' "
+    "                  THEN GREATEST(maxbytes, bytes) ELSE bytes END) AS max_bytes "
+    "  FROM dba_data_files GROUP BY tablespace_name"
+    "), fr_agg AS ("
+    "  SELECT tablespace_name, SUM(bytes) AS free_bytes "
+    "  FROM dba_free_space GROUP BY tablespace_name"
+    ") "
+    "SELECT df.tablespace_name AS name, "
+    "ROUND(df.total_bytes / 1048576, 1) AS total_mb, "
+    "ROUND(df.max_bytes / 1048576, 1) AS max_mb, "
+    "ROUND(NVL(fr.free_bytes, 0) / 1048576, 1) AS free_mb "
+    "FROM df_agg df LEFT JOIN fr_agg fr ON fr.tablespace_name = df.tablespace_name "
+    "ORDER BY free_mb ASC"
 )
 
 ORACLE_REPL_SQL = (
@@ -213,17 +221,24 @@ DM_STAT_SQL = (
 )
 
 DM_TBS_SQL = (
-    "SELECT df.tablespace_name AS name, "
-    "ROUND(SUM(df.bytes) / 1048576, 1) AS total_mb, "
+    # 同 ORACLE_TBS_SQL：df / fr 各自先聚合，避免 free_bytes 按数据文件数重复累加
+    "WITH df_agg AS ("
+    "  SELECT tablespace_name, "
+    "         SUM(bytes) AS total_bytes, "
     # 同 ORACLE_TBS_SQL：按 AUTOEXTEND 上限计算最大可用容量，剩余率防误告警（#61）
-    "ROUND(SUM(CASE WHEN df.autoextensible = 'YES' "
-    "            THEN GREATEST(df.maxbytes, df.bytes) ELSE df.bytes END) / 1048576, 1) AS max_mb, "
-    "ROUND(NVL(SUM(fr.free_bytes), 0) / 1048576, 1) AS free_mb "
-    "FROM dba_data_files df "
-    "LEFT JOIN (SELECT tablespace_name, SUM(bytes) AS free_bytes "
-    "           FROM dba_free_space GROUP BY tablespace_name) fr "
-    "  ON fr.tablespace_name = df.tablespace_name "
-    "GROUP BY df.tablespace_name ORDER BY free_mb ASC"
+    "         SUM(CASE WHEN autoextensible = 'YES' "
+    "                  THEN GREATEST(maxbytes, bytes) ELSE bytes END) AS max_bytes "
+    "  FROM dba_data_files GROUP BY tablespace_name"
+    "), fr_agg AS ("
+    "  SELECT tablespace_name, SUM(bytes) AS free_bytes "
+    "  FROM dba_free_space GROUP BY tablespace_name"
+    ") "
+    "SELECT df.tablespace_name AS name, "
+    "ROUND(df.total_bytes / 1048576, 1) AS total_mb, "
+    "ROUND(df.max_bytes / 1048576, 1) AS max_mb, "
+    "ROUND(NVL(fr.free_bytes, 0) / 1048576, 1) AS free_mb "
+    "FROM df_agg df LEFT JOIN fr_agg fr ON fr.tablespace_name = df.tablespace_name "
+    "ORDER BY free_mb ASC"
 )
 
 # 数据守护备库重演延迟（V$RAPPLY_INFO；单机/视图缺失时失败 → 优雅降级 None）
