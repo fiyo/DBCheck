@@ -7486,6 +7486,9 @@ function formatBytes(bytes) {
   '<div><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_db_type_req') + '</label><select id="ds-db-type" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" onchange="onDsDbTypeChange()"><option value="">请选择数据库类型</option></select></div>' +
   '<div><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_label_req') + ' <span style="color:var(--danger)">*</span></label><input id="ds-label" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="' + i18n('webui.pro_ds_placeholder_name') + '"></div>' +
 '</div>' +
+'<div style="display:flex;justify-content:flex-end;margin:-2px 0 10px">' +
+  '<a href="javascript:void(0)" id="ds-mg-entry" onclick="showMonitorGuideModal()" style="display:none;font-size:12px;color:var(--accent);text-decoration:none;cursor:pointer;white-space:nowrap">' + (i18n('webui.mg_btn') || '监控用户授权指南') + '</a>' +
+'</div>' +
 '<div style="font-size:12px;font-weight:600;color:var(--accent);margin:14px 0 8px;padding-left:8px;border-left:3px solid var(--accent);letter-spacing:.03em">连接信息</div>' +
 '<div style="display:grid;grid-template-columns:1.6fr 0.8fr 1fr 1fr;gap:10px 14px;align-items:start">' +
   '<div><label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px">' + i18n('webui.pro_ds_host_req') + '</label><input id="ds-host" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px" placeholder="' + i18n('webui.pro_ds_placeholder_host') + '"></div>' +
@@ -7686,6 +7689,128 @@ function formatBytes(bytes) {
         if (dbLabel) {
           dbLabel.textContent = (dbType === 'gbase') ? i18n('webui.pro_ds_database_gbase') : i18n('webui.pro_ds_database');
         }
+        // 监控账号授权指南入口：仅五类受支持数据库显示（JDBC 变体归一到基础类型指南）
+        var mgEntry = document.getElementById('ds-mg-entry');
+        if (mgEntry) {
+          var MG_DB_TYPES = ['mysql', 'mariadb', 'oracle', 'oracle_jdbc', 'pg', 'sqlserver', 'sqlserver_jdbc'];
+          mgEntry.style.display = MG_DB_TYPES.indexOf(dbType) !== -1 ? '' : 'none';
+        }
+      }
+
+      // ─── 监控账号授权指南（只读参考：不连接数据库、不执行任何变更） ───────
+      // 弹窗内每段 SQL 依次存入 _mgSqlList，复制按钮通过索引调用全局函数
+      // copyGuideSqlById，避免把含引号的 SQL 字符串嵌入 onclick 属性造成转义问题。
+      var _mgSqlList = [];
+
+      function showMonitorGuideModal() {
+        var sel = document.getElementById('ds-db-type');
+        var dbType = sel ? (sel.value || '').trim() : '';
+        if (!dbType) {
+          // 防御性分支：入口按钮仅在受支持类型选中时显示，正常流程不会走到这里
+          toastError('请先选择数据库类型');
+          return;
+        }
+        var backdropId = 'mg-guide-backdrop';
+        // 避免重复打开
+        var old = document.getElementById(backdropId);
+        if (old) old.remove();
+        _mgSqlList = [];
+        var title = i18n('webui.mg_title') || '监控用户创建与授权指南';
+        var html =
+          '<div id="' + backdropId + '" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:1000001;display:flex;align-items:center;justify-content:center">' +
+            '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:780px;width:92%;max-height:calc(100vh - 48px);overflow-y:auto">' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px">' +
+                '<h3 style="margin:0;color:var(--text);font-size:16px">' + escHtml(title) + '</h3>' +
+                '<button onclick="document.getElementById(\'' + backdropId + '\').remove()" style="background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;line-height:1;padding:2px 6px">&times;</button>' +
+              '</div>' +
+              '<p style="margin:0 0 14px;color:var(--text-muted);font-size:12px;line-height:1.6">' + escHtml(i18n('webui.mg_intro') || '') + '</p>' +
+              '<div id="mg-guide-body" style="color:var(--text);font-size:13px">' +
+                '<div style="color:var(--text-muted)">' + escHtml(i18n('webui.common_loading') || '加载中...') + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        document.documentElement.insertAdjacentHTML('beforeend', html);
+        var backdrop = document.getElementById(backdropId);
+        backdrop.addEventListener('click', function(e) {
+          if (e.target === backdrop) backdrop.remove();
+        });
+        // 拉取指南数据（后端只读接口，不触发任何数据库连接）
+        fetch('/api/monitor/privilege-guide?db_type=' + encodeURIComponent(dbType))
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data && data.ok && data.guide) {
+              renderMonitorGuide(data.guide);
+            } else {
+              mgGuideFail(data && data.error);
+            }
+          })
+          .catch(function() { mgGuideFail(); });
+      }
+
+      function renderMonitorGuide(guide) {
+        var body = document.getElementById('mg-guide-body');
+        if (!body) return;
+        var html = '';
+        if (guide.label) {
+          html += '<div style="margin:0 0 12px;color:var(--accent);font-size:13px;font-weight:600">' + escHtml(guide.label) + '</div>';
+        }
+        var sections = guide.sections || [];
+        for (var i = 0; i < sections.length; i++) {
+          var sec = sections[i];
+          html += '<div style="margin-bottom:16px">';
+          html += '<div style="font-weight:600;margin-bottom:6px">' + escHtml(i18n(sec.title_key) || sec.title_key) + '</div>';
+          if (sec.sql) {
+            html += mgSqlBlock(sec.sql);
+          }
+          if (sec.variants && sec.variants.length) {
+            for (var v = 0; v < sec.variants.length; v++) {
+              var vr = sec.variants[v];
+              html += '<div style="margin-bottom:8px">';
+              html += '<div style="margin-bottom:4px;color:var(--text-muted);font-size:12px">' + escHtml(i18n(vr.label_key) || vr.label_key) + '</div>';
+              html += mgSqlBlock(vr.sql);
+              html += mgNoteList(vr.note_keys);
+              html += '</div>';
+            }
+          }
+          html += mgNoteList(sec.note_keys);
+          html += '</div>';
+        }
+        body.innerHTML = html;
+      }
+
+      // 章节下方的说明列表（安全/版本说明），键缺失时回退显示键名
+      function mgNoteList(noteKeys) {
+        if (!noteKeys || !noteKeys.length) return '';
+        var html = '<ul style="margin:6px 0 0;padding-left:18px;color:var(--text-muted);font-size:12px;line-height:1.7">';
+        for (var i = 0; i < noteKeys.length; i++) {
+          html += '<li>' + escHtml(i18n(noteKeys[i]) || noteKeys[i]) + '</li>';
+        }
+        html += '</ul>';
+        return html;
+      }
+
+      // SQL 代码块 + 复制按钮（复制内容经 _mgSqlList 索引传递，不做字符串内嵌）
+      function mgSqlBlock(sql) {
+        var idx = _mgSqlList.length;
+        _mgSqlList.push(sql);
+        var copyLabel = i18n('webui.mg_copy') || '复制';
+        return '<div style="display:flex;align-items:flex-start;gap:8px">' +
+          '<pre style="flex:1;margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;line-height:1.6;overflow-x:auto;white-space:pre-wrap;word-break:break-all">' + escHtml(sql) + '</pre>' +
+          '<button onclick="copyGuideSqlById(' + idx + ')" style="flex:none;padding:6px 12px;background:transparent;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:12px;cursor:pointer;white-space:nowrap">' + escHtml(copyLabel) + '</button>' +
+        '</div>';
+      }
+
+      function copyGuideSqlById(idx) {
+        var sql = _mgSqlList[idx];
+        if (sql !== undefined) copyToClipboard(sql);
+      }
+
+      function mgGuideFail(errMsg) {
+        var body = document.getElementById('mg-guide-body');
+        if (!body) return;
+        var msg = i18n('webui.mg_load_fail') || '加载授权指南失败';
+        if (errMsg) msg += '：' + errMsg;
+        body.innerHTML = '<div style="color:var(--text-muted)">' + escHtml(msg) + '</div>';
       }
 
       // 插件 db_type → 驱动管理 catalog key 映射（与 driver_registry.JDBC_PLUGIN_TO_CATALOG 一致）
