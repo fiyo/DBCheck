@@ -3084,6 +3084,179 @@ def run_jdbc_test_subprocess(db_type, data, extra_kwargs=None, timeout=JDBC_TEST
                 pass
 
 
+def _jdbc_editor_cli_command():
+    """返回启动 SQL 编辑器 JDBC 隔离 CLI 的命令行。
+
+    冻结态：``<dbcheck.exe> --jdbc-editor-cli``（web_ui.py 在单实例锁之前拦截）；
+    开发态：``<python> modules/jdbc_editor_cli.py``。
+    """
+    if getattr(sys, 'frozen', False):
+        return [sys.executable, '--jdbc-editor-cli']
+    return [sys.executable, os.path.join(str(PROJECT_ROOT), 'modules', 'jdbc_editor_cli.py')]
+
+
+class _SubprocessResultCursor:
+    """把隔离子进程返回的 JSON 结果包装成 DB-API 风格游标。
+
+    子进程已一次性取回数据并关闭连接，故 ``has_more`` 恒为 False（不保留游标
+    翻页），这对 SQL 编辑器是合理取舍：绝不为翻页而把 JVM 留在 gevent 主进程。
+    """
+
+    def __init__(self, result):
+        self.description = tuple((c, None, None, None, None, None, None)
+                                 for c in (result.get('columns') or []))
+        self._rows = [tuple(r) if not isinstance(r, dict) else r
+                      for r in (result.get('rows') or [])]
+        self.rowcount = int(result.get('affected') or 0)
+
+    def fetchall(self):
+        return self._rows
+
+    def fetchmany(self, size=200):
+        return self._rows[:size]
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+    def close(self):
+        pass
+
+
+class _SubprocessResultConnection:
+    """与 _SubprocessResultCursor 配套的空连接（无实际 JDBC 资源）。"""
+
+    def __init__(self, result):
+        self._result = result
+
+    def cursor(self):
+        return _SubprocessResultCursor(self._result)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+
+def run_jdbc_editor_subprocess(db_type, db_info, operation,
+                               database='', sql='', params=None,
+                               fetch_size=200, timeout=30):
+    """在隔离子进程中执行 SQL 编辑器的 JDBC 操作（主进程绝不启动 JVM）。
+
+    ⚠️ 硬性约束：web 主进程跑在 gevent 上，JVM 原生线程会钉死 gevent hub 导致
+    **整个 Web UI 冻结**；因此 oracle_jdbc / db2 / clickhouse / gbase 这类
+    JPype 数据源必须走本函数，不能在主进程直接 get_connection()。
+
+    参数经 stdin 临时文件传入（密码不进进程列表），输出走临时文件（管道满会
+    阻塞子进程）；超时直接杀整棵进程树。
+
+    Args:
+        db_type: 'oracle_jdbc' | 'db2' | 'clickhouse' | 'gbase'
+        db_info: 含密码的连接参数 dict
+        operation: 'databases' | 'objects' | 'query' | 'execute'
+        database: 库名（objects/query 用）
+        sql: query/execute 的 SQL
+        params: 可选绑定参数
+        fetch_size: 单次最多取行数
+        timeout: 硬超时秒数
+
+    Returns:
+        dict: {'ok': True, ...} 或 {'ok': False, 'error': ...}
+    """
+    import subprocess as _sp
+    import tempfile as _tf
+    from modules.jdbc_editor_cli import RESULT_PREFIX
+
+    payload = {
+        'db_type': db_type,
+        'db_info': db_info,
+        'operation': operation,
+        'database': database,
+        'sql': sql,
+        'params': params,
+        'fetch_size': int(fetch_size or 200),
+    }
+
+    in_fd, in_path = _tf.mkstemp(prefix='dbc_ed_in_', suffix='.json')
+    out_fd, out_path = _tf.mkstemp(prefix='dbc_ed_out_', suffix='.log')
+    os.close(out_fd)
+    proc = None
+    try:
+        with os.fdopen(in_fd, 'w', encoding='utf-8') as f:
+            json.dump(payload, f, ensure_ascii=True)
+
+        env = os.environ.copy()
+        env['DBCheck_NO_GEVENT_PATCH'] = '1'   # 子进程绝不能被 monkey-patch
+        env['PYTHONIOENCODING'] = 'utf-8'
+        _kw = {}
+        if os.name == 'nt':
+            _kw['creationflags'] = (getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
+                                    | getattr(_sp, 'CREATE_NEW_PROCESS_GROUP', 0x00000200))
+        else:
+            _kw['start_new_session'] = True
+
+        with open(in_path, 'r', encoding='utf-8') as fin, \
+                open(out_path, 'w', encoding='utf-8', errors='replace') as fout:
+            proc = _sp.Popen(_jdbc_editor_cli_command(), stdin=fin, stdout=fout,
+                             stderr=_sp.STDOUT, env=env, cwd=str(PROJECT_ROOT), **_kw)
+            with _ACTIVE_PROCS_LOCK:
+                _ACTIVE_PROCS.add(proc)
+            try:
+                from modules.core.proc_registry import register_proc
+                register_proc(proc)
+            except Exception:
+                pass
+
+            deadline = time.monotonic() + timeout
+            while proc.poll() is None:
+                if time.monotonic() >= deadline:
+                    _kill_process_tree(proc)
+                    return {'ok': False,
+                            'error': 'SQL 编辑器 JDBC 执行超时（超过 %d 秒），已终止子进程。'
+                                     '请检查网络与数据库连通性。' % timeout}
+                _cooperative_sleep(0.05)
+
+        try:
+            with open(out_path, 'r', encoding='utf-8', errors='replace') as f:
+                out = f.read()
+        except Exception:
+            out = ''
+
+        for line in reversed(out.splitlines()):
+            line = line.strip()
+            if line.startswith(RESULT_PREFIX):
+                try:
+                    return json.loads(line[len(RESULT_PREFIX):])
+                except Exception as e:  # noqa: BLE001
+                    return {'ok': False, 'error': 'SQL 编辑器子进程结果解析失败: %s' % e}
+
+        tail = (out or '').strip().splitlines()[-5:]
+        return {'ok': False,
+                'error': 'JDBC 子进程未返回结果'
+                         + (f'：{" | ".join(tail)}' if tail else f'（退出码 {proc.returncode}）')}
+    except Exception as e:  # noqa: BLE001
+        if proc is not None and proc.poll() is None:
+            _kill_process_tree(proc)
+        return {'ok': False, 'error': 'JDBC 子进程启动失败: %s' % e}
+    finally:
+        with _ACTIVE_PROCS_LOCK:
+            if proc is not None:
+                _ACTIVE_PROCS.discard(proc)
+        try:
+            from modules.core.proc_registry import unregister_proc
+            unregister_proc(proc)
+        except Exception:
+            pass
+        for _p in (in_path, out_path):
+            try:
+                os.remove(_p)
+            except Exception:
+                pass
+
+
 def _insp_cli_command():
     """返回启动隔离巡检 CLI 的命令行（复用与 JDBC 测试 CLI 相同模式）。"""
     if getattr(sys, 'frozen', False):
@@ -8189,26 +8362,15 @@ def _connect_oracle_thick_fallback(user, password, dsn, sysdba=False):
 
 
 def _connect_oracle_jdbc_for_editor(db_info):
-    """SQL 编辑器：``oracle_jdbc`` 数据源必须走 JDBC 插件连接。
+    """[禁止在主进程调用] Oracle JDBC 连接必须走隔离子进程。
 
-    巡检 / 测试连接 / 大屏采集早已统一走 JDBC，但 SQL 编辑器的四个 API 早期把
-    ``_jdbc`` 后缀直接抹平后按原生 oracledb 连接，Oracle 11g 会触发 thin→thick
-    回退并抛出「请到 Oracle Client 设置页下载 Instant Client」的过时提示。
-    这里补齐与其余模块同口径的 JDBC 分支（与 db2 / clickhouse 分支一致）。
+    ⚠️ JPype 启动 JVM 会钉死 gevent hub，导致整个 Web UI 冻结。SQL 编辑器
+    的四个 API 一律通过 ``run_jdbc_editor_subprocess('oracle_jdbc', ...)``
+    在干净子进程里执行。保留此函数只为给出明确错误，避免误用再次冻结全站。
     """
-    from plugins.available.oracle_jdbc.main_plugin import get_connection
-    svc = (db_info.get('service_name') or db_info.get('sid')
-           or db_info.get('database') or 'ORCL')
-    return get_connection(
-        db_info.get('host', ''),
-        int(db_info.get('port', 1521) or 1521),
-        db_info.get('user', ''),
-        db_info.get('password', '') or '',
-        service_name=svc,
-        sysdba=bool(db_info.get('sysdba', False)),
-        jdbc_url=db_info.get('jdbc_url') or None,
-        driver_version=db_info.get('driver_version', '') or '',
-        use_sid=bool(db_info.get('use_sid', False)),
+    raise RuntimeError(
+        '禁止在 Web 主进程启动 Oracle JDBC（会冻结整个界面）；'
+        '请改用 run_jdbc_editor_subprocess() 隔离子进程。'
     )
 
 
@@ -8308,12 +8470,11 @@ def api_ds_databases(ds_id):
                 databases = []
         elif db_type == 'oracle':
             if raw_db_type == 'oracle_jdbc':
-                # 走 JDBC 插件，不碰 oracledb thin（11g 会要求已下线的 Instant Client）
-                conn = _connect_oracle_jdbc_for_editor(inst)
-                cur = conn.cursor()
-                cur.execute("SELECT username FROM all_users ORDER BY username")
-                databases = [r[0] for r in cur.fetchall()]
-                conn.close()
+                # 隔离子进程执行（主进程启 JVM 会冻结整个 gevent Web UI）
+                _r = run_jdbc_editor_subprocess('oracle_jdbc', inst, 'databases')
+                if not _r.get('ok'):
+                    raise RuntimeError(_r.get('error') or 'JDBC 子进程执行失败')
+                databases = _r.get('databases') or []
             else:
                 import oracledb
                 svc = inst.get('service_name','') or ''
@@ -8591,19 +8752,11 @@ def api_ds_objects(ds_id):
         elif db_type == 'oracle':
             owner = (database or '').upper()
             if raw_db_type == 'oracle_jdbc':
-                conn = _connect_oracle_jdbc_for_editor(inst)
-                cur = conn.cursor()
-                cur.execute(
-                    "SELECT table_name FROM all_tables WHERE owner = :owner ORDER BY table_name",
-                    {'owner': owner}
-                )
-                tables = [r[0] for r in cur.fetchall()]
-                cur.execute(
-                    "SELECT view_name FROM all_views WHERE owner = :owner ORDER BY view_name",
-                    {'owner': owner}
-                )
-                views = [r[0] for r in cur.fetchall()]
-                conn.close()
+                _r = run_jdbc_editor_subprocess('oracle_jdbc', inst, 'objects', database=database)
+                if not _r.get('ok'):
+                    raise RuntimeError(_r.get('error') or 'JDBC 子进程执行失败')
+                tables = _r.get('tables') or []
+                views = _r.get('views') or []
             else:
                 import oracledb
                 svc = inst.get('service_name','') or ''
@@ -9089,7 +9242,20 @@ def api_execute_sql():
 
         elif db_type == 'oracle':
             if raw_db_type == 'oracle_jdbc':
-                conn = _connect_oracle_jdbc_for_editor(db_info)
+                # 隔离子进程执行（主进程启 JVM 会冻结整个 gevent Web UI）
+                _r = run_jdbc_editor_subprocess('oracle_jdbc', db_info, 'query',
+                                                database=database, sql=sql)
+                if not _r.get('ok'):
+                    return jsonify({'error': _r.get('error') or 'JDBC 子进程执行失败'}), 500
+                _cols = _r.get('columns') or []
+                _rows = _r.get('rows') or []
+                if not _cols:
+                    return jsonify({'columns': [], 'rows': [], 'message': '执行成功', 'row_count': 0})
+                return jsonify({
+                    'columns': _cols, 'rows': _rows,
+                    'cursor_id': None, 'has_more': bool(_r.get('has_more')),
+                    'row_count': len(_rows),
+                })
             else:
                 import oracledb
                 svc = db_info.get('service_name', '') or ''
@@ -9823,7 +9989,13 @@ def api_inspection_execute_sql():
 
         elif db_type == 'oracle':
             if raw_db_type == 'oracle_jdbc':
-                conn = _connect_oracle_jdbc_for_editor(db_info)
+                # 隔离子进程执行（主进程启 JVM 会冻结整个 gevent Web UI）
+                _r = run_jdbc_editor_subprocess('oracle_jdbc', db_info, 'execute', sql=sql)
+                if not _r.get('ok'):
+                    raise RuntimeError(_r.get('error') or 'JDBC 子进程执行失败')
+                affected = int(_r.get('affected') or 0)
+                cursor = None
+                conn = None
             else:
                 import oracledb as _od
                 host_o = db_info.get('host')

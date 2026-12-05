@@ -55,6 +55,17 @@ if '--intelligence-inspection-cli' in sys.argv[1:]:
     sys.exit(_intel_insp_main())
 
 
+# ── SQL 编辑器 JDBC 隔离子进程入口（必须在单实例守卫之前）──────────────────
+# oracle_jdbc / db2_jdbc / clickhouse_jdbc / gbase 的 SQL 编辑器（列库/列对象/
+# 查询/写执行）依赖 JPype 在进程内启动 JVM；同样会把 gevent hub 钉死冻结整个
+# 界面。该 CLI 在干净子进程里完成连接 + 执行 SQL，结果以 JSON 返回 stdout，
+# 主进程只 spawn + 解析，绝不起 JVM。
+if '--jdbc-editor-cli' in sys.argv[1:]:
+    from modules.jdbc_editor_cli import main as _jdbc_editor_main
+
+    sys.exit(_jdbc_editor_main())
+
+
 # ── JDBC 实时指标采集隔离子进程入口（必须在单实例守卫之前）────────────────
 # oracle_jdbc / uxdb_jdbc 实时采集（metrics_collector 每 30s tick）依赖 JPype 在
 # 进程内启动 JVM；同样会把 gevent hub 钉死冻结整个界面。该 CLI 在干净子进程里
