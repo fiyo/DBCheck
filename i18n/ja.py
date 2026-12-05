@@ -3803,3 +3803,35 @@ JA.update({
   "sla.sort_asc": "↑ 低い → 高い",
   "sla.sort_desc": "↓ 高い → 低い",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+JA.update({
+  "webui.nav_group_datasource": "データソース管理",
+  "webui.nav_group_change": "変更とセキュリティ",
+  "webui.nav_group_ai": "AIとナレッジ",
+  "webui.nav_section_system": "システム管理",
+  "webui.nav_group_deploy": "デプロイとバックアップ",
+  "webui.nav_group_workflow": "自動化ワークフロー",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+JA.update({
+  "webui.nav_group_ai": "AIとナレッジベース",
+  "webui.nav_group_inspect_config": "検査構成",
+  "webui.nav_user_management": "ユーザーと権限管理",
+  "webui.reports_title": "検査履歴",
+  "webui.nav_notifier": "通知管理",
+  "webui.nav_apikey": "API KEY管理",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+JA.update({
+  "menu.user-management": "ユーザーと権限管理",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+JA.update({
+  "webui.donate_p6": "PR を送ってくれた方、issue を報告してくれた方にも感謝です。パッチ一つ、スクリーンショット一枚、「ここがおかしい」の一言が、無駄な遠回りを減らしてくれました。名前は下に並べてあります。ありがとう。",
+})

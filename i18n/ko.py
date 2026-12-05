@@ -3751,3 +3751,35 @@ KO.update({
   "sla.sort_asc": "↑ 낮음 → 높음",
   "sla.sort_desc": "↓ 높음 → 낮음",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+KO.update({
+  "webui.nav_group_datasource": "데이터 소스 관리",
+  "webui.nav_group_change": "변경 및 보안",
+  "webui.nav_group_ai": "AI 및 지식 베이스",
+  "webui.nav_section_system": "시스템 관리",
+  "webui.nav_group_deploy": "배포 및 백업",
+  "webui.nav_group_workflow": "자동화 워크플로",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+KO.update({
+  "webui.nav_group_ai": "AI 및 지식 베이스",
+  "webui.nav_group_inspect_config": "점검 구성",
+  "webui.nav_user_management": "사용자 및 권한 관리",
+  "webui.reports_title": "점검 이력",
+  "webui.nav_notifier": "알림 관리",
+  "webui.nav_apikey": "API KEY 관리",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+KO.update({
+  "menu.user-management": "사용자 및 권한 관리",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+KO.update({
+  "webui.donate_p6": "PR을 보내주고 이슈를 알려주신 분들도 감사합니다. 패치 한 줄, 스크린샷 한 장, \"여기가 이상해요\" 한마디가 불필요한 시행착오를 줄여줬습니다. 이름은 아래에 적어두었습니다. 다시 한번 감사합니다.",
+})

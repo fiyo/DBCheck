@@ -4246,3 +4246,35 @@ ZH_TW.update({
   "sla.sort_asc": "↑ 低 → 高",
   "sla.sort_desc": "↓ 高 → 低",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+ZH_TW.update({
+  "webui.nav_group_datasource": "資料來源管理",
+  "webui.nav_group_change": "變更與安全",
+  "webui.nav_group_ai": "AI與知識庫",
+  "webui.nav_section_system": "系統管理",
+  "webui.nav_group_deploy": "部署與備份",
+  "webui.nav_group_workflow": "自動化工作流",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+ZH_TW.update({
+  "webui.nav_group_ai": "AI配置與知識庫",
+  "webui.nav_group_inspect_config": "巡檢配置",
+  "webui.nav_user_management": "使用者及權限管理",
+  "webui.reports_title": "巡檢歷史",
+  "webui.nav_notifier": "通知管理",
+  "webui.nav_apikey": "API KEY管理",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+ZH_TW.update({
+  "menu.user-management": "使用者及權限管理",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+ZH_TW.update({
+  "webui.donate_p6": "也謝謝提 PR 和回報 issue 的人：一段修補、一張截圖、一句「這裡不對」，都讓它少走彎路。名字記在下面，這裡再謝一次。",
+})

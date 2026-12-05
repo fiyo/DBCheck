@@ -3753,3 +3753,35 @@ FR.update({
   "sla.sort_asc": "↑ Bas → Haut",
   "sla.sort_desc": "↓ Haut → Bas",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+FR.update({
+  "webui.nav_group_datasource": "Sources de données",
+  "webui.nav_group_change": "Modifications et sécurité",
+  "webui.nav_group_ai": "IA et base de connaissances",
+  "webui.nav_section_system": "Administration du système",
+  "webui.nav_group_deploy": "Déploiement et sauvegarde",
+  "webui.nav_group_workflow": "Flux de travail automatisés",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+FR.update({
+  "webui.nav_group_ai": "IA et base de connaissances",
+  "webui.nav_group_inspect_config": "Configuration d'inspection",
+  "webui.nav_user_management": "Utilisateurs et permissions",
+  "webui.reports_title": "Historique d'inspection",
+  "webui.nav_notifier": "Gestion des notifications",
+  "webui.nav_apikey": "Gestion des clés API",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+FR.update({
+  "menu.user-management": "Utilisateurs et permissions",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+FR.update({
+  "webui.donate_p6": "Merci aussi à celles et ceux qui ont envoyé une PR ou signalé un issue : un patch, une capture ou un simple « ça ne va pas » m’a évité bien des détours. Vos noms sont listés ci-dessous. Encore merci.",
+})

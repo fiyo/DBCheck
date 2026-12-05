@@ -1,8 +1,8 @@
 {
   "enabled": true,
   "source": "https://github.com/fiyo/DBCheck",
-  "code_count": 3,
-  "issue_count": 40,
+  "code_count": 4,
+  "issue_count": 39,
   "names": [
     {
       "login": "fiyo",
@@ -22,13 +22,13 @@
       "kind": "code"
     },
     {
-      "login": "luckoolong",
-      "url": "https://github.com/luckoolong",
-      "kind": "issue"
-    },
-    {
       "login": "yangyunlong8866-dotcom",
       "url": "https://github.com/yangyunlong8866-dotcom",
+      "kind": "code"
+    },
+    {
+      "login": "luckoolong",
+      "url": "https://github.com/luckoolong",
       "kind": "issue"
     },
     {

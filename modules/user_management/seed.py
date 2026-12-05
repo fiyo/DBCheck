@@ -67,6 +67,7 @@ menus_data = [
     ('about',            'menu.about',           0, 67),
     ('donate',           'menu.donate',          0, 68),
     ('disaster-recovery','menu.disaster-recovery',0, 65),
+    ('user-management',  'menu.user-management', 0, 69),
 ]
 
 def init_seed_data():

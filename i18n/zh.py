@@ -4129,3 +4129,35 @@ ZI.update({
   "sla.sort_asc": "↑ 低 → 高",
   "sla.sort_desc": "↓ 高 → 低",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+ZI.update({
+  "webui.nav_group_datasource": "数据源管理",
+  "webui.nav_group_change": "变更与安全",
+  "webui.nav_group_ai": "AI与知识库",
+  "webui.nav_section_system": "系统管理",
+  "webui.nav_group_deploy": "部署与备份",
+  "webui.nav_group_workflow": "自动化工作流",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+ZI.update({
+  "webui.nav_group_ai": "AI配置与知识库",
+  "webui.nav_group_inspect_config": "巡检配置",
+  "webui.nav_user_management": "用户及权限管理",
+  "webui.reports_title": "巡检历史",
+  "webui.nav_notifier": "通知管理",
+  "webui.nav_apikey": "API KEY管理",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+ZI.update({
+  "menu.user-management": "用户及权限管理",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+ZI.update({
+  "webui.donate_p6": "也谢谢提 PR 和反馈 issue 的人：一段补丁、一张截图、一句「这里不对」，都让它少走弯路。名字记在下面，这里再谢一次。",
+})

@@ -8622,9 +8622,37 @@ function wfCloseRunDrawer() {
     </div>
 
     <div class="sidebar-nav" data-page-node-id="nJfdiOGgREz2KCCFAOfG5M">
+
     <!-- ── 首页 ── -->
     <div class="nav-item active" onclick="showPage('home')" id="nav-home" data-page-node-id="nm2tRs0IXyHb0pb4iozP8t">
       <span class="icon" data-page-node-id="D9WFjCkwVrMbXr3POrU0VK"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="Tg2J4xerNNb6UxixaML2sv"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" data-page-node-id="sfenDWBJJHd7LVaSV90fbD"/></svg></span> <span data-i18n="webui.nav_home" data-page-node-id="hbN3Rx7qpLtd3syyDMMlG2">首页</span>
+    </div>
+
+    <!-- ── 数据源管理 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_datasource" data-page-node-id="kBAOW1ECHlfwTmjaIUTXCo">数据源管理</div>
+    <div class="nav-item" onclick="showPage('datasources')" id="nav-datasources" data-page-node-id="tAtRFETveOoEHCBV3K9YVv">
+      <span class="icon" data-page-node-id="x3EBDGw0mIFRaFX8XLIkKi"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="oXXsxykQdKK1Ev56gTXU4F"><ellipse cx="12" cy="5" rx="8" ry="3" data-page-node-id="eoFeAN2YInEeTnYtL20RPW"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" data-page-node-id="8rMng2X2yF77s6J83IyEpz"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" data-page-node-id="AVh3nZn6u5FBq0y23G19aO"/></svg></span> <span data-i18n="webui.nav_datasources" data-page-node-id="3GeboddpVNJDCsqvA4hBkF">数据源管理</span>
+    </div>
+    <div class="nav-item" onclick="showPage('oracle-client')" id="nav-oracle-client" data-page-node-id="MYRiP7FnFSYQOYGknY01JO">
+      <span class="icon" data-page-node-id="eQCDZmrngg0iyqsXARIAxY"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="WDxUsF4Fi51sjSoWnuNoOl"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" data-page-node-id="QP0tPOK4BknGvofY7sUq6B"/><polyline points="7 10 12 15 17 10" data-page-node-id="BZIv1AcONlwYCBX83vLRZL"/><line x1="12" y1="15" x2="12" y2="3" data-page-node-id="ud8YtM0NDIa8R8qbCuQ0BA"/></svg></span> <span data-i18n="webui.nav_oracle_client" data-page-node-id="ut8P85FQanYz4nxBe5d7qD">数据库驱动管理</span>
+    </div>
+    <div class="nav-item" onclick="showPage('plugin-market')" id="nav-plugin-market" data-page-node-id="IGFENKBkfbdqIyG6XnViRl">
+      <span class="icon" data-page-node-id="jSypcRJTG5dNDhuYbgtx5a"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="7NpBwDL5v6ToiUMdxvCTHz"><path d="m7.5 4.27 9 5.15" data-page-node-id="m9JW7AoWKapVFBZWdbZiQb"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" data-page-node-id="aDivzIWYRzVzFfbggx03Pk"/><path d="m3.3 7 8.7 5 8.7-5" data-page-node-id="uo0LDdG6F5Bu5B1AvqQUss"/><path d="M12 22V12" data-page-node-id="uA4NzwJdE8jlobkAGYp2PO"/></svg></span> <span data-i18n="webui.nav_plugin_market" data-page-node-id="Bzw21AmjLggRS1ebVHUQX8">插件市场</span>
+    </div>
+
+    <!-- ── 监控运维 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_monitor" data-page-node-id="JwtMYgReffEI0E6IrW2qdw">监控运维</div>
+    <div class="nav-item" onclick="window.open('/monitor-screen', '_blank')" id="nav-monitor-screen" data-page-node-id="scrNavMenu1">
+      <span class="icon" data-page-node-id="scrNavMenu2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="scrNavMenu3"><rect x="2" y="4" width="20" height="13" rx="2" data-page-node-id="scrNavMenu4"/><path d="M8 21h8M12 17v4" data-page-node-id="scrNavMenu5"/></svg></span> <span data-i18n="webui.nav_monitor_screen">监控大屏</span>
+    </div>
+    <div class="nav-item" onclick="showPage('sla')" id="nav-sla">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span> <span data-i18n="menu.sla">在线率报表</span>
+    </div>
+    <div class="nav-item" onclick="showPage('monitor-slow')" id="nav-monitor-slow" data-page-node-id="Z7T5SIHe5OQVpFjhmtaOT5">
+      <span class="icon" data-page-node-id="qosmieVwYLryo8PvkoEaPQ"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="2ecA69gvLtY2DbM2Pn0Nib"><path d="M22 12h-4l-3 9L9 3l-3 9H2" data-page-node-id="IVh5dGymAzWFbpDLDkGcjz"/></svg></span> <span data-i18n="webui.nav_monitor_slow" data-page-node-id="spBUB7JTxGiCXlEpxJCCzv">实时慢查询</span>
+    </div>
+    <div class="nav-item" onclick="showPage('monitor-conn')" id="nav-monitor-conn" data-page-node-id="WdCbp1T6zypdwAbqufdcxA">
+      <span class="icon" data-page-node-id="OWE9CHM7Ha7i8e9MGiWHSS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="IpFrMmsMEARB6OOH7FBaBJ"><path d="M12 22v-5" data-page-node-id="N9xTPRHHlDu3x3MIFuFhf1"/><path d="M9 8V2" data-page-node-id="JPEWgLzTML3VSnB8Blirnf"/><path d="M15 8V2" data-page-node-id="GT9A8a9sN4QwgMP5CNZFfD"/><path d="M18 8v5a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8Z" data-page-node-id="3VASqfWubRzXV8vg2F5Eny"/></svg></span> <span data-i18n="webui.nav_monitor_conn" data-page-node-id="qlZIOMxoEt51YyEOYc3oZd">活跃连接监控</span>
     </div>
 
     <!-- ── 智能巡检 ── -->
@@ -8638,31 +8666,11 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('scheduler')" id="nav-scheduler" data-page-node-id="BSlCHwzlOJ3qBdgaF0YgT8">
       <span class="icon" data-page-node-id="hjANb44koxYAdqr9Nr8bh1"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="GuPEqoMbBIGPDVLxAtN8pY"><circle cx="12" cy="12" r="9" data-page-node-id="GzmFNJwyPQvn06xwO8yEE8"/><path d="M12 7v5l3 2" data-page-node-id="VViKjkQorDbnkhV5Y7f4Fk"/></svg></span> <span data-i18n="webui.nav_scheduler" data-page-node-id="3VI7yOdHWXuDH2cAPqwJCv">定时巡检</span>
     </div>
-    <div class="nav-item" onclick="showPage('dm8-offline')" id="nav-dm8-offline" data-page-node-id="4yY5dhXyA5sxp4lehS4zTZ">
-      <span class="icon" data-page-node-id="98N4zT1ljMn1b5gXyo2IC1"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="8UZJKP6ONufKM5hHrHY1pz"><ellipse cx="12" cy="5" rx="8" ry="3" data-page-node-id="guOfWHH8oFXcEgtN21lGyA"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" data-page-node-id="n7rQ5sRNuOzAnU88QIwae1"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" data-page-node-id="wAQrTiSy8vPlNfecB7vpou"/></svg></span> <span data-i18n="webui.nav_dm8_offline" data-page-node-id="QkK3ud1qVQX6BTVJwxJmGf">达梦离线存储检查</span>
-    </div>
     <div class="nav-item" onclick="showPage('intelligence')" id="nav-intelligence" data-page-node-id="Pei5vUyERS4ilMxgshv3FL">
       <span class="icon" data-page-node-id="EF6W16iTlpwu0smlKAoZUV"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="pDkI4sw5kBnJWbyMRnWM4V"><circle cx="6" cy="6" r="2.5" data-page-node-id="XzVoWicgp6Pesg9dzyClnD"/><circle cx="18" cy="6" r="2.5" data-page-node-id="zVPWuuzyUMCDlIhs9uaQGL"/><circle cx="12" cy="18" r="2.5" data-page-node-id="1uqM8MxbolGvabd6PYSu4l"/><path d="M7.6 7.6 11 16M16.4 7.6 13 16M8 6h8" data-page-node-id="HFrh6zcV9MHKPuCu5sDfCd"/></svg></span> <span data-i18n="webui.nav_intelligence" data-page-node-id="GBjTMOMkjtYBHwYXNVtAw7">智能诊断中心</span>
     </div>
-    <div class="nav-item" onclick="showPage('bicqa')" id="nav-bicqa" data-page-node-id="bicqaNavX1">
-      <span class="icon" data-page-node-id="bicqaNavX2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="bicqaNavX3"><path d="M4 5a2 2 0 0 1 2-2h6v16H6a2 2 0 0 0-2 2V5Z" data-page-node-id="bicqaNavX4"/><path d="M20 5a2 2 0 0 0-2-2h-6v16h6a2 2 0 0 1 2 2V5Z" data-page-node-id="bicqaNavX5"/><path d="M12 3v16" data-page-node-id="bicqaNavX6"/></svg></span> <span data-i18n="menu.bicqa">BIC-QA 知识库</span>
-    </div>
-    <div class="nav-item" onclick="showPage('workflow'); loadWorkflowPage()" id="nav-workflow" data-page-node-id="lRYSpwfXIiRwD9wk7jWXLc">
-      <span class="icon" data-page-node-id="TVLByGecnHsrv4HwEdCiBd"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="jTiDZ9H8tgPgjGsBqB5IhA"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="wfHAkgWcTZgpHEW4dk4x6a"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="AEugzkcy05RyFBH4FW85Ey"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="DCofAALriWUM7uokQEyfGz"/></svg></span> <span data-i18n="menu.workflow" data-page-node-id="RYulMmgqoznUv3g7bZzlZI">工作流编排</span>
-    </div>
-    <div class="nav-item" onclick="showPage('workflow-task'); loadWorkflowTaskPage()" id="nav-workflow-task" data-page-node-id="q9C6lcq6ZIPHAVcjdZfHrQ">
-      <span class="icon" data-page-node-id="oDQEy83zGVZPOnJQ0M0nyd"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="FhAzEZQtc8eRpBIicCdt21"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="Vttwfshg7GZabOoGDjBzYM"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="AF4OzCC87NLay6FxVvtWWU"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="fDcznhHjhkf8pxk1pOizJQ"/></svg></span> <span data-i18n="menu.workflow_task" data-page-node-id="iwWjWt3iu3NSF93ExOF3iW">工作流任务</span>
-    </div>
-    {% if pro_available %}
-    <div class="nav-item" onclick="showPage('flow')" id="nav-flow" data-page-node-id="r73jaNsAWwfjyfcENYFsY1">
-      <span class="icon" data-page-node-id="68izzGroXhXrYMwTAwyjFP"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="JcDi91FwLEON4jUAwlHy7N"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="0Mg8nmBZ0QSHhzVCYMWInI"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="eEKeX0NfUqt4S7xIoWg5fn"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="OJtuDDRZyH7Hlzdwj4BIur"/></svg></span> <span data-i18n="webui.nav_flow" data-page-node-id="M9pqmyihClPCafDyGWvgDD">巡检编排</span>
-    </div>
-    {% endif %}
-
-    <!-- ── 巡检报告 ── -->
-    <div class="nav-section" data-i18n="webui.nav_group_reports" data-page-node-id="VDYrGwTVlfkg1hZjymoJ0K">巡检报告</div>
-    <div class="nav-item" onclick="showPage('awr')" id="nav-awr" data-page-node-id="gndEg7LMT03FglKWum1nkZ">
-      <span class="icon" data-page-node-id="nTPibEEkIA0K3rhr7LVEOF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="RJU9zfXf6HlYCRly0DpltF"><path d="M3 21h18" data-page-node-id="bgRSB2vCC8mcEAshtYAu15"/><path d="M7 21v-6M12 21V8M17 21v-3" data-page-node-id="qBkYsmE0eoaOp4AvkAIPpB"/></svg></span> <span data-i18n="webui.awr_nav" data-page-node-id="1qJ0ixNsQHGamNFvzbb0rs">AWR 报告分析</span>
+    <div class="nav-item" onclick="showPage('twin')" id="nav-twin" data-page-node-id="tWiN1nav">
+      <span class="icon" data-page-node-id="tWiN2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="tWiN3icon"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h4a2 2 0 0 1 2 2v4M13 17H9a2 2 0 0 1-2-2v-4"/></svg></span> <span data-page-node-id="tWiN4label" data-i18n="webui.nav_twin">拓扑巡检</span>
     </div>
     <div class="nav-item" onclick="showPage('reports')" id="nav-reports" data-page-node-id="DnSePXG0xlyds5wboWsX4T">
       <span class="icon" data-page-node-id="DX0GpFGt8P0Xg58r62F3TP"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="3H1VEzUzO2Foj3cP4XA12y"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" data-page-node-id="Nz6vZTTiN5CppnnZ6vUI2v"/><path d="M14 3v6h6" data-page-node-id="BXB1MptgVDBm1LuJyGFgLN"/><path d="M9 13h6M9 17h6M9 9h2" data-page-node-id="VeQmGhFF638nej5QSzGfBH"/></svg></span> <span data-i18n="webui.reports_title" data-page-node-id="NsLDZmd5hB1bpd3XsffGtl">数据库巡检历史</span>
@@ -8676,83 +8684,23 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('trend')" id="nav-trend" data-page-node-id="uuVg1T09pBKv4wpQWk8WOq">
       <span class="icon" data-page-node-id="KpwTHjhgdxGUUXBa2JVWh2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="OQ49JfOGFBwJmgNhnvTdgG"><path d="M3 17l6-6 4 4 8-8" data-page-node-id="sDErf81dF9isHljr9q52Cj"/><path d="M17 7h4v4" data-page-node-id="13jfkW2ERDChHdPwRPCpUA"/></svg></span> <span data-i18n="webui.trend_title" data-page-node-id="5RWxr2o9OAL7yPDX3CKFSF">历史趋势分析</span>
     </div>
-
-    <!-- ── AI 与知识 ── -->
-    <div class="nav-section" data-i18n="webui.nav_group_ai" data-page-node-id="Rrr4dPbsOM8ZpWXtU5vzUJ">AI 与知识</div>
-    <div class="nav-item" onclick="showPage('ai')" id="nav-ai" data-page-node-id="qTEC8Xvg61FqDfDoB3GBxr">
-      <span class="icon" data-page-node-id="o3j1fPDklCtT6TWWn5caYM"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xUnyGeVknr4HyRlkbd3Elj"><rect x="4" y="4" width="16" height="16" rx="2" data-page-node-id="P22faxnZnGUgdhgk46Hgmo"/><rect x="9" y="9" width="6" height="6" data-page-node-id="VcZhxmJNq6ClspH6QsNUdR"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" data-page-node-id="cCABExCDq4WtTFjCcBLd47"/></svg></span> <span data-i18n="webui.nav_ai" data-page-node-id="FFzWnwO4xIlKH2722gRwZv">AI 诊断设置</span>
-    </div>
-    <div class="nav-item" onclick="showPage('schema-dict')" id="nav-schema-dict" data-page-node-id="G4qkFTYajuq8PXlOOKXUis">
-      <span class="icon" data-page-node-id="sDUXOtyqIEGRE1j2I7zbXn"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="LfVDpP17LYtCGPG1c8CiR0"><ellipse cx="12" cy="6" rx="8" ry="3" data-page-node-id="ZN7em6fPyOC3dFjvMNBniD"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" data-page-node-id="0C0k76pHCTVYYVHyplj4S0"/></svg></span> <span data-i18n="webui.nav_schema_dict" data-page-node-id="UIdEMmkBh5gSz5cAWGRGD8">系统字典表</span>
-    </div>
-    <div class="nav-item" onclick="showPage('rag')" id="nav-rag" data-page-node-id="weylNJXDNSPWECY6idf7Ff">
-      <span class="icon" data-page-node-id="BFnle26D0KA56C9nkWIToF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="vvEFkYm7A7N3GL6CJU7vJ0"><path d="M12 7v14" data-page-node-id="EZD79Gg3gC8kAe7jJwOova"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3Z" data-page-node-id="Ztxdao8CkwtjpnKF8u8nSm"/></svg></span> <span data-i18n="webui.rag_nav" data-page-node-id="PdtD96VwH5rTCUAV2smPlh">RAG 知识库</span>
-    </div>
-    <div class="nav-item" onclick="showPage('doc-kb')" id="nav-doc-kb" data-page-node-id="gpVgCHd3xLpI0DrxsGVc33">
-      <span class="icon" data-page-node-id="UYtf7y8L1TD723NDFCVHpF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="v2PAuJVBVC7P6dEoJ2xKDW"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" data-page-node-id="fjBEErKkQVY08Gcksro0gI"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" data-page-node-id="Q496nDykc7VhAYgHiCVOEJ"/></svg></span> <span data-i18n="webui.doc_kb_nav" data-page-node-id="tg35VFoV5zjBlIG1PWpkfk">官方文档知识库</span>
-    </div>
-
-    <!-- ── 变更安全 ── -->
-    <div class="nav-section" data-i18n="webui.nav_group_change" data-page-node-id="Fy9fByftKI6O4F7vQSKAHr">变更安全</div>
-    <div class="nav-item" onclick="showPage('sql-audit')" id="nav-sql-audit" data-page-node-id="ChEDGS7ngFZCaJ1baX82Jg">
-      <span class="icon" data-page-node-id="K58MscJOaq8HgfYKHj7pTS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="z6U0EXVLzFidMYU6s2f5Dk"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3z" data-page-node-id="fYcIpg0oNQainihHFSHjUz"/><path d="M9 12l2 2 4-4" data-page-node-id="SCwsWPEPOcwnE45IdBYeMx"/></svg></span> <span data-page-node-id="yFYKcgSrdaqkz7nCVLvTYf" data-i18n="webui.nav_sql_audit">SQL 审核</span>
-    </div>
-    <div class="nav-item" onclick="showPage('autonomy')" id="nav-autonomy" data-page-node-id="aUtoNmY1LoOpClOsELoOpX">
-      <span class="icon" data-page-node-id="aUtoNmY2shield"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="aUtoNmY3shield"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3z" data-page-node-id="aUtoNmY4shield"/><path d="M9 12l2 2 4-4" data-page-node-id="aUtoNmY5shield"/><circle cx="12" cy="11" r="2.4" data-page-node-id="aUtoNmY6shield"/></svg></span> <span data-page-node-id="aUtoNmY7label" data-i18n="webui.nav_autonomy">安全自治</span>
-    </div>
-
-    <!-- ── 监控运维 ── -->
-    <div class="nav-section" data-i18n="webui.nav_group_monitor" data-page-node-id="JwtMYgReffEI0E6IrW2qdw">监控运维</div>
-    <div class="nav-item" onclick="showPage('monitor-slow')" id="nav-monitor-slow" data-page-node-id="Z7T5SIHe5OQVpFjhmtaOT5">
-      <span class="icon" data-page-node-id="qosmieVwYLryo8PvkoEaPQ"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="2ecA69gvLtY2DbM2Pn0Nib"><path d="M22 12h-4l-3 9L9 3l-3 9H2" data-page-node-id="IVh5dGymAzWFbpDLDkGcjz"/></svg></span> <span data-i18n="webui.nav_monitor_slow" data-page-node-id="spBUB7JTxGiCXlEpxJCCzv">实时慢查询</span>
-    </div>
-    <div class="nav-item" onclick="showPage('monitor-conn')" id="nav-monitor-conn" data-page-node-id="WdCbp1T6zypdwAbqufdcxA">
-      <span class="icon" data-page-node-id="OWE9CHM7Ha7i8e9MGiWHSS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="IpFrMmsMEARB6OOH7FBaBJ"><path d="M12 22v-5" data-page-node-id="N9xTPRHHlDu3x3MIFuFhf1"/><path d="M9 8V2" data-page-node-id="JPEWgLzTML3VSnB8Blirnf"/><path d="M15 8V2" data-page-node-id="GT9A8a9sN4QwgMP5CNZFfD"/><path d="M18 8v5a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8Z" data-page-node-id="3VASqfWubRzXV8vg2F5Eny"/></svg></span> <span data-i18n="webui.nav_monitor_conn" data-page-node-id="qlZIOMxoEt51YyEOYc3oZd">活跃连接监控</span>
-    </div>
-    <div class="nav-item" onclick="window.open('/monitor-screen', '_blank')" id="nav-monitor-screen" data-page-node-id="scrNavMenu1">
-      <span class="icon" data-page-node-id="scrNavMenu2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="scrNavMenu3"><rect x="2" y="4" width="20" height="13" rx="2" data-page-node-id="scrNavMenu4"/><path d="M8 21h8M12 17v4" data-page-node-id="scrNavMenu5"/></svg></span> <span data-i18n="webui.nav_monitor_screen">监控大屏</span>
-    </div>
-    <div class="nav-item" onclick="showPage('sla')" id="nav-sla">
-      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span> <span data-i18n="menu.sla">在线率报表</span>
-    </div>
-    <div class="nav-item" onclick="showPage('fleet')" id="nav-fleet" data-page-node-id="fLeEt1nav">
-      <span class="icon" data-page-node-id="fLeEt2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="fLeEt3icon"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M6.6 7.6 10.5 16M17.4 7.6 13.5 16M7.2 6h9.6"/></svg></span> <span data-page-node-id="fLeEt4label" data-i18n="webui.nav_fleet">智能基线</span>
-    </div>
-    <div class="nav-item" onclick="showPage('twin')" id="nav-twin" data-page-node-id="tWiN1nav">
-      <span class="icon" data-page-node-id="tWiN2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="tWiN3icon"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h4a2 2 0 0 1 2 2v4M13 17H9a2 2 0 0 1-2-2v-4"/></svg></span> <span data-page-node-id="tWiN4label" data-i18n="webui.nav_twin">拓扑巡检</span>
-    </div>
-    <div class="nav-item" onclick="showPage('xinchuang'); loadXinchuangPage()" id="nav-xinchuang" data-page-node-id="xInCh1nav">
-      <span class="icon" data-page-node-id="xInCh2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xInCh3icon"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span data-page-node-id="xInCh4label" data-i18n="menu.xinchuang">信创合规</span>
-    </div>
     <div class="nav-item" onclick="showPage('run-log')" id="nav-run-log" data-page-node-id="rUnL0g1nav">
       <span class="icon" data-page-node-id="rUnL0g2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="rUnL0g3icon"><path d="M4 4h16v12H5l-1 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span> <span data-i18n="menu.run-log" data-page-node-id="rUnL0g4label">运行日志</span>
     </div>
-    <div class="nav-item" onclick="showPage('sql-editor')" id="nav-sql-editor" data-page-node-id="N1B30jWZmpX0kKvfSud965">
-      <span class="icon" data-page-node-id="WB7ROL3LKzu9sulipRzqIc"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="S8uYKaDi3JnNbYhUH6Xgos"><path d="m16 18 6-6-6-6" data-page-node-id="xcl9gEKKlFmaJlU8By7ej5"/><path d="m8 6-6 6 6 6" data-page-node-id="rzyAKbzdAFplGGNCEnupxb"/></svg></span> <span data-i18n="webui.nav_sql_editor" data-page-node-id="tkBf0jEEQGjTiW7sM7OFlL">SQL 编辑器</span>
+    <div class="nav-item" onclick="showPage('awr')" id="nav-awr" data-page-node-id="gndEg7LMT03FglKWum1nkZ">
+      <span class="icon" data-page-node-id="nTPibEEkIA0K3rhr7LVEOF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="RJU9zfXf6HlYCRly0DpltF"><path d="M3 21h18" data-page-node-id="bgRSB2vCC8mcEAshtYAu15"/><path d="M7 21v-6M12 21V8M17 21v-3" data-page-node-id="qBkYsmE0eoaOp4AvkAIPpB"/></svg></span> <span data-i18n="webui.awr_nav" data-page-node-id="1qJ0ixNsQHGamNFvzbb0rs">AWR 报告分析</span>
     </div>
-    <div class="nav-item" onclick="showPage('remote-shell')" id="nav-remote-shell" data-page-node-id="tCehJpilhpYWoiqze1b9bi">
-      <span class="icon" data-page-node-id="r7xQ8q8BifM8CWNAUm9XoA"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="PR8vla1aqe9ospgijQL8ph"><polyline points="4 17 10 11 4 5" data-page-node-id="eMgE70gUuE72AcbsMmQn7V"/><path d="m12 19 9 0" data-page-node-id="81hWic8gM480HOTeHNhPzv"/></svg></span> <span data-i18n="remote_shell.title" data-page-node-id="AEH57dLVUbIZOoKlg6x0Bm">远程终端</span>
-    </div>
-    <div class="nav-item" onclick="showPage('notifier')" id="nav-notifier" data-page-node-id="GDnl2HhMCqnPYTJc1CAoeV">
-      <span class="icon" data-page-node-id="5ithdyJj37mcNQHBbDomHG"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="rvVl6NJbBOKKMw5qFt5ced"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" data-page-node-id="w9bAwRqz45oNpRgvfX9N0l"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" data-page-node-id="oDAcWpvm6PFxFlIrDk3oqI"/></svg></span> <span data-i18n="webui.nav_notifier" data-page-node-id="K2jFbkJtQrBlYM0u6BwOrD">通知设置</span>
-    </div>
-    <div class="nav-item" onclick="showPage('disaster-recovery')" id="nav-disaster-recovery" data-page-node-id="EjYEUQelzAAFI3dzFg7MnS">
-      <span class="icon" data-page-node-id="tV0sAReKY66zoa8JBiMlg2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="L506z40Xu9GuDRbOXL0kC6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" data-page-node-id="gPp3BzHa18uyEpV7THOrwf"/><path d="M12 8v4" data-page-node-id="e9cYArdj1SBabKUcSEfLq0"/><path d="m10 10 2-2 2 2" data-page-node-id="K3Q5cptPIpdWLSinqx9hf1"/></svg></span> <span data-i18n="webui.nav_disaster_recovery" data-page-node-id="fuhEegebRRrJ4uHrnSDSIB">容灾备份</span>
-    </div>
-    <div class="nav-item" onclick="showPage('data-management')" id="nav-data-management" data-page-node-id="QFm2PFw7zDBbj5KplQpUxc">
-      <span class="icon" data-page-node-id="T6rVBSOcejyJMLa16FDNme"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="cTPrFHf3iUC21Mm1GRiELE"><rect x="2" y="4" width="20" height="5" rx="1" data-page-node-id="n2dxBT7TNYQjXL8gnvFNQb"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" data-page-node-id="OlyEBSXr8omGdUWcgtFY9U"/><path d="M10 13h4" data-page-node-id="K7NpN9iRuw9lIi8u9KC49n"/></svg></span> <span data-i18n="webui.nav_data_management" data-page-node-id="f3NRs5ROVMznttvuNvdMu8">RaccoonX 备份</span>
+    <div class="nav-item" onclick="showPage('dm8-offline')" id="nav-dm8-offline" data-page-node-id="4yY5dhXyA5sxp4lehS4zTZ">
+      <span class="icon" data-page-node-id="98N4zT1ljMn1b5gXyo2IC1"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="8UZJKP6ONufKM5hHrHY1pz"><ellipse cx="12" cy="5" rx="8" ry="3" data-page-node-id="guOfWHH8oFXcEgtN21lGyA"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" data-page-node-id="n7rQ5sRNuOzAnU88QIwae1"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" data-page-node-id="wAQrTiSy8vPlNfecB7vpou"/></svg></span> <span data-i18n="webui.nav_dm8_offline" data-page-node-id="QkK3ud1qVQX6BTVJwxJmGf">达梦离线存储检查</span>
     </div>
 
-    <!-- ── 数据源与配置 ── -->
-    <div class="nav-section" data-i18n="webui.nav_group_datasource" data-page-node-id="kBAOW1ECHlfwTmjaIUTXCo">数据源与配置</div>
-    <div class="nav-item" onclick="showPage('oracle-client')" id="nav-oracle-client" data-page-node-id="MYRiP7FnFSYQOYGknY01JO">
-      <span class="icon" data-page-node-id="eQCDZmrngg0iyqsXARIAxY"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="WDxUsF4Fi51sjSoWnuNoOl"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" data-page-node-id="QP0tPOK4BknGvofY7sUq6B"/><polyline points="7 10 12 15 17 10" data-page-node-id="BZIv1AcONlwYCBX83vLRZL"/><line x1="12" y1="15" x2="12" y2="3" data-page-node-id="ud8YtM0NDIa8R8qbCuQ0BA"/></svg></span> <span data-i18n="webui.nav_oracle_client" data-page-node-id="ut8P85FQanYz4nxBe5d7qD">数据库驱动管理</span>
-    </div>
-    <div class="nav-item" onclick="showPage('datasources')" id="nav-datasources" data-page-node-id="tAtRFETveOoEHCBV3K9YVv">
-      <span class="icon" data-page-node-id="x3EBDGw0mIFRaFX8XLIkKi"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="oXXsxykQdKK1Ev56gTXU4F"><ellipse cx="12" cy="5" rx="8" ry="3" data-page-node-id="eoFeAN2YInEeTnYtL20RPW"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" data-page-node-id="8rMng2X2yF77s6J83IyEpz"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" data-page-node-id="AVh3nZn6u5FBq0y23G19aO"/></svg></span> <span data-i18n="webui.nav_datasources" data-page-node-id="3GeboddpVNJDCsqvA4hBkF">数据源管理</span>
-    </div>
+    <!-- ── 巡检配置 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_inspect_config" data-page-node-id="NavGrpInspectCfg05">巡检配置</div>
     <div class="nav-item" onclick="showPage('inspection-config')" id="nav-inspection-config" data-page-node-id="2CHDzSXkqnulgGAx8LYqgx">
       <span class="icon" data-page-node-id="hi12eCzlodh63R5yM7zEDp"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="ueOoRibkkf7csPWajVHWGr"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" data-page-node-id="cBaACVFDPAogm5aX0CRtL6"/><path d="M1 14h6M9 8h6M17 16h6" data-page-node-id="w2TTA78HtGwr6tzY5oYkix"/></svg></span> <span data-i18n="webui.nav_inspection_config" data-page-node-id="B5kxKKmTiCuQd1xe796ekC">巡检配置管理</span>
+    </div>
+    <div class="nav-item" onclick="showPage('fleet')" id="nav-fleet" data-page-node-id="fLeEt1nav">
+      <span class="icon" data-page-node-id="fLeEt2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="fLeEt3icon"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M6.6 7.6 10.5 16M17.4 7.6 13.5 16M7.2 6h9.6"/></svg></span> <span data-page-node-id="fLeEt4label" data-i18n="webui.nav_fleet">智能基线</span>
     </div>
     <div class="nav-item" onclick="showPage('baseline-config')" id="nav-baseline-config" data-page-node-id="SpEfGcJOUXBnoqNjNABKcw">
       <span class="icon" data-page-node-id="l95pr78twXOdFZP4Eci4OF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="WcE6SNUkPWNHXmTfCxl0jh"><path d="m12 14 4-4" data-page-node-id="yyDBqKtTpKcOsTV6FYlguv"/><path d="M3.34 19a10 10 0 1 1 17.32 0" data-page-node-id="VTmNDeoxi8HgSpUOQAH3op"/></svg></span> <span data-i18n="baseline.management_title" data-page-node-id="E8HpebsDZlLEloS4PhQDwM">基线配置管理</span>
@@ -8765,23 +8713,85 @@ function wfCloseRunDrawer() {
       <span class="icon" data-page-node-id="eYW2SYhGAZazNL3zH00bXb"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="74JcBQhzSGiQtfGyFwNjr8"><rect x="8" y="2" width="8" height="4" rx="1" data-page-node-id="YeZZPE8Yix42dRgcy8N0jC"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" data-page-node-id="6fHKX0s4XnDulVs7kQijWz"/><path d="M9 12h6M9 16h6" data-page-node-id="s2gkYcLdyCXcV9TsKWQOn9"/></svg></span> <span data-i18n="webui.nav_rules" data-page-node-id="LjdvooiiFY5yGGOOfZg5LO">规则引擎</span>
     </div>
     {% endif %}
-    <div class="nav-item" onclick="showPage('plugin-market')" id="nav-plugin-market" data-page-node-id="IGFENKBkfbdqIyG6XnViRl">
-      <span class="icon" data-page-node-id="jSypcRJTG5dNDhuYbgtx5a"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="7NpBwDL5v6ToiUMdxvCTHz"><path d="m7.5 4.27 9 5.15" data-page-node-id="m9JW7AoWKapVFBZWdbZiQb"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" data-page-node-id="aDivzIWYRzVzFfbggx03Pk"/><path d="m3.3 7 8.7 5 8.7-5" data-page-node-id="uo0LDdG6F5Bu5B1AvqQUss"/><path d="M12 22V12" data-page-node-id="uA4NzwJdE8jlobkAGYp2PO"/></svg></span> <span data-i18n="webui.nav_plugin_market" data-page-node-id="Bzw21AmjLggRS1ebVHUQX8">插件市场</span>
+
+    <!-- ── 部署与备份 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_deploy" data-page-node-id="VDYrGwTVlfkg1hZjymoJ0K">部署与备份</div>
+    <div class="nav-item" onclick="showPage('disaster-recovery')" id="nav-disaster-recovery" data-page-node-id="EjYEUQelzAAFI3dzFg7MnS">
+      <span class="icon" data-page-node-id="tV0sAReKY66zoa8JBiMlg2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="L506z40Xu9GuDRbOXL0kC6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" data-page-node-id="gPp3BzHa18uyEpV7THOrwf"/><path d="M12 8v4" data-page-node-id="e9cYArdj1SBabKUcSEfLq0"/><path d="m10 10 2-2 2 2" data-page-node-id="K3Q5cptPIpdWLSinqx9hf1"/></svg></span> <span data-i18n="webui.nav_disaster_recovery" data-page-node-id="fuhEegebRRrJ4uHrnSDSIB">容灾备份</span>
+    </div>
+    <div class="nav-item" onclick="showPage('data-management')" id="nav-data-management" data-page-node-id="QFm2PFw7zDBbj5KplQpUxc">
+      <span class="icon" data-page-node-id="T6rVBSOcejyJMLa16FDNme"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="cTPrFHf3iUC21Mm1GRiELE"><rect x="2" y="4" width="20" height="5" rx="1" data-page-node-id="n2dxBT7TNYQjXL8gnvFNQb"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9" data-page-node-id="OlyEBSXr8omGdUWcgtFY9U"/><path d="M10 13h4" data-page-node-id="K7NpN9iRuw9lIi8u9KC49n"/></svg></span> <span data-i18n="webui.nav_data_management" data-page-node-id="f3NRs5ROVMznttvuNvdMu8">RaccoonX 备份</span>
     </div>
 
-    <!-- ── 系统 ── -->
-    <div class="nav-section" data-i18n="webui.nav_section_system" data-page-node-id="4muZmA4E9HbsQah8QpXkHq">系统</div>
+    <!-- ── 变更与安全 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_change" data-page-node-id="Fy9fByftKI6O4F7vQSKAHr">变更与安全</div>
+    <div class="nav-item" onclick="showPage('sql-audit')" id="nav-sql-audit" data-page-node-id="ChEDGS7ngFZCaJ1baX82Jg">
+      <span class="icon" data-page-node-id="K58MscJOaq8HgfYKHj7pTS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="z6U0EXVLzFidMYU6s2f5Dk"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3z" data-page-node-id="fYcIpg0oNQainihHFSHjUz"/><path d="M9 12l2 2 4-4" data-page-node-id="SCwsWPEPOcwnE45IdBYeMx"/></svg></span> <span data-page-node-id="yFYKcgSrdaqkz7nCVLvTYf" data-i18n="webui.nav_sql_audit">SQL 审核</span>
+    </div>
+    <div class="nav-item" onclick="showPage('sql-editor')" id="nav-sql-editor" data-page-node-id="N1B30jWZmpX0kKvfSud965">
+      <span class="icon" data-page-node-id="WB7ROL3LKzu9sulipRzqIc"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="S8uYKaDi3JnNbYhUH6Xgos"><path d="m16 18 6-6-6-6" data-page-node-id="xcl9gEKKlFmaJlU8By7ej5"/><path d="m8 6-6 6 6 6" data-page-node-id="rzyAKbzdAFplGGNCEnupxb"/></svg></span> <span data-i18n="webui.nav_sql_editor" data-page-node-id="tkBf0jEEQGjTiW7sM7OFlL">SQL 编辑器</span>
+    </div>
+    <div class="nav-item" onclick="showPage('remote-shell')" id="nav-remote-shell" data-page-node-id="tCehJpilhpYWoiqze1b9bi">
+      <span class="icon" data-page-node-id="r7xQ8q8BifM8CWNAUm9XoA"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="PR8vla1aqe9ospgijQL8ph"><polyline points="4 17 10 11 4 5" data-page-node-id="eMgE70gUuE72AcbsMmQn7V"/><path d="m12 19 9 0" data-page-node-id="81hWic8gM480HOTeHNhPzv"/></svg></span> <span data-i18n="remote_shell.title" data-page-node-id="AEH57dLVUbIZOoKlg6x0Bm">远程终端</span>
+    </div>
+    <div class="nav-item" onclick="showPage('autonomy')" id="nav-autonomy" data-page-node-id="aUtoNmY1LoOpClOsELoOpX">
+      <span class="icon" data-page-node-id="aUtoNmY2shield"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="aUtoNmY3shield"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3z" data-page-node-id="aUtoNmY4shield"/><path d="M9 12l2 2 4-4" data-page-node-id="aUtoNmY5shield"/><circle cx="12" cy="11" r="2.4" data-page-node-id="aUtoNmY6shield"/></svg></span> <span data-page-node-id="aUtoNmY7label" data-i18n="webui.nav_autonomy">安全自治</span>
+    </div>
+    <div class="nav-item" onclick="showPage('xinchuang'); loadXinchuangPage()" id="nav-xinchuang" data-page-node-id="xInCh1nav">
+      <span class="icon" data-page-node-id="xInCh2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xInCh3icon"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span data-page-node-id="xInCh4label" data-i18n="menu.xinchuang">信创合规</span>
+    </div>
+
+    <!-- ── AI配置与知识库 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_ai" data-page-node-id="Rrr4dPbsOM8ZpWXtU5vzUJ">AI配置与知识库</div>
+    <div class="nav-item" onclick="showPage('ai')" id="nav-ai" data-page-node-id="qTEC8Xvg61FqDfDoB3GBxr">
+      <span class="icon" data-page-node-id="o3j1fPDklCtT6TWWn5caYM"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xUnyGeVknr4HyRlkbd3Elj"><rect x="4" y="4" width="16" height="16" rx="2" data-page-node-id="P22faxnZnGUgdhgk46Hgmo"/><rect x="9" y="9" width="6" height="6" data-page-node-id="VcZhxmJNq6ClspH6QsNUdR"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" data-page-node-id="cCABExCDq4WtTFjCcBLd47"/></svg></span> <span data-i18n="webui.nav_ai" data-page-node-id="FFzWnwO4xIlKH2722gRwZv">AI 诊断设置</span>
+    </div>
+    <div class="nav-item" onclick="showPage('rag')" id="nav-rag" data-page-node-id="weylNJXDNSPWECY6idf7Ff">
+      <span class="icon" data-page-node-id="BFnle26D0KA56C9nkWIToF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="vvEFkYm7A7N3GL6CJU7vJ0"><path d="M12 7v14" data-page-node-id="EZD79Gg3gC8kAe7jJwOova"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3Z" data-page-node-id="Ztxdao8CkwtjpnKF8u8nSm"/></svg></span> <span data-i18n="webui.rag_nav" data-page-node-id="PdtD96VwH5rTCUAV2smPlh">RAG 知识库</span>
+    </div>
+    <div class="nav-item" onclick="showPage('doc-kb')" id="nav-doc-kb" data-page-node-id="gpVgCHd3xLpI0DrxsGVc33">
+      <span class="icon" data-page-node-id="UYtf7y8L1TD723NDFCVHpF"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="v2PAuJVBVC7P6dEoJ2xKDW"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" data-page-node-id="fjBEErKkQVY08Gcksro0gI"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" data-page-node-id="Q496nDykc7VhAYgHiCVOEJ"/></svg></span> <span data-i18n="webui.doc_kb_nav" data-page-node-id="tg35VFoV5zjBlIG1PWpkfk">官方文档知识库</span>
+    </div>
+    <div class="nav-item" onclick="showPage('bicqa')" id="nav-bicqa" data-page-node-id="bicqaNavX1">
+      <span class="icon" data-page-node-id="bicqaNavX2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="bicqaNavX3"><path d="M4 5a2 2 0 0 1 2-2h6v16H6a2 2 0 0 0-2 2V5Z" data-page-node-id="bicqaNavX4"/><path d="M20 5a2 2 0 0 0-2-2h-6v16h6a2 2 0 0 1 2 2V5Z" data-page-node-id="bicqaNavX5"/><path d="M12 3v16" data-page-node-id="bicqaNavX6"/></svg></span> <span data-i18n="menu.bicqa">BIC-QA 知识库</span>
+    </div>
+    <div class="nav-item" onclick="showPage('schema-dict')" id="nav-schema-dict" data-page-node-id="G4qkFTYajuq8PXlOOKXUis">
+      <span class="icon" data-page-node-id="sDUXOtyqIEGRE1j2I7zbXn"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="LfVDpP17LYtCGPG1c8CiR0"><ellipse cx="12" cy="6" rx="8" ry="3" data-page-node-id="ZN7em6fPyOC3dFjvMNBniD"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" data-page-node-id="0C0k76pHCTVYYVHyplj4S0"/></svg></span> <span data-i18n="webui.nav_schema_dict" data-page-node-id="UIdEMmkBh5gSz5cAWGRGD8">系统字典表</span>
+    </div>
+
+    <!-- ── 自动化工作流 ── -->
+    <div class="nav-section" data-i18n="webui.nav_group_workflow" data-page-node-id="NavGrpAutomationWf01">自动化工作流</div>
+    <div class="nav-item" onclick="showPage('workflow'); loadWorkflowPage()" id="nav-workflow" data-page-node-id="lRYSpwfXIiRwD9wk7jWXLc">
+      <span class="icon" data-page-node-id="TVLByGecnHsrv4HwEdCiBd"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="jTiDZ9H8tgPgjGsBqB5IhA"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="wfHAkgWcTZgpHEW4dk4x6a"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="AEugzkcy05RyFBH4FW85Ey"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="DCofAALriWUM7uokQEyfGz"/></svg></span> <span data-i18n="menu.workflow" data-page-node-id="RYulMmgqoznUv3g7bZzlZI">工作流编排</span>
+    </div>
+    <div class="nav-item" onclick="showPage('workflow-task'); loadWorkflowTaskPage()" id="nav-workflow-task" data-page-node-id="q9C6lcq6ZIPHAVcjdZfHrQ">
+      <span class="icon" data-page-node-id="oDQEy83zGVZPOnJQ0M0nyd"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="FhAzEZQtc8eRpBIicCdt21"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="Vttwfshg7GZabOoGDjBzYM"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="AF4OzCC87NLay6FxVvtWWU"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="fDcznhHjhkf8pxk1pOizJQ"/></svg></span> <span data-i18n="menu.workflow_task" data-page-node-id="iwWjWt3iu3NSF93ExOF3iW">工作流任务</span>
+    </div>
+    {% if pro_available %}
+    <div class="nav-item" onclick="showPage('flow')" id="nav-flow" data-page-node-id="r73jaNsAWwfjyfcENYFsY1">
+      <span class="icon" data-page-node-id="68izzGroXhXrYMwTAwyjFP"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="JcDi91FwLEON4jUAwlHy7N"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="0Mg8nmBZ0QSHhzVCYMWInI"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="eEKeX0NfUqt4S7xIoWg5fn"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="OJtuDDRZyH7Hlzdwj4BIur"/></svg></span> <span data-i18n="webui.nav_flow" data-page-node-id="M9pqmyihClPCafDyGWvgDD">巡检编排</span>
+    </div>
+    {% endif %}
+
+    <!-- ── 系统管理 ── -->
+    <div class="nav-section" data-i18n="webui.nav_section_system" data-page-node-id="4muZmA4E9HbsQah8QpXkHq">系统管理</div>
+    <div class="nav-item" onclick="showUserManagement()" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> <span data-i18n="webui.nav_user_management">用户及权限管理</span>
+    </div>
+    <div class="nav-item" onclick="showPage('notifier')" id="nav-notifier" data-page-node-id="GDnl2HhMCqnPYTJc1CAoeV">
+      <span class="icon" data-page-node-id="5ithdyJj37mcNQHBbDomHG"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="rvVl6NJbBOKKMw5qFt5ced"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" data-page-node-id="w9bAwRqz45oNpRgvfX9N0l"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" data-page-node-id="oDAcWpvm6PFxFlIrDk3oqI"/></svg></span> <span data-i18n="webui.nav_notifier" data-page-node-id="K2jFbkJtQrBlYM0u6BwOrD">通知设置</span>
+    </div>
     <div class="nav-item" onclick="showPage('apikey')" id="nav-apikey" data-page-node-id="edjD2UaVRd7vn2iJAcpSUq">
       <span class="icon" data-page-node-id="IvtlWGItNrkOf5YGYxXEG9"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="ADjlrSfjZwlI7b3gcS3bn9"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" data-page-node-id="L5HQVJerSfr3MZpdF0NS71"/><path d="m21 2-9.6 9.6" data-page-node-id="S6WainzqA5lm9O0grpwDmT"/><circle cx="7.5" cy="15.5" r="5.5" data-page-node-id="1yyxzoG02t5cAabcevvFYp"/></svg></span> <span data-i18n="webui.nav_apikey" data-page-node-id="C034i1aAqbR7BA9Cpdwdal">API Key 管理</span>
     </div>
     <div class="nav-item" onclick="showPage('shares')" id="nav-shares" data-page-node-id="Px3726GOxyVCfjBfWAfsvk">
       <span class="icon" data-page-node-id="MclWyqKqLGuxXU1N6295yu"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xIwT1ykqxwgkPYxPkDNfEO"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" data-page-node-id="yn71KpZYGY2EC4Acc8BZPF"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" data-page-node-id="LqnylOxn1E8flMUZypbDSz"/></svg></span> <span data-i18n="webui.nav_shares" data-page-node-id="7OrFgQlS6iEjA2rol5hwJX">分享管理</span>
     </div>
-    <div class="nav-item" onclick="showPage('license')" id="nav-license" style="display:none;" data-page-node-id="O0GnruyLVpTBbtmKVZGO5l">
-      <span class="icon" data-page-node-id="LT1VAIiQcgMtIEkePOTPU3"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="QnafWCKfjK66Qj3iSzygLe"><circle cx="12" cy="8" r="7" data-page-node-id="JEm0Q9k3zKbihz3PkPvd9J"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" data-page-node-id="bWmd6C2dOgnLFW3ASb9Yps"/></svg></span> <span data-i18n="webui.nav_license" data-page-node-id="aS1CJku9U6WosKyQVcni1P">许可证</span>
-    </div>
     <div class="nav-item" onclick="showPage('donate')" id="nav-donate">
       <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> <span data-i18n="webui.nav_donate">作者手记</span>
+    </div>
+    <div class="nav-item" onclick="showPage('license')" id="nav-license" style="display:none;" data-page-node-id="O0GnruyLVpTBbtmKVZGO5l">
+      <span class="icon" data-page-node-id="LT1VAIiQcgMtIEkePOTPU3"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="QnafWCKfjK66Qj3iSzygLe"><circle cx="12" cy="8" r="7" data-page-node-id="JEm0Q9k3zKbihz3PkPvd9J"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" data-page-node-id="bWmd6C2dOgnLFW3ASb9Yps"/></svg></span> <span data-i18n="webui.nav_license" data-page-node-id="aS1CJku9U6WosKyQVcni1P">许可证</span>
     </div>
     </div><!-- /sidebar-nav -->
 
@@ -13523,6 +13533,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                 <p data-i18n="webui.donate_p3">这些年它一直按自己的节奏长：issue 来了就复现，规则不准就改，版本到点就发。没有排期表，也没有路线图，更多是想到一处、补上一处。</p>
                 <p data-i18n="webui.donate_p4">这些年没什么惊天动地的事，就是一件件补过来。它哪天帮上忙，写个 issue 或点个 Star，我就知道了。</p>
                 <p data-i18n="webui.donate_p5">偶尔收到一句「我在用它」，比什么都让人踏实。</p>
+                <p data-i18n="webui.donate_p6">也谢谢提 PR 和反馈 issue 的人：一段补丁、一张截图、一句「这里不对」，都让它少走弯路。名字记在下面，这里再谢一次。</p>
                 <blockquote class="dn-quote" data-i18n="webui.donate_quote">谢谢你把它用在真实的生产环境里，也谢谢你读到这里。</blockquote>
                 <div class="dn-sign" data-i18n="webui.donate_sign">— Jack Ge，RaccoonX 维护者</div>
               </section>
@@ -14369,16 +14380,16 @@ function showPage(name) {
   const titles = {
     home:    [i18n('webui.home_title') || '首页',                      i18n('webui.home_subtitle') || '欢迎使用 {{ product_name }} 数据库巡检工具'],
     wizard:  [i18n('webui.nav_wizard') || '数据库巡检',                    i18n('webui.wizard_desc') || ''],
-    reports: [i18n('webui.reports_title') || '数据库巡检历史',               i18n('webui.reports_desc') || ''],
+    reports: [i18n('webui.reports_title') || '巡检历史',               i18n('webui.reports_desc') || ''],
     trend:   [i18n('webui.trend_title') || '历史趋势',                    i18n('webui.trend_desc') || ''],
     scheduler:[i18n('webui.nav_scheduler') || '定时巡检',                  i18n('webui.scheduler_desc') || '管理定时巡检任务'],
-    notifier:[i18n('webui.nav_notifier') || '通知配置',                   i18n('webui.notifier_desc') || '配置邮件和 Webhook 通知'],
+    notifier:[i18n('webui.nav_notifier') || '通知管理',                   i18n('webui.notifier_desc') || '配置邮件和 Webhook 通知'],
     ai:      [i18n('webui.ai_title') || 'AI 诊断',                       i18n('webui.ai_desc') || ''],
     datasources: [i18n('webui.nav_datasources') || '数据源管理',        i18n('webui.datasources_desc') || ''],
     rules:   [i18n('webui.nav_rules') || '巡检规则',                    i18n('webui.rules_desc') || ''],
     license: [i18n('webui.nav_license') || '许可证',                    i18n('webui.license_desc') || '管理 {{ product_name }} 许可证'],
     backup:  ['💾 ' + (i18n('webui.backup_title') || '数据库备份管理'),  i18n('webui.backup_desc') || ''],
-    apikey:  ['🔐 API Key 管理',                                    i18n('webui.apikey_desc') || '创建和管理 API 访问密钥'],
+    apikey:  ['🔐 ' + (i18n('webui.nav_apikey') || 'API KEY管理'),       i18n('webui.apikey_desc') || '创建和管理 API 访问密钥'],
     account: ['👤 用户中心',                                         i18n('webui.account_desc') || '管理账户信息和安全设置'],
     'server-inspect': [i18n('webui.server_inspect_title') || '🖥️ 服务器巡检', i18n('webui.server_inspect_desc') || 'SSH 远程采集主机指标'],
     'sql-editor': [i18n('webui.nav_sql_editor') || 'SQL 编辑器', ''],

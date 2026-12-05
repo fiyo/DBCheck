@@ -3753,3 +3753,35 @@ RU.update({
   "sla.sort_asc": "↑ Низкий → Высокий",
   "sla.sort_desc": "↓ Высокий → Низкий",
 })
+
+
+# ── issue #80 侧栏分组重排：分组文案与新增分组 ──
+RU.update({
+  "webui.nav_group_datasource": "Источники данных",
+  "webui.nav_group_change": "Изменения и безопасность",
+  "webui.nav_group_ai": "ИИ и база знаний",
+  "webui.nav_section_system": "Управление системой",
+  "webui.nav_group_deploy": "Развертывание и резервное копирование",
+  "webui.nav_group_workflow": "Автоматизация и рабочие процессы",
+})
+
+
+# ── 侧栏 9 组调整（2026-12-05）：分组名 / 菜单改名 / 用户管理入口 ──
+RU.update({
+  "webui.nav_group_ai": "ИИ и база знаний",
+  "webui.nav_group_inspect_config": "Конфигурация проверок",
+  "webui.nav_user_management": "Пользователи и права",
+  "webui.reports_title": "История проверок",
+  "webui.nav_notifier": "Управление уведомлениями",
+  "webui.nav_apikey": "Управление API-ключами",
+})
+
+# ── 侧栏用户管理入口菜单名 ──
+RU.update({
+  "menu.user-management": "Пользователи и права",
+})
+
+# ── 感谢信：感谢 PR / issue 贡献者 ──
+RU.update({
+  "webui.donate_p6": "Спасибо также тем, кто присылал PR и сообщал об issue: один патч, один скриншот или просто «здесь не так» избавили меня от лишних попыток. Имена ниже — ещё раз спасибо.",
+})
