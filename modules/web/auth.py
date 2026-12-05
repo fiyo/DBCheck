@@ -104,20 +104,46 @@ def init_default_user():
             conn.commit()
             print("  [OK] RBAC 数据表已初始化")
 
+        # 账号安全：确保 um_user 安全扩展列与策略表就位（幂等，可重复执行）。
+        # 本函数先于 RBAC 模块（DBManager）运行，此处显式迁移保证后续
+        # 建管理员时安全列可用；失败仅告警不阻断（缺列时下方退化为普通 INSERT）。
+        try:
+            from modules.user_management.security_schema import ensure_schema, now_str
+            ensure_schema(UM_RBAC_DB_PATH)
+        except Exception as e:
+            now_str = None
+            print(f"  [WARN] 账号安全 schema 初始化失败: {e}")
+
         # 检查是否已有用户
         existing = conn.execute('SELECT id FROM um_user WHERE username=?', ('admin',)).fetchone()
         if not existing:
             # 创建默认管理员
+            # 初始密码来源：DBCHECK_ADMIN_PASSWORD 环境变量优先（部署时自定义），
+            # 未设置回落内置初始默认密码；两者都只作为「初始凭证」——新建时置
+            # must_change_password=1，首次登录强制修改。密码明文不打印。
             from modules.user_management.utils.password import hash_password
-            password_hash = hash_password('admin123')
+            env_pw = os.environ.get('DBCHECK_ADMIN_PASSWORD', '').strip()
+            init_pw = env_pw if env_pw else 'admin123'
+            pw_source = 'DBCHECK_ADMIN_PASSWORD 环境变量' if env_pw else '内置初始默认密码'
+            password_hash = hash_password(init_pw)
             now = datetime.now().isoformat()
-            conn.execute(
-                """INSERT INTO um_user(username, password, nickname, email, status, created_at, updated_at)
-                   VALUES(?,?,?,?,?,?,?)""",
-                ('admin', password_hash, '管理员', '', 1, now, now)
-            )
+            sec_cols = {r['name'] for r in conn.execute('PRAGMA table_info(um_user)')}
+            if 'must_change_password' in sec_cols and 'password_changed_at' in sec_cols:
+                changed_at = now_str() if now_str else now
+                conn.execute(
+                    """INSERT INTO um_user(username, password, nickname, email, status,
+                                           created_at, updated_at, must_change_password, password_changed_at)
+                       VALUES(?,?,?,?,?,?,?,1,?)""",
+                    ('admin', password_hash, '管理员', '', 1, now, now, changed_at)
+                )
+            else:
+                conn.execute(
+                    """INSERT INTO um_user(username, password, nickname, email, status, created_at, updated_at)
+                       VALUES(?,?,?,?,?,?,?)""",
+                    ('admin', password_hash, '管理员', '', 1, now, now)
+                )
             admin_user_id = conn.execute('SELECT last_insert_rowid()').fetchone()[0]
-            print("  [OK] RBAC 默认管理员已创建: admin / admin123")
+            print(f"  [OK] RBAC 默认管理员已创建: admin（初始密码来源: {pw_source}；首次登录强制改密）")
         else:
             admin_user_id = existing['id']
             print("  [OK] RBAC 用户已存在，检查角色分配...")
@@ -192,88 +218,89 @@ def register_auth_routes(app):
                 (username,)
             ).fetchone()
 
-            if user and _verify_password(user['password'], password):
-                # 获取用户角色
-                roles = []
-                try:
-                    role_rows = conn.execute(
-                        """SELECT r.role_code FROM um_user_role ur
-                           JOIN um_role r ON ur.role_id = r.id
-                           WHERE ur.user_id=? AND r.status=1""",
-                        (user['id'],)
-                    ).fetchall()
-                    roles = [r['role_code'] for r in role_rows]
-                except Exception:
-                    pass
+            # ── RBAC 用户：统一委托 AuthService.login ──
+            # 锁定检查/失败计数/账号锁定/last_login_at/安全状态/审计日志全部
+            # 集中在服务层（与 /api/um/auth/login 同一套逻辑），本路由只负责
+            # session 建立与遗留响应格式（ok/token/user）。
+            if user:
+                from modules.user_management.services.auth_service import AuthService
+                result = AuthService().login(username, password)
 
-                # 设置 Flask session (保持原逻辑)
-                session['user_id'] = user['id']
-                session['username'] = user['username']
-                session['display_name'] = user['nickname'] or user['username']
-                session['role'] = roles[0] if roles else 'user'
-                session.permanent = True
+                if result and result.get('error') == 'locked':
+                    retry = result.get('retry_minutes')
+                    return jsonify({
+                        'ok': False,
+                        'error': f'登录失败次数过多，账号已锁定，请 {retry} 分钟后重试',
+                        'error_code': 'ACCOUNT_LOCKED',
+                    }), 423
 
-                # 生成 JWT token (供 RBAC 管理页使用)
-                token = _generate_token(user['id'], user['username'], roles)
+                if result and 'token' in result:
+                    # 登录成功：设置 Flask session（保持原逻辑）
+                    # auth_time 供账号安全闸门判定「改密后旧会话失效」。
+                    from modules.user_management.security_schema import now_str
+                    roles = result['user'].get('roles') or []
+                    session['user_id'] = user['id']
+                    session['username'] = user['username']
+                    session['display_name'] = user['nickname'] or user['username']
+                    session['role'] = roles[0] if roles else 'user'
+                    session['auth_time'] = now_str()
+                    session.permanent = True
 
-                # 记录审计日志
-                try:
-                    conn.execute(
-                        """INSERT INTO um_audit_log(user_id, username, action, target, detail)
-                           VALUES(?,?,?,?,?)""",
-                        (user['id'], username, 'login_success', 'login', '登录成功')
-                    )
-                    conn.commit()
-                except Exception:
-                    pass
+                    return jsonify({
+                        'ok': True,
+                        'token': result['token'],  # JWT token，前端可存到 localStorage
+                        'user': {
+                            'id': user['id'],
+                            'username': user['username'],
+                            'display_name': user['nickname'] or user['username'],
+                            'email': user['email'] or '',
+                            'role': roles[0] if roles else 'user',
+                            'roles': roles,
+                        },
+                        # 安全状态：must_change_password 为真时前端应跳转强制改密页
+                        'security': result.get('security') or {},
+                    })
 
-                return jsonify({
-                    'ok': True,
-                    'token': token,  # JWT token，前端可存到 localStorage
-                    'user': {
-                        'id': user['id'],
-                        'username': user['username'],
-                        'display_name': user['nickname'] or user['username'],
-                        'email': user['email'] or '',
-                        'role': roles[0] if roles else 'user',
-                        'roles': roles,
-                    }
-                })
+                # result is None：密码错误/用户禁用等。AuthService 已写失败
+                # 审计并累计失败计数；统一文案防用户枚举。
+                return jsonify({'ok': False, 'error': '用户名或密码错误'}), 401
 
-            # RBAC 验证失败，尝试原用户系统 (users.db) — 兼容旧数据
-            if not user:
-                conn_old = _get_users_db()
-                try:
-                    user_old = conn_old.execute(
-                        'SELECT * FROM users WHERE username=? AND is_active=1',
-                        (username,)
-                    ).fetchone()
-                    if user_old and _verify_password_old(user_old['password_hash'], password):
-                        # 原系统用户，设置 session
-                        session['user_id'] = f"old_{user_old['id']}"
-                        session['username'] = user_old['username']
-                        session['display_name'] = user_old['display_name'] or user_old['username']
-                        session['role'] = user_old['role']
-                        session.permanent = True
-                        return jsonify({
-                            'ok': True,
-                            'user': {
-                                'id': user_old['id'],
-                                'username': user_old['username'],
-                                'display_name': user_old['display_name'] or user_old['username'],
-                                'role': user_old['role'],
-                            }
-                        })
-                finally:
-                    conn_old.close()
+            # RBAC 无此用户：尝试原用户系统 (users.db) — 兼容旧数据
+            # （old_ 用户不纳入锁定/计数体系，与安全闸门对 old_ 用户跳过的
+            #   口径保持一致）
+            conn_old = _get_users_db()
+            try:
+                user_old = conn_old.execute(
+                    'SELECT * FROM users WHERE username=? AND is_active=1',
+                    (username,)
+                ).fetchone()
+                if user_old and _verify_password_old(user_old['password_hash'], password):
+                    # 原系统用户，设置 session
+                    session['user_id'] = f"old_{user_old['id']}"
+                    session['username'] = user_old['username']
+                    session['display_name'] = user_old['display_name'] or user_old['username']
+                    session['role'] = user_old['role']
+                    session.permanent = True
+                    return jsonify({
+                        'ok': True,
+                        'user': {
+                            'id': user_old['id'],
+                            'username': user_old['username'],
+                            'display_name': user_old['display_name'] or user_old['username'],
+                            'role': user_old['role'],
+                        }
+                    })
+            finally:
+                conn_old.close()
 
-            # 验证失败
-            # 记录失败日志
+            # 验证失败（RBAC 与 users.db 均未通过）
+            # RBAC 用户的失败审计已由 AuthService 写入，此处仅覆盖
+            # 「用户不存在」场景，避免重复审计。
             try:
                 conn.execute(
                     """INSERT INTO um_audit_log(user_id, username, action, target, detail)
                        VALUES(?,?,?,?,?)""",
-                    (None, username, 'login_fail', 'wrong_password', '密码错误')
+                    (None, username, 'login_fail', 'user_not_found', '用户不存在')
                 )
                 conn.commit()
             except Exception:
@@ -383,32 +410,37 @@ def register_auth_routes(app):
 
         if not old_pw or not new_pw:
             return jsonify({'ok': False, 'error': '请输入旧密码和新密码'}), 400
-        if len(new_pw) < 6:
-            return jsonify({'ok': False, 'error': '新密码至少6位'}), 400
-        if old_pw == new_pw:
-            return jsonify({'ok': False, 'error': '新密码不能与旧密码相同'}), 400
 
         uid = session['user_id']
         if isinstance(uid, str) and uid.startswith('old_'):
             return jsonify({'ok': False, 'error': '原系统用户请通过原方式修改密码'}), 400
 
-        conn = _get_um_rbac_db()
+        # 统一委托 UserService.change_own_password：后端策略校验 + 历史复用
+        # 拦截 + password_changed_at / must_change_password / 失败计数 /
+        # 锁定状态维护 + 新旧哈希入历史（与 RBAC 端同一套逻辑，杜绝
+        # 遗留端点绕过密码策略）。
+        from modules.user_management.services.user_service import UserService
+        from modules.user_management.routes.auth_routes import SECURITY_ERROR_MESSAGES
+        from modules.user_management.utils.security_policy import get_policy
         try:
-            user = conn.execute('SELECT * FROM um_user WHERE id=?', (uid,)).fetchone()
-            if not user or not _verify_password(user['password'], old_pw):
-                return jsonify({'ok': False, 'error': '旧密码错误'}), 403
+            UserService().change_own_password(uid, old_pw, new_pw)
+        except ValueError as exc:
+            codes = [c.strip() for c in str(exc).split(',') if c.strip()]
+            policy = get_policy()
+            msgs = []
+            for c in codes:
+                if c == 'TOO_SHORT':
+                    msgs.append(f"新密码长度至少 {policy.get('min_length', 12)} 位")
+                else:
+                    msgs.append(SECURITY_ERROR_MESSAGES.get(c, '新密码不符合安全策略'))
+            return jsonify({'ok': False,
+                            'error': '；'.join(msgs) or '新密码不符合安全策略'}), 400
 
-            # 更新密码
-            from modules.user_management.utils.password import hash_password
-            new_hash = hash_password(new_pw)
-            conn.execute(
-                'UPDATE um_user SET password=?, updated_at=CURRENT_TIMESTAMP WHERE id=?',
-                (new_hash, uid)
-            )
-            conn.commit()
-            return jsonify({'ok': True, 'message': '密码修改成功'})
-        finally:
-            conn.close()
+        # 改密成功后刷新当前会话签发时间，避免本会话被安全闸门立即作废
+        # （与 RBAC 端 /api/um/auth/change-password 口径一致）
+        from modules.user_management.security_schema import now_str
+        session['auth_time'] = now_str()
+        return jsonify({'ok': True, 'message': '密码修改成功'})
 
 
     @app.route('/api/auth/update-profile', methods=['POST'])

@@ -7,12 +7,17 @@
 用户管理路由 - 用户 CRUD API
 """
 
-from flask import Blueprint, request, jsonify, g
+from flask import Blueprint, request, jsonify, g, session
+from modules.user_management.security_schema import now_str
 from modules.user_management.utils.auth_decorator import (
     login_required, require_permission, require_admin
 )
 from modules.user_management.services.user_service import UserService
 from modules.user_management.services.perm_service import PermService
+from modules.user_management.routes.auth_routes import (
+    SECURITY_ERROR_MESSAGES, password_error_response,
+)
+from modules.user_management.utils.security_policy import get_policy, update_policy
 
 user_bp = Blueprint('um_user', __name__, url_prefix='/api/um/user')
 user_service = UserService()
@@ -56,7 +61,11 @@ def create_user():
             'msg': '用户创建成功'
         })
     except ValueError as e:
-        return jsonify({'code': 400, 'msg': str(e)}), 400
+        msg = str(e)
+        # 策略错误码（逗号拼接）→ 映射文案；其余（如用户名已存在）原样返回
+        if any(c.strip() in SECURITY_ERROR_MESSAGES for c in msg.split(',')):
+            return password_error_response(e)
+        return jsonify({'code': 400, 'msg': msg}), 400
 
 
 @user_bp.route('/<int:uid>', methods=['GET'])
@@ -86,7 +95,11 @@ def update_user(uid):
             'msg': '没有可更新的字段'
         }), 400
 
-    user_service.update_user(uid, **updates)
+    try:
+        user_service.update_user(uid, **updates)
+    except ValueError as e:
+        # 携带 password 时走管理员改密通道：策略校验失败返回机器码映射文案
+        return password_error_response(e)
     return jsonify({'code': 0, 'msg': '用户更新成功'})
 
 
@@ -198,24 +211,100 @@ def update_profile():
 @user_bp.route('/password', methods=['PUT'])
 @login_required
 def change_password():
-    """修改当前用户密码"""
+    """修改当前用户密码（自助）。
+
+    校验收敛到 ``UserService.change_own_password``：验证旧密码、新旧不同、
+    后端策略+历史校验，成功后清除强制改密/失败计数/锁定。
+    注意：传明文即可，服务层统一做一次 bcrypt 哈希，切勿预 hash。
+    """
     user_id = g.current_user['user_id']
     data = request.get_json(silent=True) or {}
     old_password = data.get('old_password', '')
     new_password = data.get('new_password', '')
     if not old_password or not new_password:
         return jsonify({'code': 400, 'msg': '请填写旧密码和新密码'}), 400
-    if len(new_password) < 6:
-        return jsonify({'code': 400, 'msg': '新密码至少6位'}), 400
-    if old_password == new_password:
-        return jsonify({'code': 400, 'msg': '新密码不能与旧密码相同'}), 400
-    # 验证旧密码
-    from modules.user_management.utils.password import verify_password
-    user = user_service.get_user(user_id)
-    if not user or not verify_password(old_password, user['password']):
-        return jsonify({'code': 400, 'msg': '旧密码错误'}), 400
-    # 更新密码：传入明文，由 user_service.update_user 内部统一做一次 bcrypt 哈希。
-    # 注意：不要在此处预先 hash_password，否则会与 service 层再次哈希叠加成双重哈希，
-    # 导致新旧密码均无法登录（bcrypt 校验的是单次哈希）。
-    user_service.update_user(user_id, password=new_password)
+    try:
+        user_service.change_own_password(user_id, old_password, new_password)
+    except ValueError as e:
+        return password_error_response(e)
+    # 改密成功后刷新当前会话签发时间，避免本会话被安全闸门立即作废
+    session['auth_time'] = now_str()
     return jsonify({'code': 0, 'msg': '密码修改成功'})
+
+
+# ----------------------------------------------------------------------
+# 账号安全：管理员重置 / 解锁 / 密码安全策略
+# ----------------------------------------------------------------------
+
+def _audit_admin_action(action: str, target: str, detail: str):
+    """管理员安全操作审计（不记录任何密码/令牌明文）。"""
+    try:
+        user_service.db.execute(
+            "INSERT INTO um_audit_log(user_id, username, action, target, detail) "
+            "VALUES(?,?,?,?,?)",
+            (g.current_user.get('user_id'), g.current_user.get('username'),
+             action, target, detail),
+        )
+    except Exception:
+        pass
+
+
+@user_bp.route('/<int:uid>/reset-password', methods=['POST'])
+@require_permission('system_manage')
+def admin_reset_password(uid):
+    """管理员重置指定用户密码。
+
+    body::
+        {"password": "自定义新密码"}   或
+        {"generate": true}              生成随机强密码（响应一次性返回）
+    重置后目标账号 ``must_change_password=1``（首次登录强制修改）并解锁。
+    """
+    data = request.get_json(silent=True) or {}
+    generate = bool(data.get('generate'))
+    new_password = data.get('password') or ''
+    try:
+        result = user_service.admin_reset_password(
+            uid, new_password=new_password, generate=generate)
+    except ValueError as e:
+        return password_error_response(e)
+    _audit_admin_action('admin_reset_password', f'user:{uid}',
+                        '管理员重置密码（一次性令牌/临时密码不入库明文）')
+    resp = {'code': 0, 'msg': '密码重置成功，目标账号首次登录须修改密码',
+            'must_change_password': True}
+    if result.get('temp_password'):
+        # 生成的临时密码仅此一次返回，不落日志、不入库明文
+        resp['temp_password'] = result['temp_password']
+    return jsonify(resp)
+
+
+@user_bp.route('/<int:uid>/unlock', methods=['POST'])
+@require_permission('system_manage')
+def unlock_user(uid):
+    """管理员解锁账号（清失败计数与锁定截止）。"""
+    try:
+        user_service.unlock_user(uid)
+    except ValueError as e:
+        return jsonify({'code': 404, 'msg': str(e)}), 404
+    _audit_admin_action('unlock_user', f'user:{uid}', '管理员解锁账号')
+    return jsonify({'code': 0, 'msg': '账号已解锁'})
+
+
+@user_bp.route('/security-policy', methods=['GET'])
+@require_permission('system_manage')
+def get_security_policy():
+    """读取密码安全策略（当前生效值）。"""
+    return jsonify({'code': 0, 'data': get_policy()})
+
+
+@user_bp.route('/security-policy', methods=['PUT'])
+@require_permission('system_manage')
+def put_security_policy():
+    """更新密码安全策略（白名单字段 + 范围校验）。"""
+    data = request.get_json(silent=True) or {}
+    try:
+        policy = update_policy(user_service.db, **data)
+    except ValueError as e:
+        return jsonify({'code': 400, 'msg': str(e)}), 400
+    _audit_admin_action('update_security_policy', 'um_password_policy',
+                        '更新密码安全策略')
+    return jsonify({'code': 0, 'data': policy, 'msg': '策略已保存'})

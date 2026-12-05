@@ -938,6 +938,15 @@ try:
 except ImportError as e:
     print(f"  [WARN] RBAC 用户管理模块加载失败: {e}")
 
+# ── 账号安全闸门（集中式 before_request：旧会话失效 + 强制改密拦截）──
+# fail-open 设计：注册失败/运行异常均不阻断主应用。
+# 应急停用：环境变量 DBCHECK_ACCOUNT_SECURITY=0。
+try:
+    from modules.user_management.security_gate import register_security_gate
+    register_security_gate(app)
+except Exception as e:
+    print(f"  [WARN] 账号安全闸门加载失败（已跳过，不影响主流程）: {e}")
+
 # ── Pro 专业版 Web 扩展点（专业版注册 flow，社区 no-op；与 main 逐字节一致）──
 from modules.pro import register_web_extensions
 register_web_extensions(app)

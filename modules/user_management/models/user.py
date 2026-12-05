@@ -52,8 +52,12 @@ class UserModel:
         total = self.db.query_one(count_sql, params)['total']
 
         offset = (page - 1) * size
+        # 安全状态字段（账号安全功能）：密码修改时间/强制改密/失败计数/
+        # 锁定截止/最近登录。列由 security_schema 幂等迁移保证存在。
         data_sql = f"""SELECT id, username, nickname, email, status,
-                              created_at, updated_at
+                              created_at, updated_at,
+                              password_changed_at, must_change_password,
+                              failed_login_count, locked_until, last_login_at
                        FROM um_user {where}
                        ORDER BY id DESC LIMIT ? OFFSET ?"""
         rows = self.db.query_all(data_sql, params + [size, offset])
@@ -67,7 +71,10 @@ class UserModel:
 
     def update(self, user_id: int, **kwargs) -> bool:
         """更新用户信息"""
-        allowed = ['nickname', 'email', 'status', 'password']
+        allowed = ['nickname', 'email', 'status', 'password',
+                   # 账号安全字段（服务层控制写入时机，模型层只负责放行）
+                   'password_changed_at', 'must_change_password',
+                   'failed_login_count', 'locked_until', 'last_login_at']
         updates = {}
         for k in allowed:
             if k in kwargs:

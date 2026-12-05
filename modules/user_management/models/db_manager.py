@@ -54,6 +54,15 @@ class DBManager:
         except Exception as e:  # 迁移失败不阻断启动，但必须显式告警
             print(f"[DBManager][WARN] 多租户 schema 迁移失败: {e}",
                   file=sys.stderr)
+        # 账号安全（登录安全与密码管理优化）：um_user 安全列、密码策略/
+        # 重置令牌/密码历史表，以及存量账号的强制改密标记迁移。
+        # 幂等可重复执行；失败不阻断启动，但必须显式告警。
+        try:
+            from modules.user_management.security_schema import ensure_schema as ensure_security_schema
+            ensure_security_schema(self._db_path)
+        except Exception as e:
+            print(f"[DBManager][WARN] 账号安全 schema 迁移失败: {e}",
+                  file=sys.stderr)
 
     def _get_conn(self) -> sqlite3.Connection:
         """获取数据库连接"""
