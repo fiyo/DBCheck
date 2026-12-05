@@ -3630,6 +3630,8 @@ KO.update({
   "sla.btn_refresh": "Refresh",
   "sla.btn_export_xlsx": "Export Excel",
   "sla.btn_export_csv": "Export CSV",
+  "sla.btn_export_pdf": "PDF 내보내기",
+  "sla.btn_export_pdf_tip": "현재 전체 페이지를 PDF로 저장합니다(인쇄 대화상자에서 \"PDF로 저장\" 선택)",
   "sla.card_overall": "Overall SLA",
   "sla.card_instances": "Monitored instances",
   "sla.card_downtime": "Total downtimes",

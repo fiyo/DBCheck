@@ -3631,6 +3631,8 @@ ES.update({
   "sla.btn_refresh": "Refresh",
   "sla.btn_export_xlsx": "Export Excel",
   "sla.btn_export_csv": "Export CSV",
+  "sla.btn_export_pdf": "Exportar PDF",
+  "sla.btn_export_pdf_tip": "Guardar la página completa como PDF (elija \"Guardar como PDF\" en el diálogo de impresión)",
   "sla.card_overall": "Overall SLA",
   "sla.card_instances": "Monitored instances",
   "sla.card_downtime": "Total downtimes",

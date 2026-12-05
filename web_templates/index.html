@@ -339,50 +339,6 @@ body {
   overflow-x: hidden;
 }
 
-/* ─── 背景动画层 ─── */
-.bg-anim {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-.bg-anim svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* 水波纹（CSS 动画） */
-.ripple-container {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  overflow: hidden;
-}
-.ripple {
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.5);
-  box-shadow: 0 0 6px 1px rgba(255,255,255,0.15), inset 0 0 4px rgba(255,255,255,0.1);
-  animation: rippleOut 3s ease-out forwards;
-}
-@keyframes rippleOut {
-  0%   { width: 20px; height: 20px; opacity: 0.7; }
-  100% { width: 200px; height: 200px; opacity: 0; }
-}
-
 // ─── 一键修复建议功能 ───────────────────────────────────────
 
 function copyFixSql(sql) {
@@ -446,14 +402,6 @@ async function executeFixSql(taskId, sql) {
 //  i18n 初始化
 // ══════════════════════════════════════════════════════════════
 
-/* 水印字样 */
-@keyframes watermarkFade {
-  0%   { opacity: 0; }
-  10% { opacity: 1; }
-  60% { opacity: 1; }
-  100%{ opacity: 0; }
-}
-
 // ─── 一键修复建议功能 ───────────────────────────────────────
 
 function copyFixSql(sql) {
@@ -516,20 +464,6 @@ async function executeFixSql(taskId, sql) {
 // ══════════════════════════════════════════════════════════════
 //  i18n 初始化
 // ══════════════════════════════════════════════════════════════
-
-.watermark {
-  position: absolute;
-  font-family: 'Segoe UI', sans-serif;
-  font-weight: 400;
-  font-size: 13px;
-  color: rgba(255,255,255,0.1);
-  pointer-events: none;
-  animation: watermarkFade 4s ease-out forwards;
-  white-space: nowrap;
-  user-select: none;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-}
 
 /* ─── Layout ─── */
 .app-shell {
@@ -4641,70 +4575,7 @@ async function executeFixSql(taskId, sql) {
 <div class="app-layout" data-page-node-id="jyhASvy4sIJW4QwFDK2QUg">
 <!-- 左侧：主内容区（侧边栏 + 页面内容） -->
 <div class="main-content ai-panel-collapsed" data-page-node-id="ad96uAIHe8MmWxJ4SSMXAi">
-<!-- 背景层 -->
-<div class="bg-anim" data-page-node-id="Apghcp2CSGnKrZhVN88GbA">
-  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" data-page-node-id="o0oy9GQr125N09PnrIAiiL">
-  </svg>
-</div>
-<!-- 水波纹层（CSS 动画） -->
-<div class="ripple-container" id="ripple-container" data-page-node-id="k5d5b7hqw8bDDL3qRHYhxV"></div>
-<!-- 水印 + 水波效果 -->
 <script>
-(function(){
-var phrases = ['{{ product_name }}', 'MySQL', 'PostgreSQL', 'Oracle', 'DM'];
-  var el = document.createElement('div');
-  el.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:1;overflow:hidden';
-  document.body.appendChild(el);
-
-  // 创建水波纹（HTML + CSS 动画，位置与水印重合）
-  function mkRipple(x, y){
-    var container = document.getElementById('ripple-container');
-    if(!container) return;
-
-    // 水印在视口中的像素位置
-    var px = (x / 100) * window.innerWidth;
-    var py = (y / 100) * window.innerHeight;
-
-    // 3圈波纹，依次延迟出现
-    [0, 0.25, 0.5].forEach(function(delay){
-      var ripple = document.createElement('div');
-      ripple.className = 'ripple';
-      // 居中：left/top 设为圆心坐标减去初始宽高的一半
-      ripple.style.left = (px - 10) + 'px';
-      ripple.style.top  = (py - 10) + 'px';
-      ripple.style.animationDelay = delay + 's';
-      container.appendChild(ripple);
-
-      // 动画结束后移除
-      setTimeout(function(){
-        if(ripple.parentNode) ripple.parentNode.removeChild(ripple);
-      }, (3 + delay + 0.1) * 1000);
-    });
-  }
-
-  function mk(){
-    var ph = phrases[Math.floor(Math.random() * phrases.length)];
-    var div = document.createElement('div');
-    div.className = 'watermark';
-    // 避开左侧侧边栏
-    var leftPct = 30 + Math.random() * 65;
-    var topPct  = 5  + Math.random() * 85;
-    div.style.cssText = [
-      'left:'      + leftPct + '%',
-      'top:'       + topPct  + '%',
-      'transform:rotate(' + (Math.random()*26-13) + 'deg)'
-    ].join(';');
-    div.textContent = ph;
-    el.appendChild(div);
-
-    // 在水印出现位置生成水波纹
-    mkRipple(leftPct, topPct);
-
-    setTimeout(function(){ div.remove(); }, 4000);
-  }
-  mk(); setInterval(mk, 3200);
-})();
-
 // ─── 通用工具函数 ─────────────────────────────────────
 
 function copyToClipboard(text, msg) {
@@ -12097,6 +11968,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
             <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
             <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
+            <button class="mon-filter-btn sla-pdf-btn" onclick="exportSLAPDF()" data-i18n="sla.btn_export_pdf" data-i18n-title="sla.btn_export_pdf_tip" title="把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）">导出 PDF</button>
           </div>
         </div>
 
@@ -14801,6 +14673,283 @@ async function loadSLADowntime() {
 
 function exportSLA(fmt) {
   window.location.href = '/api/dashboard/sla/export?' + slaQueryString(fmt);
+}
+
+// 导出 PDF：走浏览器打印，把当前完整页面另存为 PDF。
+// 打印期间临时做三件事，结束后全部还原，不写 localStorage（不改用户菜单偏好）：
+//   1) 左侧菜单折叠成窄条，给正文多留宽度；
+//   2) 展开 #sla-chart-scroll 的独立滚动，避免长图表被 340px 容器裁掉；
+//   3) 过滤条件/分组按钮保留，仅隐藏刷新/导出/排序等纯操作控件，由 @media print 负责。
+//
+// ⚠️ 图表必须用「位图快照」打印：页面有全局 ResizeObserver → resizeAllCharts()，
+// 打印布局一变（侧栏折叠 / @media print 生效）它就会把 ECharts 重新 resize 回屏幕宽度。
+// 宽屏下 canvas 位图可达 2000+px，而 A4 内容区仅约 1010px，PDF 就只剩 0/20/40%
+// 刻度、柱条被硬截断、右侧一大片空白。快照是固定位图，CSS 锁 width:100% 后
+// 既完整显示、又铺满整行，不再受任何后续 resize 影响。
+var slaPdfRestoring = false;
+function buildSLAChartSnapshot(chartEl, scroll) {
+  var chart = slaState.chart;
+  if (!chart || !chartEl || !scroll) return null;
+  var src = null;
+  try {
+    var zr = chart.getZr && chart.getZr();
+    if (zr && zr.painter && typeof zr.painter.getRenderedCanvas === 'function') {
+      src = zr.painter.getRenderedCanvas();
+    }
+  } catch (e) {}
+  if (!src) src = chartEl.querySelector('canvas');
+  if (!src || !src.width || !src.height) return null;
+  // 复制一份独立 canvas（不能直接搬 zrender 的画布，它仍归图表实例管理）
+  var snap = document.createElement('canvas');
+  snap.className = 'sla-print-snapshot';
+  snap.width = src.width;
+  snap.height = src.height;
+  try { snap.getContext('2d').drawImage(src, 0, 0); } catch (e) { return null; }
+  scroll.appendChild(snap);
+  return snap;
+}
+function exportSLAPDFLegacy() {
+  if (typeof window.print !== 'function') { toastError('当前浏览器不支持打印导出'); return; }
+  var sidebar = document.querySelector('.sidebar');
+  var shell = document.querySelector('.app-shell');
+  var scroll = document.getElementById('sla-chart-scroll');
+  var chartEl = document.getElementById('sla-chart');
+
+  var wasCollapsed = !!(sidebar && sidebar.classList.contains('collapsed'));
+  var savedChartH = chartEl ? chartEl.style.height : '';
+  var savedChartW = chartEl ? chartEl.style.width : '';
+  var savedChartDisplay = chartEl ? chartEl.style.display : '';
+  var savedScrollMax = scroll ? scroll.style.maxHeight : '';
+  var savedScrollOverflow = scroll ? scroll.style.overflow : '';
+  // 连点导出时先清掉上一张残留快照，避免 DOM 里叠加多张图
+  if (scroll) {
+    var stale = scroll.querySelectorAll('.sla-print-snapshot');
+    for (var si = 0; si < stale.length; si++) stale[si].parentNode.removeChild(stale[si]);
+  }
+  var snapshot = null;
+  // 打印前按「打印区实际可用宽度」重绘 ECharts，快照位图与 A4 内容区一致。
+  // 不能再硬编码 980px：那会顶破打印容器，把 #sla-chart-scroll 的圆角边框右侧裁掉。
+  // 屏幕态的 clientWidth 是带侧栏的视口宽，故先折叠侧栏再测量，并留 8mm 页边距余量。
+  var PRINT_CHART_W = 0;
+
+  function restore() {
+    if (slaPdfRestoring) return;
+    slaPdfRestoring = true;
+    document.body.classList.remove('sla-pdf-printing');
+    if (sidebar && !wasCollapsed) {
+      sidebar.classList.remove('collapsed');
+      if (shell) shell.classList.remove('sidebar-collapsed');
+      var btn = document.getElementById('sidebar-toggle-btn');
+      if (btn) btn.textContent = '«';
+    }
+    if (scroll) {
+      scroll.style.maxHeight = savedScrollMax;
+      scroll.style.overflow = savedScrollOverflow;
+    }
+    if (chartEl) {
+      if (snapshot && snapshot.parentNode) snapshot.parentNode.removeChild(snapshot);
+      // 先恢复 display，否则隐藏状态下 clientWidth=0，会把图表 resize 成 0 宽。
+      chartEl.style.display = savedChartDisplay;
+      chartEl.style.height = savedChartH;
+      chartEl.style.width = savedChartW;
+      // resize() 无参会沿用上次宽度缓存（仍是打印宽度），必须显式传当前容器宽度才能真正恢复。
+      if (slaState.chart) { try { slaState.chart.resize({ width: chartEl.clientWidth }); } catch (e) {} }
+    }
+    window.removeEventListener('afterprint', restore);
+    setTimeout(function () { slaPdfRestoring = false; }, 300);
+  }
+
+  // 打印态：记下 body class，交给 @media print 精确控制显隐。
+  document.body.classList.add('sla-pdf-printing');
+  if (sidebar && !wasCollapsed) {
+    sidebar.classList.add('collapsed');
+    if (shell) shell.classList.add('sidebar-collapsed');
+    var btn2 = document.getElementById('sidebar-toggle-btn');
+    if (btn2) btn2.textContent = '»';
+  }
+  // 展开图表滚动区，让完整图表进入打印流（高度仍用渲染时的自适应值）。
+  if (scroll) { scroll.style.maxHeight = 'none'; scroll.style.overflow = 'visible'; }
+  // 按 A4 打印区真实宽度算，不能用屏幕态 clientWidth（那是视口宽，会把 canvas 撑大后再次被裁）。
+  // A4 横向 297mm ≈ 1122px，@page 左右各 8mm ≈ 30px×2，打印态侧栏占位 52px，再留 12px 余量。
+  var avail = 1122 - 60 - 52 - 12;
+  PRINT_CHART_W = Math.max(320, Math.round(avail));
+  // 关键：先让 ECharts 按打印宽度重绘，再抓一份固定位图，之后无论 ResizeObserver
+  // 怎么触发 resizeAllCharts() 都不会改动这张快照，PDF 里始终是完整 0~100% 图表。
+  if (chartEl && slaState.chart) {
+    chartEl.style.width = '100%';
+    try { slaState.chart.resize({ width: PRINT_CHART_W }); } catch (e) {}
+  }
+  snapshot = buildSLAChartSnapshot(chartEl, scroll);
+  if (snapshot && chartEl) chartEl.style.display = 'none';
+  // 快照抓取失败（例如非 canvas renderer）时退回原实时图表路径，仍有 resize 兜底。
+
+  window.addEventListener('afterprint', restore);
+  try {
+    window.print();
+  } catch (e) {
+    restore();
+    toastError('导出 PDF 失败：' + e.message);
+    return;
+  }
+  // 部分浏览器（含 headless）不触发 afterprint，兜底还原。
+  // 不能太短：打印预览是异步光栅化的，过早移除 .sla-pdf-printing 会让预览退回屏幕样式。
+  setTimeout(restore, 10000);
+}
+
+// ─── 导出 PDF（独立打印页，最终方案）────────────────────────────────
+// 之前几版都在主页面 window.print() 上叠加 @media print 补丁，但主页面同时有
+// flex/grid 布局、全局 ResizeObserver → resizeAllCharts()、ECharts canvas 的
+// inline 位图宽度、侧栏浮动占位、浏览器预览缩放，任一环变化都会让 A4 内容区
+// 右侧被裁，且不同机器表现不一致。现在改成：抽取当前报表数据 → 生成一份
+// 自包含、定宽 277mm、纯静态的素白 HTML（图表用 PNG <img>，天然等比缩放）
+// → 在新窗口打印。与宿主页面的样式和脚本完全隔离，结果确定。
+function slaEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function slaTxt(sel, dflt) {
+  var el = document.querySelector(sel);
+  return el ? (el.textContent || '').trim() : (dflt || '');
+}
+function slaChartPNG() {
+  var chart = slaState.chart;
+  if (!chart) return '';
+  var prevW = 0;
+  try {
+    prevW = chart.getWidth();
+    // 按 A4 内容区宽度重绘后取图：位图比例即打印后比例，柱条不会被压扁。
+    // 取完立刻恢复屏幕宽度，整个过程同步，用户看不到闪烁。
+    chart.resize({ width: 1000, silent: true });
+    var url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
+    if (prevW) chart.resize({ width: prevW, silent: true });
+    return url || '';
+  } catch (e) {
+    try { if (prevW) chart.resize({ width: prevW, silent: true }); } catch (e2) {}
+    try {
+      var cv = document.querySelector('#sla-chart canvas');
+      return cv ? cv.toDataURL('image/png') : '';
+    } catch (e3) { return ''; }
+  }
+}
+function buildSLAReportHTML() {
+  var title = slaTxt('#page-sla .sla-head h2', '在线率报表（SLA）')
+    .replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+\s*/, '');
+  var desc = slaTxt('#page-sla .sla-head-desc', '');
+  var range = slaTxt('#sla-range-text', '');
+  var now = new Date();
+  var stamp = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
+    ('0' + now.getDate()).slice(-2) + ' ' + ('0' + now.getHours()).slice(-2) +
+    ':' + ('0' + now.getMinutes()).slice(-2);
+
+  // 过滤条件：时间范围按钮 + 分组胶囊（连同选中态一起打印）
+  var chips = [];
+  var rangeBtns = document.querySelectorAll('#page-sla .sla-range-btn, #sla-custom-btn');
+  for (var i = 0; i < rangeBtns.length; i++) {
+    var b = rangeBtns[i];
+    chips.push('<span class="chip' + (b.classList.contains('active') ? ' active' : '') + '">' +
+      slaEsc(b.textContent.trim()) + '</span>');
+  }
+  var pills = document.querySelectorAll('#sla-group-pills .sla-group-pill');
+  if (pills.length) chips.push('<span class="sep"></span>');
+  for (var j = 0; j < pills.length; j++) {
+    var p = pills[j];
+    chips.push('<span class="chip' + (p.classList.contains('active') ? ' active' : '') + '">' +
+      slaEsc(p.textContent.trim()) + '</span>');
+  }
+
+  // KPI 卡片
+  var kpis = [];
+  var cards = document.querySelectorAll('#sla-kpi-grid .overview-card');
+  for (var k = 0; k < cards.length; k++) {
+    var c = cards[k];
+    var t = c.querySelector('.card-title');
+    var v = c.querySelector('.card-count');
+    var s = c.querySelector('.mon-count-sub');
+    kpis.push('<div class="kpi"><div class="t">' + slaEsc(t ? t.textContent.trim() : '') +
+      '</div><div class="v">' + slaEsc(v ? v.textContent.trim() : '-') +
+      '</div><div class="s">' + slaEsc(s ? s.textContent.trim() : '') + '</div></div>');
+  }
+
+  var chartUrl = slaChartPNG();
+  var chartHtml = chartUrl
+    ? '<img src="' + chartUrl + '" alt="各实例在线率">'
+    : '<div class="empty">图表未加载，请返回页面刷新后再导出</div>';
+
+  var t1 = document.getElementById('sla-instance-table');
+  var t2 = document.getElementById('sla-downtime-table');
+  var table1 = t1 ? t1.outerHTML : '';
+  var table2 = t2 ? t2.outerHTML : '';
+
+  var css = '' +
+    '@page{size:A4 landscape;margin:10mm}' +
+    '*{box-sizing:border-box}:root{--text:#222;--text-muted:#666}' +
+    'html,body{margin:0;padding:0;background:#fff}' +
+    'body{width:277mm;max-width:277mm;margin:0;color:#222;font-size:12px;line-height:1.45;' +
+      'font-family:"Segoe UI","Microsoft YaHei","PingFang SC",Arial,sans-serif;' +
+      '-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #d8dde3;padding-bottom:7px;margin-bottom:9px}' +
+    '.hd h1{font-size:18px;font-weight:600;margin:0}' +
+    '.hd .desc{font-size:10px;color:#777;margin-top:2px}' +
+    '.hd .meta{font-size:10px;color:#777;text-align:right}' +
+    '.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid #d8dde3;border-radius:6px;margin-bottom:10px;break-inside:avoid}' +
+    '.chip{display:inline-block;border:1px solid #b8bec6;border-radius:12px;padding:2px 10px;font-size:11px;color:#333;background:#fff}' +
+    '.chip.active{background:#eceff2;border-color:#888;font-weight:600;color:#111}' +
+    '.sep{display:inline-block;width:1px;height:16px;background:#d8dde3;margin:0 3px}' +
+    '.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}' +
+    '.kpi{border:1px solid #d8dde3;border-radius:6px;padding:7px 10px;background:#fff;break-inside:avoid}' +
+    '.kpi .t{font-size:11px;color:#666}.kpi .v{font-size:20px;font-weight:600;color:#222;margin:2px 0}' +
+    '.kpi .s{font-size:10px;color:#888}' +
+    'h3{font-size:12px;font-weight:600;margin:11px 0 6px;color:#222}' +
+    '.chart-card{border:1px solid #d8dde3;border-radius:8px;padding:6px;break-inside:avoid}' +
+    '.chart-card img{display:block;width:100%;height:auto}' +
+    '.empty{padding:30px;text-align:center;color:#888}' +
+    'table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}' +
+    'th,td{border:1px solid #e3e6ea;padding:5px 8px;text-align:left;color:#222;word-break:break-all}' +
+    'th{background:#fafafa;font-weight:600}thead{display:table-header-group}' +
+    'tr{break-inside:avoid;page-break-inside:avoid}' +
+    '@media print{body{width:277mm}}';
+
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8">' +
+    '<title>' + slaEsc(title) + '</title><style>' + css + '</style></head><body>' +
+    '<div class="hd"><div><h1>' + slaEsc(title) + '</h1><div class="desc">' + slaEsc(desc) + '</div></div>' +
+    '<div class="meta">' + slaEsc(range) + '<br>生成时间：' + slaEsc(stamp) + '</div></div>' +
+    '<div class="filters">' + chips.join('') + '</div>' +
+    '<div class="kpis">' + kpis.join('') + '</div>' +
+    '<h3>' + slaEsc(slaTxt('#page-sla [data-i18n="sla.chart_title"]', '各实例在线率')) + '</h3>' +
+    '<div class="chart-card">' + chartHtml + '</div>' +
+    '<h3>' + slaEsc(slaTxt('#page-sla [data-i18n="sla.table_instance"]', '实例明细')) + '</h3>' + table1 +
+    '<h3>' + slaEsc(slaTxt('#page-sla [data-i18n="sla.table_downtime"]', '宕机记录')) + '</h3>' + table2 +
+    '</body></html>';
+}
+function exportSLAPDF() {
+  var html = buildSLAReportHTML();
+  var w = window.open('', '_blank', 'width=1200,height=860');
+  if (!w) {
+    // 弹窗被拦截时仍退回主页面打印，但要明确告知用户，避免「点了一下没反应」
+    toastError('打印窗口被浏览器拦截，已改用当前页打印；建议允许本站弹出窗口以导出完整报表');
+    exportSLAPDFLegacy();
+    return;
+  }
+  try {
+    w.document.open(); w.document.write(html); w.document.close();
+  } catch (e) {
+    try { w.close(); } catch (e2) {}
+    exportSLAPDFLegacy();
+    return;
+  }
+  var fired = false;
+  function doPrint() {
+    if (fired) return;
+    fired = true;
+    try { w.focus(); w.print(); } catch (e) {}
+  }
+  w.onload = function () { setTimeout(doPrint, 150); };
+  try { w.addEventListener('afterprint', function () { try { w.close(); } catch (e) {} }); } catch (e) {}
+  // 大 dataURL 图片偶尔不触发 onload，兜底
+  setTimeout(function () {
+    if (!fired && w.document && w.document.readyState === 'complete') doPrint();
+  }, 900);
 }
 
 // ─── 数据管理 ─────────────────────────────────────
@@ -22986,8 +23135,20 @@ async function executeFixSql(taskId, sql) {
     margin:0 0 10px;padding:6px 10px;
     background:var(--surface2);border:1px solid var(--border);border-radius:8px;
   }
-  .sla-toolbar .mon-filter-btn { padding:4px 10px;font-size:12px;border-radius:5px; }
-  .sla-toolbar .mon-filter-btn.active { box-shadow:0 0 0 2px rgba(59,130,246,.35);font-weight:600; }
+  /* SLA 工具栏按钮：极简素白浅色。作用域限定 .sla-toolbar，
+     不改动监控页共用的 .mon-filter-btn 蓝色实心样式。 */
+  .sla-toolbar .mon-filter-btn {
+    padding:4px 10px;font-size:12px;border-radius:5px;
+    background:var(--surface);color:var(--text);
+    border:1px solid var(--border);font-weight:500;box-shadow:none;
+    transition:background .18s,border-color .18s,color .18s;
+  }
+  .sla-toolbar .mon-filter-btn:hover {
+    background:var(--surface2);border-color:var(--text-muted);color:var(--text);transform:none;
+  }
+  .sla-toolbar .mon-filter-btn.active {
+    background:rgba(0,176,147,.10);color:#008f7a;border-color:#00b093;font-weight:600;box-shadow:none;
+  }
   .sla-toolbar select, .sla-toolbar input[type="date"] {
     width:auto;min-width:0;height:26px;padding:3px 8px;font-size:12px;
     border-radius:5px;background:var(--surface);border:1px solid var(--border);color:var(--text);
@@ -23022,11 +23183,12 @@ async function executeFixSql(taskId, sql) {
     background:var(--gp-color,#64748B);
   }
   .sla-group-pill.active {
-    background:var(--gp-color,#64748B);color:#fff;font-weight:600;
-    box-shadow:0 2px 6px rgba(0,0,0,.18);
+    background:var(--surface);color:var(--text);font-weight:600;
+    border-color:var(--gp-color,#64748B);
+    box-shadow:inset 0 0 0 1px var(--gp-color,#64748B);
   }
-  .sla-group-pill.active:hover { background:var(--gp-color,#64748B);color:#fff; }
-  .sla-group-pill.active .sla-group-dot { background:#fff; }
+  .sla-group-pill.active:hover { background:var(--surface2);color:var(--text); }
+  .sla-group-pill.active .sla-group-dot { background:var(--gp-color,#64748B); }
   @media (max-width:760px) {
     .sla-group-pills { flex-wrap:wrap;border-radius:12px; }
     .sla-actions { margin-left:0; }
@@ -23094,6 +23256,158 @@ async function executeFixSql(taskId, sql) {
   @media (max-width: 760px) {
     #sla-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
     #sla-kpi-grid .overview-card .card-count { font-size: 20px; }
+  }
+
+  /* ── SLA 导出 PDF（浏览器打印）─────────────────────────────
+     点击「导出 PDF」时 body 会临时加 .sla-pdf-printing，仅此态生效，
+     不影响用户主动 Ctrl+P 打印其它页面。目标：整页所见即所得地进入 PDF。 */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body.sla-pdf-printing {
+      background: #fff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    /* 极简素白印刷主题：纯白底、浅灰描边、深灰字，不用品牌色块。 */
+    body.sla-pdf-printing {
+      --bg: #fff !important;
+      --surface: #fff !important;
+      --surface2: #fafafa !important;
+      --card-bg: #fff !important;
+      --border: #d8dde3 !important;
+      --text: #222 !important;
+      --text-main: #222 !important;
+      --text-muted: #666 !important;
+      --accent: #444 !important;
+      --accent2: #444 !important;
+    }
+    body.sla-pdf-printing .mon-count-blue,
+    body.sla-pdf-printing .mon-count-red,
+    body.sla-pdf-printing .mon-count-orange { color: #222 !important; }
+    /* 报表标题/说明统一素色，去掉 emoji 之外的彩色强调 */
+    body.sla-pdf-printing .sla-head h2 { color: #222 !important; }
+    body.sla-pdf-printing .sla-head-desc,
+    body.sla-pdf-printing .sla-head-range { color: #666 !important; }
+
+    /* ── 隐藏所有非报表内容 ──
+       注意选择器必须用页面里的真实 class/id，写错会让浮层漏进 PDF。 */
+    body.sla-pdf-printing .page:not(.active),
+    body.sla-pdf-printing .topbar,
+    body.sla-pdf-printing .merged-tabs,
+    body.sla-pdf-printing .announce-bar,
+    body.sla-pdf-printing .status-bar,                 /* 底部版本/累计巡检状态栏 */
+    body.sla-pdf-printing #chat-status-bar,
+    body.sla-pdf-printing #ai-chat-fab,                /* 右下角 💬 浮动按钮 */
+    body.sla-pdf-printing #ai-chat-sidebar,
+    body.sla-pdf-printing .ai-chat-panel,
+    body.sla-pdf-printing #toast-container,
+    body.sla-pdf-printing .toast,
+    body.sla-pdf-printing .modal-backdrop,
+    body.sla-pdf-printing [id$="-modal"],
+    body.sla-pdf-printing #sidebar-toggle-btn { display: none !important; }
+    /* 过滤条件/分组按钮/时间范围需要打印，保留 .sla-toolbar；
+       仅隐藏纯操作类控件（刷新/导出按钮、图表排序按钮、自定义日期输入）。 */
+    body.sla-pdf-printing .sla-toolbar {
+      display: flex !important;flex-wrap: nowrap !important;
+      gap: 6px !important;padding: 4px 8px !important;margin: 0 0 8px !important;
+      background: #fff !important;border: 1px solid var(--border) !important;border-radius: 6px !important;
+      break-inside: avoid !important;page-break-inside: avoid !important;
+    }
+    body.sla-pdf-printing .sla-actions,
+    body.sla-pdf-printing .sla-chart-tools,
+    body.sla-pdf-printing #sla-from,
+    body.sla-pdf-printing #sla-to { display: none !important; }
+    /* 打印态工具栏按钮：白底细描边，选中态用浅灰底深字，不用品牌色块 */
+    body.sla-pdf-printing .sla-toolbar .mon-filter-btn,
+    body.sla-pdf-printing .sla-toolbar .sla-group-pill {
+      background: #fff !important;color: #222 !important;
+      border: 1px solid #b8bec6 !important;box-shadow: none !important;
+      font-weight: 400 !important;-webkit-print-color-adjust: exact !important;
+    }
+    body.sla-pdf-printing .sla-toolbar .mon-filter-btn.active,
+    body.sla-pdf-printing .sla-toolbar .sla-group-pill.active {
+      background: #eceff2 !important;color: #111 !important;font-weight: 600 !important;
+      border-color: #888 !important;
+    }
+    body.sla-pdf-printing .sla-toolbar .sla-group-dot { background: #666 !important; }
+
+    /* ── 关键：绕开 app 的 flex 布局 ──
+       Chrome 打印跨页时 flex/grid 容器高度会塌陷，导致 KPI 卡文字叠到图表上。
+       打印态一律改成普通 block + 固定高度，保证每块各占其位。 */
+    body.sla-pdf-printing .app-shell,
+    body.sla-pdf-printing .main,
+    body.sla-pdf-printing .content { display: block !important; width: auto !important; height: auto !important; }
+    body.sla-pdf-printing .sidebar {
+      position: static !important; display: block !important;
+      float: left; width: 44px !important; height: auto !important;
+      background: #fff !important; border-right: 1px solid var(--border) !important;
+    }
+    body.sla-pdf-printing .sidebar .sidebar-nav,
+    body.sla-pdf-printing .sidebar .sidebar-footer,
+    body.sla-pdf-printing .sidebar .sidebar-logo h1,
+    body.sla-pdf-printing .sidebar .sidebar-logo p { display: none !important; }
+    body.sla-pdf-printing .sidebar .sidebar-logo { padding: 4px 4px 0 !important; border: none !important; }
+    body.sla-pdf-printing .sidebar .sidebar-logo img { width: 30px !important; height: 30px !important; }
+    body.sla-pdf-printing .main { margin-left: 52px !important; }
+    body.sla-pdf-printing .content { padding: 0 !important; }
+    body.sla-pdf-printing #page-sla { display: block !important; width: 100% !important; }
+
+    /* KPI 卡：固定 4 列 + 明确高度，避免 grid 塌陷造成文字叠印 */
+    body.sla-pdf-printing #sla-kpi-grid {
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 8px !important;
+      height: auto !important;
+    }
+    body.sla-pdf-printing #sla-kpi-grid .overview-card {
+      display: block !important;
+      min-height: 56px !important;
+      padding: 6px 10px !important;
+      break-inside: avoid !important; page-break-inside: avoid !important;
+    }
+    body.sla-pdf-printing #sla-kpi-grid .overview-card .card-header { display: block !important; margin-bottom: 2px !important; }
+    body.sla-pdf-printing #sla-kpi-grid .overview-card .card-icon {
+      display: inline-block !important; width: 18px !important; height: 18px !important;
+      font-size: 10px !important; vertical-align: middle !important;
+    }
+    body.sla-pdf-printing #sla-kpi-grid .overview-card .card-title { display: inline !important; font-size: 11px !important; }
+
+    /* 图表标题：取消 flex，防止 h3 内元素跨页错位 */
+    body.sla-pdf-printing #page-sla h3 { display: block !important; margin: 8px 0 6px !important; }
+    /* 展开图表滚动容器，完整图表进入打印流，不被 340px 裁切。
+       关键：容器宽度用 100%（跟随 A4 内容区），不要用固定 px——
+       固定 980px 会顶破打印区，把圆角边框右侧裁掉。 */
+    body.sla-pdf-printing #sla-chart-scroll,
+    body.sla-pdf-printing .table-wrap {
+      max-height: none !important; overflow: visible !important; break-inside: auto !important;
+      width: 100% !important; max-width: 100% !important;
+    }
+    /* ECharts 会在 #sla-chart 内生成 zr-dom <div>（inline width=位图宽），
+       canvas 的 100% 是相对它算的，所以只改 canvas 永远压不住超宽位图。
+       快照失败时的兜底：连 zr-dom 一起锁到容器宽。 */
+    body.sla-pdf-printing #sla-chart > div,
+    body.sla-pdf-printing #sla-chart,
+    body.sla-pdf-printing #sla-chart canvas {
+      width: 100% !important; max-width: 100% !important;
+    }
+    body.sla-pdf-printing #sla-chart canvas {
+      /* 等比缩放，不把 11px 字体横向压扁 */
+      height: auto !important;
+    }
+    /* 打印专用图表快照：固定位图 + 宽度 100%（height:auto 按 intrinsic 比例缩放），
+       既保证 0~100% 完整不裁切，也铺满整行，右侧不再留大片空白。 */
+    body.sla-pdf-printing .sla-print-snapshot {
+      display: block !important;
+      width: 100% !important; max-width: 100% !important; height: auto !important;
+      border: 0 !important; margin: 0 !important;
+      break-inside: avoid !important; page-break-inside: avoid !important;
+    }
+    body.sla-pdf-printing #sla-chart {
+      break-inside: avoid !important; page-break-inside: avoid !important;
+    }
+    /* 表格行不要跨页劈开；表头每页重复 */
+    body.sla-pdf-printing .data-table thead { display: table-header-group !important; }
+    body.sla-pdf-printing .data-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
   }
 
   /* 自动刷新指示器 */
@@ -24765,6 +25079,10 @@ function ensureChartPatch() {
 // 三重保险：① 已知实例变量；② 全局注册表（覆盖作用域隔离/非标准容器）；
 //           ③ getInstanceByDom 扫描已知容器兜底（含 .db-type-chart）。
 function resizeAllCharts() {
+  // 打印期间禁止重绘：侧栏折叠 / @media print 生效会让容器宽度变化，
+  // ResizeObserver 一旦触发就会把 exportSLAPDF 设好的打印宽度覆盖回屏幕宽度，
+  // canvas 位图变宽 → PDF 只显示左侧 0/20/40%，右侧留大片空白。
+  if (document.body && document.body.classList.contains('sla-pdf-printing')) return;
   ensureChartPatch();
   try {
     // ① 已知实例变量（兼容既有写法）
@@ -24804,6 +25122,7 @@ function initChartResizeObserver() {
   var mainContent = document.querySelector('.main-content');
   if (!mainContent) return;
   _chartResizeObserver = new ResizeObserver(function () {
+    if (document.body && document.body.classList.contains('sla-pdf-printing')) return;
     if (_chartResizeRAF) cancelAnimationFrame(_chartResizeRAF);
     _chartResizeRAF = requestAnimationFrame(function () { resizeAllCharts(); });
   });

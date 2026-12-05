@@ -3632,6 +3632,8 @@ RU.update({
   "sla.btn_refresh": "Refresh",
   "sla.btn_export_xlsx": "Export Excel",
   "sla.btn_export_csv": "Export CSV",
+  "sla.btn_export_pdf": "Экспорт PDF",
+  "sla.btn_export_pdf_tip": "Сохранить всю текущую страницу в PDF (выберите «Сохранить как PDF» в диалоге печати)",
   "sla.card_overall": "Overall SLA",
   "sla.card_instances": "Monitored instances",
   "sla.card_downtime": "Total downtimes",

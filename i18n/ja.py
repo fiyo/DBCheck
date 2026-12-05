@@ -3682,6 +3682,8 @@ JA.update({
   "sla.btn_refresh": "Refresh",
   "sla.btn_export_xlsx": "Export Excel",
   "sla.btn_export_csv": "Export CSV",
+  "sla.btn_export_pdf": "PDF をエクスポート",
+  "sla.btn_export_pdf_tip": "現在のページ全体を PDF として保存します（印刷ダイアログで「PDF に保存」を選択）",
   "sla.card_overall": "Overall SLA",
   "sla.card_instances": "Monitored instances",
   "sla.card_downtime": "Total downtimes",

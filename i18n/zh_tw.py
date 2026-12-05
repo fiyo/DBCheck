@@ -4125,6 +4125,8 @@ ZH_TW.update({
   "sla.btn_refresh": "重新整理",
   "sla.btn_export_xlsx": "匯出 Excel",
   "sla.btn_export_csv": "匯出 CSV",
+  "sla.btn_export_pdf": "匯出 PDF",
+  "sla.btn_export_pdf_tip": "將目前完整頁面匯出為 PDF（在列印對話框選擇「另存為 PDF」）",
   "sla.card_overall": "整體上線率",
   "sla.card_instances": "受監控執行個體",
   "sla.card_downtime": "累計當機次數",

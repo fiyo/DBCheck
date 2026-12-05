@@ -8180,8 +8180,36 @@ def _connect_oracle_thick_fallback(user, password, dsn, sysdba=False):
             except Exception:
                 pass
         if not _thick_ok:
-            raise RuntimeError('Oracle 11g 及以下版本需要 Oracle Instant Client。请通过左侧导航"Oracle Client"设置页下载安装。')
+            raise RuntimeError(
+                'Oracle 11g 及以下版本超出 oracledb thin 模式支持范围（12.1+），'
+                'thick 回退需要 Oracle Instant Client 但未检测到。'
+                '推荐改用数据源类型「Oracle (JDBC)」连接 11g——在「数据库驱动管理」页上传 '
+                'ojdbc6/ojdbc8 驱动 jar 即可，无需 Instant Client。')
         return oracledb.connect(**params)
+
+
+def _connect_oracle_jdbc_for_editor(db_info):
+    """SQL 编辑器：``oracle_jdbc`` 数据源必须走 JDBC 插件连接。
+
+    巡检 / 测试连接 / 大屏采集早已统一走 JDBC，但 SQL 编辑器的四个 API 早期把
+    ``_jdbc`` 后缀直接抹平后按原生 oracledb 连接，Oracle 11g 会触发 thin→thick
+    回退并抛出「请到 Oracle Client 设置页下载 Instant Client」的过时提示。
+    这里补齐与其余模块同口径的 JDBC 分支（与 db2 / clickhouse 分支一致）。
+    """
+    from plugins.available.oracle_jdbc.main_plugin import get_connection
+    svc = (db_info.get('service_name') or db_info.get('sid')
+           or db_info.get('database') or 'ORCL')
+    return get_connection(
+        db_info.get('host', ''),
+        int(db_info.get('port', 1521) or 1521),
+        db_info.get('user', ''),
+        db_info.get('password', '') or '',
+        service_name=svc,
+        sysdba=bool(db_info.get('sysdba', False)),
+        jdbc_url=db_info.get('jdbc_url') or None,
+        driver_version=db_info.get('driver_version', '') or '',
+        use_sid=bool(db_info.get('use_sid', False)),
+    )
 
 
 # ══════════════════════════════════════════════════════════════
@@ -8202,7 +8230,8 @@ def api_ds_databases(ds_id):
     if not inst:
         return jsonify({'error': f'数据源不存在: {ds_id}'}), 404
 
-    db_type = inst.get('db_type', '').lower().replace('oracle_full', 'oracle').replace('_jdbc', '')
+    raw_db_type = inst.get('db_type', '').lower()
+    db_type = raw_db_type.replace('oracle_full', 'oracle').replace('_jdbc', '')
     if db_type == 'pg':
         db_type = 'postgresql'
     host     = inst.get('host', '')
@@ -8278,21 +8307,29 @@ def api_ds_databases(ds_id):
                 print(f"[WARN] SQL Server 获取数据库列表失败: {e}")
                 databases = []
         elif db_type == 'oracle':
-            import oracledb
-            svc = inst.get('service_name','') or ''
-            sid = inst.get('sid','') or ''
-            if svc:
-                dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
-            elif sid:
-                dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
+            if raw_db_type == 'oracle_jdbc':
+                # 走 JDBC 插件，不碰 oracledb thin（11g 会要求已下线的 Instant Client）
+                conn = _connect_oracle_jdbc_for_editor(inst)
+                cur = conn.cursor()
+                cur.execute("SELECT username FROM all_users ORDER BY username")
+                databases = [r[0] for r in cur.fetchall()]
+                conn.close()
             else:
-                return jsonify({'error': 'Oracle 数据源未配置 service_name 或 sid'}), 400
-            sysdba = inst.get('sysdba', False)
-            conn = _connect_oracle_thick_fallback(user, pwd, dsn, sysdba=sysdba)
-            cur = conn.cursor()
-            cur.execute("SELECT username FROM all_users ORDER BY username")
-            databases = [r[0] for r in cur.fetchall()]
-            conn.close()
+                import oracledb
+                svc = inst.get('service_name','') or ''
+                sid = inst.get('sid','') or ''
+                if svc:
+                    dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
+                elif sid:
+                    dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
+                else:
+                    return jsonify({'error': 'Oracle 数据源未配置 service_name 或 sid'}), 400
+                sysdba = inst.get('sysdba', False)
+                conn = _connect_oracle_thick_fallback(user, pwd, dsn, sysdba=sysdba)
+                cur = conn.cursor()
+                cur.execute("SELECT username FROM all_users ORDER BY username")
+                databases = [r[0] for r in cur.fetchall()]
+                conn.close()
         elif db_type == 'dm':
             import dmPython as dm
             conn = dm.connect(user=user, password=pwd, server=host, port=port)
@@ -8435,7 +8472,8 @@ def api_ds_objects(ds_id):
     if not inst:
         return jsonify({'error': f'数据源不存在: {ds_id}'}), 404
 
-    db_type = inst.get('db_type', '').lower().replace('oracle_full', 'oracle').replace('_jdbc', '')
+    raw_db_type = inst.get('db_type', '').lower()
+    db_type = raw_db_type.replace('oracle_full', 'oracle').replace('_jdbc', '')
     if db_type == 'pg':
         db_type = 'postgresql'
     host    = inst.get('host', '')
@@ -8551,33 +8589,48 @@ def api_ds_objects(ds_id):
             views = [r[0] for r in cur.fetchall()]
             conn.close()
         elif db_type == 'oracle':
-            import oracledb
-            svc = inst.get('service_name','') or ''
-            sid = inst.get('sid','') or ''
-            if svc:
-                dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
-            elif sid:
-                dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
-            else:
-                return jsonify({'error': 'Oracle 数据源未配置 service_name 或 sid'}), 400
-            sysdba = inst.get('sysdba', False)
-            if sysdba:
-                conn = oracledb.connect(user=user, password=pwd, dsn=dsn, mode=oracledb.AuthMode.SYSDBA)
-            else:
-                conn = oracledb.connect(user=user, password=pwd, dsn=dsn)
-            cur = conn.cursor()
             owner = (database or '').upper()
-            cur.execute(
-                "SELECT table_name FROM all_tables WHERE owner = :owner ORDER BY table_name",
-                {'owner': owner}
-            )
-            tables = [r[0] for r in cur.fetchall()]
-            cur.execute(
-                "SELECT view_name FROM all_views WHERE owner = :owner ORDER BY view_name",
-                {'owner': owner}
-            )
-            views = [r[0] for r in cur.fetchall()]
-            conn.close()
+            if raw_db_type == 'oracle_jdbc':
+                conn = _connect_oracle_jdbc_for_editor(inst)
+                cur = conn.cursor()
+                cur.execute(
+                    "SELECT table_name FROM all_tables WHERE owner = :owner ORDER BY table_name",
+                    {'owner': owner}
+                )
+                tables = [r[0] for r in cur.fetchall()]
+                cur.execute(
+                    "SELECT view_name FROM all_views WHERE owner = :owner ORDER BY view_name",
+                    {'owner': owner}
+                )
+                views = [r[0] for r in cur.fetchall()]
+                conn.close()
+            else:
+                import oracledb
+                svc = inst.get('service_name','') or ''
+                sid = inst.get('sid','') or ''
+                if svc:
+                    dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
+                elif sid:
+                    dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
+                else:
+                    return jsonify({'error': 'Oracle 数据源未配置 service_name 或 sid'}), 400
+                sysdba = inst.get('sysdba', False)
+                if sysdba:
+                    conn = oracledb.connect(user=user, password=pwd, dsn=dsn, mode=oracledb.AuthMode.SYSDBA)
+                else:
+                    conn = oracledb.connect(user=user, password=pwd, dsn=dsn)
+                cur = conn.cursor()
+                cur.execute(
+                    "SELECT table_name FROM all_tables WHERE owner = :owner ORDER BY table_name",
+                    {'owner': owner}
+                )
+                tables = [r[0] for r in cur.fetchall()]
+                cur.execute(
+                    "SELECT view_name FROM all_views WHERE owner = :owner ORDER BY view_name",
+                    {'owner': owner}
+                )
+                views = [r[0] for r in cur.fetchall()]
+                conn.close()
         elif db_type == 'dm':
             import dmPython as dm
             conn = dm.connect(user=user, password=pwd, server=host, port=port)
@@ -8949,7 +9002,8 @@ def api_execute_sql():
     if not db_info:
         return jsonify({'error': '数据源不存在'}), 404
 
-    db_type = (db_info.get('db_type', '') or '').lower().replace('oracle_full', 'oracle').replace('_jdbc', '')
+    raw_db_type = (db_info.get('db_type', '') or '').lower()
+    db_type = raw_db_type.replace('oracle_full', 'oracle').replace('_jdbc', '')
     if db_type == 'pg':
         db_type = 'postgresql'
     host = db_info.get('host', '')
@@ -9034,17 +9088,20 @@ def api_execute_sql():
             has_more = len(rows) >= 200
 
         elif db_type == 'oracle':
-            import oracledb
-            svc = db_info.get('service_name', '') or ''
-            sid = db_info.get('sid', '') or ''
-            if svc:
-                dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
-            elif sid:
-                dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
+            if raw_db_type == 'oracle_jdbc':
+                conn = _connect_oracle_jdbc_for_editor(db_info)
             else:
-                dsn = f"{host}:{port}/orcl"
-            sysdba = db_info.get('sysdba', False)
-            conn = _connect_oracle_thick_fallback(user, pwd, dsn, sysdba=sysdba)
+                import oracledb
+                svc = db_info.get('service_name', '') or ''
+                sid = db_info.get('sid', '') or ''
+                if svc:
+                    dsn = oracledb.makedsn(host=host, port=int(port), service_name=svc)
+                elif sid:
+                    dsn = oracledb.makedsn(host=host, port=int(port), sid=sid)
+                else:
+                    dsn = f"{host}:{port}/orcl"
+                sysdba = db_info.get('sysdba', False)
+                conn = _connect_oracle_thick_fallback(user, pwd, dsn, sysdba=sysdba)
             cursor = conn.cursor()
             cursor.execute(sql)
             columns = [desc[0] for desc in cursor.description] if cursor.description else []
@@ -9701,7 +9758,8 @@ def api_inspection_execute_sql():
     if not db_info:
         return jsonify({'ok': False, 'error': '数据源不存在'})
 
-    db_type = db_info.get('db_type', '').lower().replace('oracle_full', 'oracle').replace('_jdbc', '')
+    raw_db_type = db_info.get('db_type', '').lower()
+    db_type = raw_db_type.replace('oracle_full', 'oracle').replace('_jdbc', '')
     datasource_name = db_info.get('name', datasource_id)
 
     # 4. 执行 SQL
@@ -9764,13 +9822,16 @@ def api_inspection_execute_sql():
             conn.close()
 
         elif db_type == 'oracle':
-            import oracledb as _od
-            host_o = db_info.get('host')
-            port_o = db_info.get('port', 1521)
-            svc_o = db_info.get('service_name') or 'orcl'
-            dsn_o = _od.makedsn(host_o, port_o, service_name=svc_o) if host_o and port_o else db_info.get('service_name', '')
-            sysdba_o = db_info.get('sysdba', False)
-            conn = _connect_oracle_thick_fallback(db_info.get('user', ''), db_info.get('password', ''), dsn_o, sysdba=sysdba_o)
+            if raw_db_type == 'oracle_jdbc':
+                conn = _connect_oracle_jdbc_for_editor(db_info)
+            else:
+                import oracledb as _od
+                host_o = db_info.get('host')
+                port_o = db_info.get('port', 1521)
+                svc_o = db_info.get('service_name') or 'orcl'
+                dsn_o = _od.makedsn(host_o, port_o, service_name=svc_o) if host_o and port_o else db_info.get('service_name', '')
+                sysdba_o = db_info.get('sysdba', False)
+                conn = _connect_oracle_thick_fallback(db_info.get('user', ''), db_info.get('password', ''), dsn_o, sysdba=sysdba_o)
             cursor = conn.cursor()
             statements = _split_sql(sql)
             total_affected = 0

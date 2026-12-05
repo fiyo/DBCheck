@@ -4008,6 +4008,8 @@ ZI.update({
   "sla.btn_refresh": "刷新",
   "sla.btn_export_xlsx": "导出 Excel",
   "sla.btn_export_csv": "导出 CSV",
+  "sla.btn_export_pdf": "导出 PDF",
+  "sla.btn_export_pdf_tip": "把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）",
   "sla.card_overall": "整体在线率",
   "sla.card_instances": "受监控实例",
   "sla.card_downtime": "累计宕机次数",

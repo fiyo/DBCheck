@@ -18,18 +18,53 @@ from typing import Any, Dict, List, Optional
 
 
 # ── JDBC 连接包装器（兼容 Python DB-API 2.0）─────────────────────────────
+def _jdbc_literal(value):
+    """把 Python 值转成 SQL 字面量（仅用于内部受控的元数据查询语句）。"""
+    if value is None:
+        return 'NULL'
+    if isinstance(value, bool):
+        return '1' if value else '0'
+    if isinstance(value, (int, float)):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _jdbc_bind(sql, params):
+    """轻量参数绑定：本包装器用 Statement，需把 ? / :name 换成字面量。
+
+    SQL 编辑器取对象列表时会传入 ``{'owner': ...}``，值来自 all_users 元数据，
+    已在 _jdbc_literal 里做单引号转义，避免引入注入面。
+    """
+    if isinstance(params, dict):
+        for key, value in params.items():
+            sql = sql.replace(':' + str(key), _jdbc_literal(value))
+    elif isinstance(params, (list, tuple)):
+        for value in params:
+            sql = sql.replace('?', _jdbc_literal(value), 1)
+    else:
+        sql = sql.replace('?', _jdbc_literal(params), 1)
+    return sql
+
+
 class JdbcCursorWrapper:
     """包装 JDBC Statement/ResultSet，提供类似 Python DB-API 的 cursor 接口"""
-    
+
     def __init__(self, connection):
         self.conn = connection
         self.stmt = connection.createStatement()
         self.rs = None
         self.description = None
-        self._rowcount = -1
-    
-    def execute(self, sql):
-        """执行 SQL（自动判断查询/更新）"""
+        self._rowcount = 0
+
+    @property
+    def rowcount(self):
+        """DB-API 2.0：SQL 编辑器统计受影响行数时会用到。"""
+        return self._rowcount
+
+    def execute(self, sql, params=None):
+        """执行 SQL（自动判断查询/更新），可选绑定 ? / :name 参数"""
+        if params:
+            sql = _jdbc_bind(sql, params)
         sql_upper = sql.strip().upper()
         if sql_upper.startswith('SELECT') or sql_upper.startswith('WITH'):
             self.rs = self.stmt.executeQuery(sql)
@@ -42,7 +77,7 @@ class JdbcCursorWrapper:
             )
         else:
             self._rowcount = self.stmt.executeUpdate(sql)
-    
+
     def fetchall(self):
         """获取所有行"""
         if not self.rs:
@@ -54,7 +89,18 @@ class JdbcCursorWrapper:
             row = tuple(self._convert_java_obj(self.rs.getObject(i+1)) for i in range(col_count))
             rows.append(row)
         return rows
-    
+
+    def fetchmany(self, size=200):
+        """DB-API 2.0：SQL 编辑器分页取前 N 行时会用到。"""
+        if not self.rs:
+            return []
+        rows = []
+        meta = self.rs.getMetaData()
+        col_count = meta.getColumnCount()
+        while len(rows) < size and self.rs.next():
+            rows.append(tuple(self._convert_java_obj(self.rs.getObject(i+1)) for i in range(col_count)))
+        return rows
+
     def fetchone(self):
         """获取一行"""
         if not self.rs:
