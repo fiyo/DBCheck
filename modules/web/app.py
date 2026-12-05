@@ -7076,6 +7076,20 @@ def api_monitor_config():
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 
+
+@app.route('/api/monitor/privilege-guide', methods=['GET'])
+def api_monitor_privilege_guide():
+    """监控账号最小权限授权指南（只读参考数据，不连接数据库、不执行 SQL）"""
+    try:
+        db_type = request.args.get('db_type', '')
+        from modules.monitor.privilege_guide import get_privilege_guide
+        guide = get_privilege_guide(db_type)
+        if guide is None:
+            return jsonify({'ok': False, 'error': 'unsupported db_type: %s' % db_type})
+        return jsonify({'ok': True, 'guide': guide})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
 # ═══════════════════════════════════════════════════════════
 #  AWR 报告分析 API
 # ═══════════════════════════════════════════════════════════
