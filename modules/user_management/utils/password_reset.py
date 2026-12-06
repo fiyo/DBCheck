@@ -10,9 +10,17 @@ RBAC database cannot be used to forge valid reset links.
 Security properties:
     - ``secrets.token_urlsafe`` (CSPRNG) for the plaintext token.
     - Stored as SHA-256 hex digest; lookups compare hashes only.
-    - Consuming a token marks ``used_at`` (single use, enforced in SQL).
-    - Expiry is checked in Python because SQLite string comparison across
-      mixed datetime formats is unreliable.
+    - Single use is enforced atomically in SQL: consuming a token is one
+      ``UPDATE ... WHERE token_hash=? AND used_at IS NULL AND expires_at > ?``
+      whose rowcount says whether *this* call actually claimed the token
+      (1 = claimed, 0 = already consumed / expired / unknown). This replaces
+      the old SELECT-then-UPDATE flow, which had a race window where two
+      concurrent requests could both read ``used_at IS NULL`` and both pass.
+    - Every timestamp written by this module goes through :func:`now_str`,
+      normalising to ``'YYYY-MM-DD HH:MM:SS'`` (local time). With a single
+      format on both sides, the SQL string comparison in the atomic UPDATE
+      is reliable — the old "expiry is checked in Python" caveat no longer
+      applies.
 """
 
 from __future__ import annotations
@@ -51,6 +59,8 @@ def create_reset_token(db: DBManager, user_id: int, kind: str = KIND_ADMIN_RESET
         (now_str(), user_id),
     )
     token = secrets.token_urlsafe(32)
+    # Normalise via now_str() so expires_at shares the exact 'YYYY-MM-DD
+    # HH:MM:SS' format the atomic consume compares against.
     expires_at = (datetime.now() + timedelta(minutes=max(1, int(ttl_minutes)))
                   ).isoformat(sep=' ', timespec='seconds')
     db.execute(
@@ -62,40 +72,80 @@ def create_reset_token(db: DBManager, user_id: int, kind: str = KIND_ADMIN_RESET
     return token
 
 
-def consume_reset_token(db: DBManager, token: str) -> dict | None:
-    """Validate and consume a token.
+def _token_valid(row: dict) -> bool:
+    """Shared validity check for a token row: unused and not expired.
 
-    Returns ``{'user_id': ..., 'kind': ...}`` on success (token marked used),
-    or ``None`` when the token is unknown, already used or expired.
+    ``expires_at`` is compared against the current time as a string because
+    every timestamp written by this module is normalised to
+    ``'YYYY-MM-DD HH:MM:SS'`` via :func:`now_str`, making SQL/Python string
+    comparison reliable for this fixed-width format.
+    """
+    if not row or row.get('used_at'):
+        return False
+    expires_at = row.get('expires_at')
+    if not expires_at:
+        return False
+    return str(expires_at) > now_str()
+
+
+def peek_reset_token(db: DBManager, token: str) -> dict | None:
+    """Validate a token *without* consuming it (read-only).
+
+    Returns ``{'user_id': ..., 'kind': ...}`` when the token is known,
+    unused and unexpired, otherwise ``None``.
+
+    Used by the reset-password route to learn which account a token belongs
+    to *before* validating the new password, so a rejected (weak) password
+    does not burn a still-valid token. The subsequent consume is atomic, so
+    the peek-then-consume sequence stays race-free.
     """
     if not token or len(token) > 256:
         return None
-    row = db.query_one(
-        "SELECT id, user_id, kind, expires_at, used_at "
-        "FROM um_password_reset_token WHERE token_hash = ?",
-        (_token_hash(token),),
-    )
-    if not row:
-        return None
-    if row.get('used_at'):
-        return None
-    expires_at = row.get('expires_at')
     try:
-        expires_dt = datetime.fromisoformat(expires_at)
-    except (TypeError, ValueError):
-        expires_dt = None
-    if expires_dt is None or expires_dt <= datetime.now():
-        # expired - mark used so it cannot be retried
-        db.execute(
-            "UPDATE um_password_reset_token SET used_at = ? WHERE id = ?",
-            (now_str(), row['id']),
+        # used_at/expires_at must be selected too: _token_valid() checks them.
+        row = db.query_one(
+            "SELECT user_id, kind, used_at, expires_at "
+            "FROM um_password_reset_token WHERE token_hash = ?",
+            (_token_hash(token),),
         )
+    except Exception:  # degraded mode: token table missing
+        logger.debug('peek_reset_token query failed', exc_info=True)
         return None
-    db.execute(
-        "UPDATE um_password_reset_token SET used_at = ? WHERE id = ?",
-        (now_str(), row['id']),
-    )
+    if not _token_valid(row):
+        return None
     return {'user_id': int(row['user_id']), 'kind': row.get('kind')}
+
+
+def consume_reset_token(db: DBManager, token: str) -> bool:
+    """Atomically validate and claim a token (single-use enforced in SQL).
+
+    One atomic statement does both the check and the mark::
+
+        UPDATE um_password_reset_token
+           SET used_at = :now
+         WHERE token_hash = :hash AND used_at IS NULL AND expires_at > :now
+
+    rowcount == 1 means *this* call claimed the token; rowcount == 0 means
+    it was already consumed, expired or unknown. There is no SELECT-then-
+    UPDATE window for a concurrent request to slip through (P1 fix).
+
+    Expired tokens are no longer force-marked as used (the old code did
+    that as a side effect); the atomic guard rejects them anyway and
+    :func:`cleanup_expired_tokens` purges them later.
+    """
+    if not token or len(token) > 256:
+        return False
+    now = now_str()
+    try:
+        affected = db.execute_dml(
+            "UPDATE um_password_reset_token SET used_at = ? "
+            "WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+            (now, _token_hash(token), now),
+        )
+    except Exception:  # degraded mode: token table missing
+        logger.debug('consume_reset_token failed', exc_info=True)
+        return False
+    return affected == 1
 
 
 def cleanup_expired_tokens(db: DBManager) -> bool:

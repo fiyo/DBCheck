@@ -3719,3 +3719,33 @@ DE.update({
   "sla.sort_asc": "↑ Niedrig → Hoch",
   "sla.sort_desc": "↓ Hoch → Niedrig",
 })
+
+# ── Kontosicherheit: erzwungene Passwortänderung / Zurücksetzen und Richtlinien-Hinweise ──
+DE.update({
+  "security.force_title": "Passwort ändern",
+  "security.force_sub": "Erste Anmeldung oder abgelaufenes Passwort erkannt. Bitte legen Sie ein neues Passwort fest, bevor Sie das System nutzen.",
+  "security.old_password": "Aktuelles Passwort",
+  "security.new_password": "Neues Passwort",
+  "security.confirm_password": "Neues Passwort bestätigen",
+  "security.submit": "Bestätigen",
+  "security.back_login": "Zurück zur Anmeldung",
+  "security.reset_title": "Passwort zurücksetzen",
+  "security.reset_sub": "Bitte legen Sie ein neues Passwort fest. Der Link ist 30 Minuten gültig und nur einmal verwendbar.",
+  "security.reset_no_token": "Ungültiger Link: Wiederherstellungs-Token fehlt. Bitte beantragen Sie einen neuen über „Passwort vergessen" oder kontaktieren Sie den Administrator.",
+  "security.reset_hint": "Das neue Passwort muss die aktuelle Passwortrichtlinie erfüllen (Länge und Komplexität werden bei der Übermittlung serverseitig geprüft).",
+  "security.reset_submit": "Passwort zurücksetzen",
+  "security.policy_min_len": "Mindestens {n} Zeichen",
+  "security.policy_upper": "einen Großbuchstaben enthalten",
+  "security.policy_lower": "einen Kleinbuchstaben enthalten",
+  "security.policy_digit": "eine Ziffer enthalten",
+  "security.policy_special": "ein Sonderzeichen enthalten",
+  "security.policy_history": "darf nicht mit den zuletzt verwendeten {n} Passwörtern übereinstimmen",
+  "security.policy_hint": "Passwortanforderungen: {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "Die beiden neuen Passwörter stimmen nicht überein",
+  "security.force_success": "Passwort erfolgreich geändert, System wird geöffnet…",
+  "security.force_fail": "Änderung fehlgeschlagen, bitte erneut versuchen",
+  "security.reset_success": "Passwort erfolgreich zurückgesetzt, Rückkehr zur Anmeldeseite…",
+  "security.reset_fail": "Zurücksetzen fehlgeschlagen, bitte erneut versuchen",
+  "security.net_error": "Netzwerkfehler, bitte erneut versuchen",
+})

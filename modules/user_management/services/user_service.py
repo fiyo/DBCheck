@@ -217,6 +217,20 @@ class UserService:
                                   old_hash=user.get('password'))
         return True
 
+    def check_new_password(self, user_id: int, new_password: str) -> None:
+        """只做新密码策略校验，不落库、不消费任何资源。
+
+        供「忘记密码」重置路由在原子消费令牌**之前**调用：弱密码在烧掉
+        令牌前即被拒绝（P1 修复的校验顺序要求）。校验逻辑与
+        ``reset_password_without_old`` 内部完全一致（复用 _check_new_password）。
+        """
+        user = self.user_model.get_by_id(user_id)
+        if not user:
+            raise ValueError('USER_NOT_FOUND')
+        if not new_password:
+            raise ValueError('EMPTY_PASSWORD')
+        self._check_new_password(user, new_password)
+
     def unlock_user(self, user_id: int) -> bool:
         """管理员解锁账号：清失败计数与锁定截止。"""
         user = self.user_model.get_by_id(user_id)

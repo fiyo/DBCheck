@@ -8,6 +8,10 @@
 
 账号安全增强（登录安全与密码管理优化）：
 - 登录失败计数与账号锁定（阈值/时长由 um_password_policy 控制）；
+- IP 维度登录限流（utils.login_guard / um_login_guard 表）：防止「任意
+  人用错误密码锁定他人账号」的 DoS——账号锁定只针对存在账号的失败计数，
+  IP 限流额外覆盖用户不存在/禁用等场景，封锁期返回 error='ip_blocked'
+  （路由层映射 429）；限流组件故障时降级放行，不阻断登录主流程；
 - 锁定到期惰性解锁；成功登录清零计数并记录 last_login_at；
 - 登录响应携带 ``security``（强制改密/过期/即将到期/剩余天数），
   供前端跳转强制改密页与到期横幅使用；
@@ -25,6 +29,7 @@ from modules.user_management.models.db_manager import DBManager
 from modules.user_management.security_schema import now_str
 from modules.user_management.utils.password import verify_password
 from modules.user_management.utils.jwt_util import generate_token
+from modules.user_management.utils import login_guard
 from modules.user_management.utils.security_policy import (
     compute_security_info,
     get_policy,
@@ -40,16 +45,31 @@ class AuthService:
         self.user_model = UserModel()
         self.db = DBManager()
 
-    def login(self, username: str, password: str) -> dict:
+    def login(self, username: str, password: str,
+              client_ip: str = None) -> dict:
         """用户登录。
+
+        ``client_ip`` 为调用方（路由层）传入的请求来源 IP，用于 IP 维度
+        登录限流（P1 DoS 修复）。缺省时跳过 IP 限流（仅账号维度生效）。
 
         成功返回::
             {'token':..., 'user':{...}, 'security':{...}}
+        IP 封锁期返回 ``{'error': 'ip_blocked', 'blocked_until':...,
+        'retry_minutes':...}``（路由层映射 429）；
         账号锁定返回 ``{'error': 'locked', 'locked_until':..., 'retry_minutes':...}``；
         其他失败（用户不存在/禁用/密码错误）返回 ``None``（统一文案，防枚举）。
         """
+        # ---- IP 维度限流：封锁期内直接拒绝（不触碰账号计数） ----
+        blocked = login_guard.check_ip_blocked(self.db, client_ip)
+        if blocked:
+            self._audit_log(None, username, 'login_fail',
+                            'ip_blocked', f'IP {client_ip} 处于封锁期')
+            return {'error': 'ip_blocked', **blocked}
+
         user = self.user_model.get_by_username(username)
         if not user:
+            # 用户不存在也累计 IP 失败：枚举探测同样受 IP 限流约束
+            login_guard.record_ip_failure(self.db, client_ip)
             self._audit_log(None, username, 'login_fail',
                             'user_not_found', '用户不存在')
             return None
@@ -79,18 +99,22 @@ class AuthService:
                 pass
 
         if user['status'] != 1:
+            # 禁用账号的爆破尝试同样累计 IP 失败（不累计账号计数）
+            login_guard.record_ip_failure(self.db, client_ip)
             self._audit_log(user['id'], username, 'login_fail',
                             'user_disabled', '用户已禁用')
             return None
 
-        # ---- 密码校验 + 失败计数/锁定 ----
+        # ---- 密码校验 + 失败计数/锁定（账号维度 + IP 维度双重累计） ----
         if not verify_password(password, user['password']):
             self._record_login_failure(user, policy)
+            login_guard.record_ip_failure(self.db, client_ip)
             self._audit_log(user['id'], username, 'login_fail',
                             'wrong_password', '密码错误')
             return None
 
-        # ---- 成功路径：清零计数 / 解锁 / 记录最近登录 ----
+        # ---- 成功路径：清零计数 / 解锁 / 清除 IP 限流记录 / 记录最近登录 ----
+        login_guard.reset_ip(self.db, client_ip)
         try:
             self.user_model.update(user['id'], failed_login_count=0,
                                    locked_until=None, last_login_at=now_str())

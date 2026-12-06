@@ -224,7 +224,17 @@ def register_auth_routes(app):
             # session 建立与遗留响应格式（ok/token/user）。
             if user:
                 from modules.user_management.services.auth_service import AuthService
-                result = AuthService().login(username, password)
+                # client_ip 传入服务层做 IP 维度登录限流（P1 DoS 修复）
+                result = AuthService().login(username, password,
+                                             client_ip=request.remote_addr)
+
+                if result and result.get('error') == 'ip_blocked':
+                    retry = result.get('retry_minutes')
+                    return jsonify({
+                        'ok': False,
+                        'error': f'当前网络登录失败次数过多，请 {retry} 分钟后重试',
+                        'error_code': 'IP_BLOCKED',
+                    }), 429
 
                 if result and result.get('error') == 'locked':
                     retry = result.get('retry_minutes')

@@ -4094,3 +4094,33 @@ EN.update({
   "sla.sort_asc": "↑ Low → High",
   "sla.sort_desc": "↓ High → Low",
 })
+
+# ── Account security: force-change / reset password pages and policy hints ──
+EN.update({
+  "security.force_title": "Change Password",
+  "security.force_sub": "This is your first login or your password has expired. Please set a new password before using the system.",
+  "security.old_password": "Current Password",
+  "security.new_password": "New Password",
+  "security.confirm_password": "Confirm New Password",
+  "security.submit": "Confirm",
+  "security.back_login": "Back to Login",
+  "security.reset_title": "Reset Password",
+  "security.reset_sub": "Please set a new password. The reset link is valid for 30 minutes and can be used only once.",
+  "security.reset_no_token": "Invalid link: reset token missing. Please request a new one via \"Forgot password\", or contact your administrator.",
+  "security.reset_hint": "The new password must meet the current password policy (length and complexity are validated server-side upon submission).",
+  "security.reset_submit": "Reset Password",
+  "security.policy_min_len": "At least {n} characters",
+  "security.policy_upper": "include an uppercase letter",
+  "security.policy_lower": "include a lowercase letter",
+  "security.policy_digit": "include a digit",
+  "security.policy_special": "include a special character",
+  "security.policy_history": "must differ from the last {n} passwords used",
+  "security.policy_hint": "Password requirements: {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "The two new passwords do not match",
+  "security.force_success": "Password changed successfully, entering the system…",
+  "security.force_fail": "Change failed, please try again",
+  "security.reset_success": "Password reset successfully, returning to the login page…",
+  "security.reset_fail": "Reset failed, please try again",
+  "security.net_error": "Network error, please try again",
+})
