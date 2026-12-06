@@ -3731,7 +3731,7 @@ DE.update({
   "security.back_login": "Zurück zur Anmeldung",
   "security.reset_title": "Passwort zurücksetzen",
   "security.reset_sub": "Bitte legen Sie ein neues Passwort fest. Der Link ist 30 Minuten gültig und nur einmal verwendbar.",
-  "security.reset_no_token": "Ungültiger Link: Wiederherstellungs-Token fehlt. Bitte beantragen Sie einen neuen über „Passwort vergessen" oder kontaktieren Sie den Administrator.",
+  "security.reset_no_token": "Ungültiger Link: Wiederherstellungs-Token fehlt. Bitte beantragen Sie einen neuen über Passwort vergessen oder kontaktieren Sie den Administrator.",
   "security.reset_hint": "Das neue Passwort muss die aktuelle Passwortrichtlinie erfüllen (Länge und Komplexität werden bei der Übermittlung serverseitig geprüft).",
   "security.reset_submit": "Passwort zurücksetzen",
   "security.policy_min_len": "Mindestens {n} Zeichen",
