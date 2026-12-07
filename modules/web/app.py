@@ -6644,6 +6644,13 @@ def monitor_screen_page():
     S['matrix_auto'] = _t('webui.screen_matrix_auto', default='自动轮播')
     S['matrix_auto_tip'] = _t('webui.screen_matrix_auto_tip',
                               default='开启后每 8 秒翻到下一屏；鼠标悬停或打开详情时暂停')
+    # 辅助面板独立缩小/恢复：文案走 i18n，缺键时复用首页大屏折叠/展开文案
+    #（webui.home_dashboard_collapse / _expand 在 9 个语言包中均有，天然多语言；
+    #   最终兜底为中文「缩小/恢复」，同 issue #77 惯例）
+    S['panel_collapse'] = _t('webui.screen_panel_collapse',
+                              default='webui.home_dashboard_collapse')
+    S['panel_expand'] = _t('webui.screen_panel_expand',
+                            default='webui.home_dashboard_expand')
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])

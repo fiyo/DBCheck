@@ -206,6 +206,36 @@
     content: ''; width: 3px; height: 11px; border-radius: 2px;
     background: linear-gradient(180deg, var(--accent), var(--blue));
   }
+  /* ── 辅助面板独立缩小 / 恢复 ──
+     缩小后仅保留标题栏（名称 + 恢复按钮），释放的纵向空间由同侧展开面板自动
+     吸收；同侧两个面板都缩小时该列收窄为标题自适应窄栏，中间实例矩阵经既有
+     ResizeObserver 自动重排扩大。默认（全部展开）布局与改动前完全一致。 */
+  .panel.collapsed { flex: 0 0 auto; min-height: 0; max-height: none; }
+  .panel.collapsed > :not(h3) { display: none; }
+  .panel.collapsed h3 { padding-bottom: 9px; }
+  .panel.collapsed h3 .trend-toggle { display: none; }
+  /* 标题优先占位：按钮固定不被压缩；空间不足时标题换行显示（不丢信息、不裁字） */
+  .p-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-collapse {
+    flex: none; width: 20px; height: 20px; padding: 0; margin-left: auto;
+    border: 1px solid var(--border); border-radius: 5px; background: transparent;
+    color: var(--tx2); font-size: 13px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .panel-collapse:hover { color: var(--accent); border-color: var(--accent); }
+  /* 窄栏（如 1366px 下 23% 栏宽）放不下「标题 + 切换按钮 + 恢复按钮」时，
+     标题独占一行完整显示，切换/恢复按钮排在第二行靠右，栏内纵向空间自动让给内容区。 */
+  @media (max-width:1500px) {
+    .panel h3 { flex-wrap: wrap; row-gap: 2px; }
+    .panel h3 .p-title { flex-basis: 100%; white-space: normal; overflow: visible; text-overflow: clip; }
+    .panel h3 .trend-toggle { order: 2; margin-left: auto; }
+    .panel-collapse { order: 3; margin-left: 6px; }
+  }
+  /* 同侧双面板全缩小 → 该列收窄为标题自适应宽度（minmax 保证既不超内容宽、
+     也不会被 1fr 中间列挤成 0；标题再长也不超过 1fr 的下限） */
+  main.side-l-min { grid-template-columns: minmax(max-content, 22%) 1fr 23%; }
+  main.side-r-min { grid-template-columns: 23% 1fr minmax(max-content, 22%); }
+  main.side-l-min.side-r-min { grid-template-columns: minmax(max-content, 22%) 1fr minmax(max-content, 22%); }
   .chart { flex: 1; min-height: 0; }
   /* ── 趋势图：外层视口可滚动，内层画布高度由 JS 按模式/实例数显式设定 ──
      ECharts 只在 init / resize 时读取容器高度；左栏「实例健康矩阵」按行数
@@ -558,7 +588,7 @@
     padding: 3px 8px; border: 1px solid var(--border); border-radius: 7px; min-width: 76px;
     text-align: center; white-space: nowrap; }
   #freshness.stale { color: var(--crit); border-color: var(--crit); }
-  .trend-toggle { float: right; font-size: 11px; font-weight: 400; margin-top: -1px; }
+  .trend-toggle { float: right; flex: none; font-size: 11px; font-weight: 400; margin-top: -1px; }
   .trend-toggle button { background: transparent; color: var(--tx2); border: 1px solid var(--border);
     border-radius: 6px; padding: 1px 8px; margin-left: 4px; cursor: pointer; font-size: 11px; }
   .trend-toggle button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); font-weight: 600; }
@@ -671,7 +701,7 @@
 
 <main>
   <aside>
-    <div class="panel panel-auto"><h3>{{ S.hm_title }}</h3>
+    <div class="panel panel-auto" id="panel-hm"><h3><span class="p-title">{{ S.hm_title }}</span><button class="panel-collapse" id="panel-hm-collapse" onclick="togglePanelCollapse('hm')" title="{{ S.panel_collapse }}" aria-label="{{ S.panel_collapse }}" aria-expanded="true">−</button></h3>
       <div class="hm-head">
         <div>{{ S.hm_inst }}</div><div>{{ S.hm_qps }}</div>
         <div title="{{ S.th_conn_util }}">{{ S.hm_conn }}</div>
@@ -679,7 +709,7 @@
         <div title="{{ S.hm_tip }}">{{ S.hm_risk }}</div>
       </div>
       <div class="hm-list" id="hm-list"></div></div>
-    <div class="panel"><h3>{{ S.trend }}<span class="trend-toggle"><button id="tm-global" class="on" onclick="setTrendMode('global')">{{ S.trend_global }}</button><button id="tm-inst" onclick="setTrendMode('inst')">{{ S.trend_by_inst }}</button></span></h3><div class="chart trend-viewport" id="trend-viewport"><div class="trend-canvas" id="c-trend"></div></div></div>
+    <div class="panel" id="panel-trend"><h3><span class="p-title">{{ S.trend }}</span><span class="trend-toggle"><button id="tm-global" class="on" onclick="setTrendMode('global')">{{ S.trend_global }}</button><button id="tm-inst" onclick="setTrendMode('inst')">{{ S.trend_by_inst }}</button></span><button class="panel-collapse" id="panel-trend-collapse" onclick="togglePanelCollapse('trend')" title="{{ S.panel_collapse }}" aria-label="{{ S.panel_collapse }}" aria-expanded="true">−</button></h3><div class="chart trend-viewport" id="trend-viewport"><div class="trend-canvas" id="c-trend"></div></div></div>
   </aside>
 
   <div class="panel" id="topo-panel">
@@ -718,13 +748,13 @@
   </div>
 
   <aside>
-    <div class="panel panel-auto"><h3 id="tbs-title">{{ S.tbs_top }}</h3>
+    <div class="panel panel-auto" id="panel-tbs"><h3><span class="p-title" id="tbs-title">{{ S.tbs_top }}</span><button class="panel-collapse" id="panel-tbs-collapse" onclick="togglePanelCollapse('tbs')" title="{{ S.panel_collapse }}" aria-label="{{ S.panel_collapse }}" aria-expanded="true">−</button></h3>
       <div id="tbs-analyze-hint" class="tbs-hint" style="display:none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 6 6.5 11h-13L12 8zm-1 3v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
         <span>{{ S.tbs_analyze_hint }}</span>
       </div>
       <div class="tbs-list" id="tbs-list"></div></div>
-    <div class="panel"><h3>{{ S.host_title }}</h3>
+    <div class="panel" id="panel-host"><h3><span class="p-title">{{ S.host_title }}</span><button class="panel-collapse" id="panel-host-collapse" onclick="togglePanelCollapse('host')" title="{{ S.panel_collapse }}" aria-label="{{ S.panel_collapse }}" aria-expanded="true">−</button></h3>
       <div class="host-list" id="host-list"></div></div>
   </aside>
 </main>
@@ -3191,6 +3221,57 @@ syncMatrixAutoBtn();
     else if (!document.hidden) matrixTimerReset();
   });
 })();
+/* ── 辅助面板独立缩小 / 恢复 ──
+   左右四个辅助面板（健康矩阵 / QPS 趋势 / 表空间 Top / 宿主资源）各自独立
+   缩小与恢复，状态存 localStorage，刷新后保持；缩小释放的空间由同侧展开面板
+   吸收，同侧双缩时该列收窄为标题自适应窄栏，中间矩阵经既有 ResizeObserver
+   自动重排扩大。初始化放在 initCharts 之前：图表按收起后的容器尺寸建实例。 */
+var PANEL_STORAGE_KEY = 'dbcheck-screen-panels';
+var PANEL_KEYS = ['hm', 'trend', 'tbs', 'host'];
+var panelCollapsed = {};
+function loadPanelState(){
+  var raw = {};
+  try { raw = JSON.parse(localStorage.getItem(PANEL_STORAGE_KEY) || '{}') || {}; } catch(e){}
+  PANEL_KEYS.forEach(function(k){ panelCollapsed[k] = raw[k] === true; });
+}
+function savePanelState(){
+  try { localStorage.setItem(PANEL_STORAGE_KEY, JSON.stringify(panelCollapsed)); } catch(e){}
+}
+function syncPanelUI(k){
+  var panel = document.getElementById('panel-' + k);
+  var btn = document.getElementById('panel-' + k + '-collapse');
+  if (!panel || !btn) return;
+  var on = !!panelCollapsed[k];
+  panel.classList.toggle('collapsed', on);
+  btn.textContent = on ? '+' : '−';
+  var tip = on ? S.panel_expand : S.panel_collapse;
+  btn.title = tip;
+  btn.setAttribute('aria-label', tip);
+  btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+}
+function syncSideRails(){
+  var mainEl = document.querySelector('main');
+  if (!mainEl) return;
+  mainEl.classList.toggle('side-l-min', !!panelCollapsed.hm && !!panelCollapsed.trend);
+  mainEl.classList.toggle('side-r-min', !!panelCollapsed.tbs && !!panelCollapsed.host);
+}
+function relayoutAfterPanelToggle(){
+  // 镜像 window resize 处理器：拓扑重拟合 + 图表重排，画布按新容器尺寸重绘；
+  // 矩阵容器宽度变化由 #matrix-viewport 上的 ResizeObserver 自动触发重排。
+  try {
+    fittedForCount = -1; layoutDirty = true;
+    resizeCanvas(); layoutCharts(); drawTrend();
+  } catch(e){}
+}
+function togglePanelCollapse(k){
+  if (PANEL_KEYS.indexOf(k) < 0) return;
+  panelCollapsed[k] = !panelCollapsed[k];
+  syncPanelUI(k); syncSideRails(); savePanelState();
+  relayoutAfterPanelToggle();
+}
+loadPanelState();
+PANEL_KEYS.forEach(syncPanelUI);
+syncSideRails();
 initTheme();           // 先按 localStorage 应用主题并重取色板（TIP_STYLE / C 就位后再建图表）
 loadDBLogos();
 initCharts();          // 页面加载即初始化所有 ECharts 占位面板（秒出基础结构）
