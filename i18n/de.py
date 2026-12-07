@@ -3785,3 +3785,21 @@ DE.update({
 DE.update({
   "webui.donate_p6": "Auch danke an alle, die einen PR geschickt oder ein Issue gemeldet haben: ein Patch, ein Screenshot oder ein einfaches „Das stimmt nicht“ hat mir viele Umwege erspart. Die Namen stehen unten. Nochmals danke.",
 })
+
+# ── SLA-Export als eigenständiger HTML-Bericht ──
+DE.update({
+  "sla.btn_export_html": "HTML exportieren",
+  "sla.btn_export_html_tip": "Autonomen HTML-Bericht exportieren (eine Datei, offline öffenbar)",
+  "sla.html.range_label": "Berichtszeitraum",
+  "sla.html.scope_label": "Gruppe",
+  "sla.html.method_title": "Berechnungsmethodik",
+  "sla.html.method_note": "Die Berechnung erfolgt in 1-Minuten-Intervallen: Effektive Überwachungszeit = normale + nicht verfügbare Minuten; Minuten mit Überwachungsfehler (MONITOR) und Abtastungslücken werden ausschließlich ausgeschlossen und gehen nicht in den Nenner ein. Instanz-Verfügbarkeit = (effektive Zeit − nicht verfügbare Zeit) ÷ effektive Zeit; Gesamtverfügbarkeit = 1 − Σ nicht verfügbare Zeit ÷ Σ effektive Zeit, nach kumulierter Zeit gewichtet, nicht als Mittel der Prozentwerte der einzelnen Instanzen. Instanzen werden zwischen erstem und letztem Heartbeat begrenzt: Der Berichtszeitraum bedeutet nicht durchgehende Überwachung — die tatsächliche Abdeckung richtet sich nach der effektiven Überwachungszeit jeder Instanz.",
+  "sla.html.gap_note": "Instanzen mit unzureichenden Daten (keine gültige klassifizierte Überwachungsdaten) werden nicht in die Gesamtverfügbarkeit einbezogen und nicht mit 100 % geschätzt; Überwachungsfehler und Abtastungslücken werden ausgeschlossen und nicht als normal verfügbare Zeit gewertet. Dieser Bericht ist eine statische Datenmomentaufnahme zum Zeitpunkt des Exports; er ändert sich nicht mit den Live-Daten der Plattform.",
+  "sla.html.print_btn": "Drucken / Als PDF speichern",
+  "sla.html.search_ph": "Instanznamen suchen…",
+  "sla.html.kpi_overall_sub": "Effektive Überwachung {eff} Min. · Ausgeschlossene Überwachungsfehler {mon} Min.",
+  "sla.html.kpi_instances_sub": "{n} mit unzureichenden Daten",
+  "sla.html.kpi_downtime_sub": "Kumulierte Nichtverfügbarkeit {down} Min.",
+  "sla.html.kpi_down_sub": "Abtastungslücken ausgeschlossen {unk} Min.",
+  "sla.html.footer_static": "Statische Datenmomentaufnahme · Offline öffenbar · Keine Plattform-Anmeldung erforderlich",
+})

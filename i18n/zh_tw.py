@@ -4278,3 +4278,21 @@ ZH_TW.update({
 ZH_TW.update({
   "webui.donate_p6": "也謝謝提 PR 和回報 issue 的人：一段修補、一張截圖、一句「這裡不對」，都讓它少走彎路。名字記在下面，這裡再謝一次。",
 })
+
+# ── SLA 獨立 HTML 報表匯出 ──
+ZH_TW.update({
+  "sla.btn_export_html": "匯出 HTML",
+  "sla.btn_export_html_tip": "匯出獨立 HTML 視覺化報表（單檔案，可離線開啟）",
+  "sla.html.range_label": "統計起止時間",
+  "sla.html.scope_label": "統計分組",
+  "sla.html.method_title": "統計口徑說明",
+  "sla.html.method_note": "統計以 1 分鐘為粒度：有效監控時長 = 正常 + 不可用分鐘數；監控異常（MONITOR）與取樣空洞分鐘數一律排除，不進分母。單執行個體在線率 =（有效時長 − 不可用時長）÷ 有效時長；整體在線率 = 1 − Σ不可用時長 ÷ Σ有效時長，按累計時長加權，而非各執行個體百分比求平均。執行個體按首末心跳截斷，統計週期不代表全週期都在監控，實際覆蓋以各執行個體有效監控時長為準。",
+  "sla.html.gap_note": "資料不足的執行個體（無有效分類監控資料）不計入整體在線率，也不做 100% 估計；監控異常與取樣空洞按排除處理，不認定為正常在線。本報表為匯出時刻的靜態資料快照，不隨平台即時資料變化。",
+  "sla.html.print_btn": "列印 / 另存為 PDF",
+  "sla.html.search_ph": "搜尋執行個體名稱…",
+  "sla.html.kpi_overall_sub": "有效監控 {eff} 分鐘 · 排除監控異常 {mon} 分鐘",
+  "sla.html.kpi_instances_sub": "{n} 個資料不足",
+  "sla.html.kpi_downtime_sub": "累計不可用 {down} 分鐘",
+  "sla.html.kpi_down_sub": "取樣空洞排除 {unk} 分鐘",
+  "sla.html.footer_static": "靜態資料快照 · 可離線開啟 · 無需登入平台",
+})

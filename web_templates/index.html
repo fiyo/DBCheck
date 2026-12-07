@@ -12103,6 +12103,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
             <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
             <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
+            <button class="mon-filter-btn" onclick="exportSLA('html')" data-i18n="sla.btn_export_html" data-i18n-title="sla.btn_export_html_tip" title="导出独立 HTML 可视化报告（单文件，可离线打开）">导出 HTML</button>
             <button class="mon-filter-btn sla-pdf-btn" onclick="exportSLAPDF()" data-i18n="sla.btn_export_pdf" data-i18n-title="sla.btn_export_pdf_tip" title="把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）">导出 PDF</button>
           </div>
         </div>
