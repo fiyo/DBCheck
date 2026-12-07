@@ -3790,6 +3790,10 @@ RU.update({
 RU.update({
   "sla.btn_export_html": "Экспорт HTML",
   "sla.btn_export_html_tip": "Экспортировать автономный HTML-отчёт (один файл, можно открыть офлайн)",
+  "sla.html.title_report": "Отчёт о доступности базы данных (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Версия платформы",
+  "sla.html.coverage_tip": "Недостаточный охват данных: совокупное валидное время мониторинга составляет лишь {cov}% от периода запроса. Результаты могут быть искажены паузами в сборе данных или длительным офлайн-режимом инстансов. Подтвердите с учётом бизнес-контекста перед выводами.",
   "sla.html.range_label": "Период отчёта",
   "sla.html.scope_label": "Группа",
   "sla.html.method_title": "Методика расчёта",

@@ -3789,6 +3789,10 @@ ES.update({
 ES.update({
   "sla.btn_export_html": "Exportar HTML",
   "sla.btn_export_html_tip": "Exporta un informe visual HTML independiente (archivo único, se abre sin conexión)",
+  "sla.html.title_report": "Informe de disponibilidad de la base de datos (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Versión de la plataforma",
+  "sla.html.coverage_tip": "Cobertura de datos insuficiente: el tiempo de supervisión válido acumulado es solo el {cov}% de la ventana de consulta. Los resultados pueden verse afectados por interrupciones de muestreo o instancias fuera de línea durante mucho tiempo. Confirme con el negocio antes de concluir.",
   "sla.html.range_label": "Periodo del informe",
   "sla.html.scope_label": "Ámbito del grupo",
   "sla.html.method_title": "Criterio de cálculo",

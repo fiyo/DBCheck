@@ -3790,6 +3790,10 @@ DE.update({
 DE.update({
   "sla.btn_export_html": "HTML exportieren",
   "sla.btn_export_html_tip": "Autonomen HTML-Bericht exportieren (eine Datei, offline öffenbar)",
+  "sla.html.title_report": "Verfügbarkeitsbericht der Datenbank (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Plattformversion",
+  "sla.html.coverage_tip": "Unzureichende Datenerfassung: Die kumulierte gültige Überwachungszeit beträgt nur {cov}% des Abfragzeitraums. Ergebnisse können durch Monitoring-Ausfälle oder lange offline befindliche Instanzen beeinflusst werden. Bitte vor Schlussfolgerungen geschäftlich prüfen.",
   "sla.html.range_label": "Berichtszeitraum",
   "sla.html.scope_label": "Gruppe",
   "sla.html.method_title": "Berechnungsmethodik",

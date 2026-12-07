@@ -4165,6 +4165,10 @@ EN.update({
 EN.update({
   "sla.btn_export_html": "Export HTML",
   "sla.btn_export_html_tip": "Export a standalone HTML visual report (single file, opens offline)",
+  "sla.html.title_report": "Database SLA Availability Report",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Platform version",
+  "sla.html.coverage_tip": "Insufficient data coverage: cumulative valid monitoring time is only {cov}% of the query window. Results may be affected by monitoring gaps or long-offline instances. Confirm with business context before drawing conclusions.",
   "sla.html.range_label": "Period",
   "sla.html.scope_label": "Group scope",
   "sla.html.method_title": "Methodology",

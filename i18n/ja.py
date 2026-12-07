@@ -3840,6 +3840,10 @@ JA.update({
 JA.update({
   "sla.btn_export_html": "HTML をエクスポート",
   "sla.btn_export_html_tip": "スタンドアロンの HTML ビジュアルレポートをエクスポートします（単一ファイル、オフラインで開けます）",
+  "sla.html.title_report": "データベース稼働率統計レポート（SLA）",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "プラットフォームバージョン",
+  "sla.html.coverage_tip": "データカバレッジ不足：累計の有効監視時間はクエリ期間の {cov}% のみです。結果は監視採集の中断やインスタンスの長期オフラインの影響を受ける可能性があります。業務を確認してから結論を出してください。",
   "sla.html.range_label": "統計開始・終了時刻",
   "sla.html.scope_label": "統計グループ",
   "sla.html.method_title": "統計基準の説明",

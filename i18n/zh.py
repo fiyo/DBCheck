@@ -4166,6 +4166,10 @@ ZI.update({
 ZI.update({
   "sla.btn_export_html": "导出 HTML",
   "sla.btn_export_html_tip": "导出独立 HTML 可视化报告（单文件，可离线打开）",
+  "sla.html.title_report": "数据库在线率统计报告（SLA）",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "平台版本",
+  "sla.html.coverage_tip": "数据覆盖不足：累计有效监控时长仅为查询周期的 {cov}%，统计结果可能受监控采集中断或实例长期离线影响，请结合业务确认后再做结论。",
   "sla.html.range_label": "统计起止时间",
   "sla.html.scope_label": "统计分组",
   "sla.html.method_title": "统计口径说明",

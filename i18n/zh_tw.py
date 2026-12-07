@@ -4283,6 +4283,10 @@ ZH_TW.update({
 ZH_TW.update({
   "sla.btn_export_html": "匯出 HTML",
   "sla.btn_export_html_tip": "匯出獨立 HTML 視覺化報表（單檔案，可離線開啟）",
+  "sla.html.title_report": "資料庫在線率統計報告（SLA）",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "平台版本",
+  "sla.html.coverage_tip": "資料覆蓋不足：累計有效監控時長僅為查詢週期的 {cov}%，統計結果可能受監控採集中斷或實例長期離線影響，請結合業務確認後再做結論。",
   "sla.html.range_label": "統計起止時間",
   "sla.html.scope_label": "統計分組",
   "sla.html.method_title": "統計口徑說明",

@@ -3788,6 +3788,10 @@ KO.update({
 KO.update({
   "sla.btn_export_html": "HTML 내보내기",
   "sla.btn_export_html_tip": "독립형 HTML 시각화 보고서를 내보냅니다(단일 파일, 오프라인에서 열 수 있음)",
+  "sla.html.title_report": "데이터베이스 가용률 통계 보고서 (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "플랫폼 버전",
+  "sla.html.coverage_tip": "데이터 커버리지 부족: 누적 유효 모니터링 시간이 쿼리 기간의 {cov}%에 불과합니다. 결과는 모니터링 샘플링 중단 또는 인스턴스 장기 오프라인의 영향을 받을 수 있습니다. 결론을 내리기 전에 업무 확인을 권장합니다.",
   "sla.html.range_label": "통계 시작/종료 시각",
   "sla.html.scope_label": "통계 그룹",
   "sla.html.method_title": "통계 기준 설명",
