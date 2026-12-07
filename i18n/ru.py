@@ -2094,6 +2094,7 @@ RU.update({
     "webui.data_management_desc": "Резервное копирование собственных файлов данных RaccoonX: резервное копирование, восстановление, проверка обновлений",
     "webui.data_management_title": "Резервная копия RaccoonX",
     "webui.datasources_add": "Добавить источник данных",
+    "webui.ds_total_count": "Всего {} источников данных",
     "webui.datasources_csv_hint": "Поддерживаются: name,db_type,host,port,user,password,service_name,group,tags,description",
     "webui.datasources_csv_placeholder": "Вставьте содержимое CSV...",
     "webui.datasources_delete": "Удалить",

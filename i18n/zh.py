@@ -2354,6 +2354,7 @@ ZI = {
     "webui.datasources_title": "数据源管理",
     "webui.datasources_empty": "暂无数据源，点击上方按钮添加",
     "webui.datasources_add": "添加数据源",
+    "webui.ds_total_count": "共 {} 个数据源",
     "webui.ds_export": "导出",
     "webui.ds_import": "导入",
     "webui.datasources_edit": "编辑数据源",

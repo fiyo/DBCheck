@@ -2094,6 +2094,7 @@ FR.update({
     "webui.data_management_desc": "Sauvegarde des fichiers de données propres à RaccoonX : copie, restauration, détection de mise à niveau",
     "webui.data_management_title": "Sauvegarde RaccoonX",
     "webui.datasources_add": "Ajouter une source de données",
+    "webui.ds_total_count": "{} sources de données au total",
     "webui.datasources_csv_hint": "Champs pris en charge : name,db_type,host,port,user,password,service_name,group,tags,description",
     "webui.datasources_csv_placeholder": "Collez le contenu CSV...",
     "webui.datasources_delete": "Supprimer",

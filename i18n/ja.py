@@ -2092,6 +2092,7 @@ JA.update({
     "webui.data_management_desc": "バックアップ RaccoonX独自のデータ ファイル: バックアップ、復元、アップグレードの検出",
     "webui.data_management_title": "RaccoonX バックアップ",
     "webui.datasources_add": "データ ソースの追加",
+    "webui.ds_total_count": "全 {} 件のデータ ソース",
     "webui.datasources_csv_hint": "サポート: 名前、db_type、host、port、user、password、service_name、group、tags、description",
     "webui.datasources_csv_placeholder": "CSV コンテンツの貼り付け...",
     "webui.datasources_delete": "削除",

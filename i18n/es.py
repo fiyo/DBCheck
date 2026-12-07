@@ -2093,6 +2093,7 @@ ES.update({
     "webui.data_management_desc": "Copia de seguridad de los archivos de datos propios de RaccoonX: copia, restauración, detección de actualizaciones",
     "webui.data_management_title": "Copia de seguridad RaccoonX",
     "webui.datasources_add": "Añadir origen de datos",
+    "webui.ds_total_count": "{} fuentes de datos en total",
     "webui.datasources_csv_hint": "Campos admitidos: name,db_type,host,port,user,password,service_name,group,tags,description",
     "webui.datasources_csv_placeholder": "Pegue el contenido CSV...",
     "webui.datasources_delete": "Eliminar",
