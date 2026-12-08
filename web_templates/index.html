@@ -7852,6 +7852,21 @@ function formatBytes(bytes) {
         if (guide.label) {
           html += '<div style="margin:0 0 12px;color:var(--accent);font-size:13px;font-weight:600">' + escHtml(guide.label) + '</div>';
         }
+        // ⓪ 指南信息块：适用版本 / 推荐用户名 / 默认连接库（meta 值经 i18n 解析）
+        if (guide.meta) {
+          var metaRows = [
+            { key: 'webui.mg_meta_versions', val: i18n(guide.meta.versions_key) },
+            { key: 'webui.mg_meta_user', val: guide.meta.user },
+            { key: 'webui.mg_meta_default_db', val: i18n(guide.meta.default_db_key) }
+          ];
+          html += '<div style="margin:0 0 14px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:12px;line-height:1.8;color:var(--text-muted)">';
+          for (var m = 0; m < metaRows.length; m++) {
+            var row = metaRows[m];
+            if (!row.val) continue;
+            html += '<div><span style="color:var(--accent);font-weight:600">' + escHtml(i18n(row.key)) + '</span>：' + escHtml(row.val) + '</div>';
+          }
+          html += '</div>';
+        }
         var sections = guide.sections || [];
         for (var i = 0; i < sections.length; i++) {
           var sec = sections[i];
