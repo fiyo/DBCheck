@@ -4030,8 +4030,8 @@ ZI.update({
 
 # ── issue #69 在线率报表（SLA）──
 ZI.update({
-  "menu.sla": "在线率报表",
-  "webui.sla_title": "在线率报表（SLA）",
+  "menu.sla": "SLA在线率报表",
+  "webui.sla_title": "SLA在线率报表",
   "webui.sla_desc": "按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出",
   "sla.range_7d": "最近 7 天",
   "sla.range_30d": "最近 30 天",
