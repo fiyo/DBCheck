@@ -7314,51 +7314,120 @@ function formatBytes(bytes) {
 
       // ─── Data Sources Page ────────────────────────
       let currentGroupFilter = '';
+      let dsSearchKeyword = '';   // 搜索关键词：切换分组 / 刷新列表时保留，客户端全量匹配
+      let _dsCache = [];          // 数据源全量缓存（/api/pro/datasources 一次性返回，无分页）
+      let _dsCacheOk = false;
+
       async function loadDataSources(groupFilter) {
         if (groupFilter !== undefined) currentGroupFilter = groupFilter || '';
         try {
           const res = await fetch('/api/pro/datasources');
           const data = await res.json();
-          const listEl = document.getElementById('datasources-list');
-          const countEl = document.getElementById('datasources-count');
+          _dsCacheOk = !!(data && data.ok && Array.isArray(data.datasources));
+          _dsCache = _dsCacheOk ? data.datasources : [];
           await loadGroupChips();
-          if (data.ok && data.datasources && data.datasources.length > 0) {
-            let list = data.datasources;
-            if (currentGroupFilter) {
-              list = list.filter(ds => (ds.group || 'development') === currentGroupFilter);
-            }
-            countEl.textContent = list.length;
-            if (list.length === 0) {
-              listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.pro_datasource_group_empty">该分组暂无数据源</div>';
-              return;
-            }
-            listEl.innerHTML = list.map(ds => {
-              const dbIcons = window.DB_ICONS;
-              const icon = dbIcons[ds.db_type] || '🗄️';
-              const dbLogos = {oceanbase:'/oceanbase.png', halodb:'/halodb.png', vastbase:'/vastbase.png'};
-              const logo = dbLogos[ds.db_type];
-              const iconHtml = logo
-                ? '<img src="' + logo + '" alt="' + (ds.db_type||'') + '" style="width:14px;height:14px;object-fit:contain;vertical-align:middle" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline\'"><span style="display:none">' + icon + '</span>'
-                : icon;
-              const tagClass = 'tag-' + (ds.db_type === 'oracle' || ds.db_type === 'oracle_jdbc' ? 'oracle' : ds.db_type === 'sqlserver' ? 'sqlserver' : ds.db_type);
-              const groupLabel = groupLabelText(ds.group);
-              return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
-                '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
-                '<div style="flex:1">' +
-                  '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + '</div>' +
-                  '<div style="font-size:11px;color:var(--text-muted)">' + escHtml(ds.host) + ':' + (ds.port||'') + (ds.database ? ' / ' + escHtml(ds.database) : '') + '</div>' +
-                  '<div style="font-size:11px;color:var(--accent2);margin-top:2px">📁 ' + escHtml(groupLabel) + '</div>' +
-                '</div>' +
-                '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="editDatasource(\'' + ds.id + '\')">✏️ ' + i18n('webui.pro_datasource_edit') + '</button>' +
-                '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="testDatasourceConnection(\'' + ds.id + '\')">🔗 ' + i18n('webui.pro_datasource_test') + '</button>' +
-                '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--danger)" onclick="deleteDatasource(\'' + ds.id + '\')">🗑️ ' + i18n('webui.pro_datasource_delete_btn') + '</button>' +
-              '</div>';
-            }).join('');
-          } else {
-            countEl.textContent = '0';
-            listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)" data-i18n="webui.datasources_empty">暂无数据源，点击上方按钮添加</div>';
-          }
+          renderDataSources();
         } catch(e) { console.error('loadDataSources failed', e); }
+      }
+
+      // 数据源搜索匹配：覆盖实例标签 / IP 地址 / IP:端口组合 / 数据库名 / 服务名 / 标签 / 描述，
+      // 关键词不区分大小写、子串模糊匹配；同一 IP 的多个实例全部命中（filter 保留所有匹配项）。
+      function dsMatchesSearch(ds, kw) {
+        if (!kw) return true;
+        const host = String(ds.host || '');
+        const port = String(ds.port == null ? '' : ds.port);
+        const tags = Array.isArray(ds.tags) ? ds.tags.join(' ') : String(ds.tags || '');
+        const haystack = [
+          String(ds.name || ''),
+          host,
+          host + ':' + port,
+          String(ds.database || ''),
+          String(ds.service_name || ''),
+          tags,
+          String(ds.description || '')
+        ].join('\n').toLowerCase();
+        return haystack.includes(kw);
+      }
+
+      // 搜索摘要条：有关键词时显示匹配的数据源数量；清空后隐藏。
+      function updateDsSearchSummary(matchCount) {
+        const el = document.getElementById('ds-search-summary');
+        if (!el) return;
+        const kw = (dsSearchKeyword || '').trim();
+        if (!kw) { el.style.display = 'none'; el.textContent = ''; return; }
+        const tpl = i18n('webui.ds_search_summary') || '找到 {} 个匹配“{}”的数据源';
+        el.textContent = tpl.replace('{}', String(matchCount)).replace('{}', kw);
+        el.style.display = 'block';
+      }
+
+      // 纯本地重渲染（不再发请求）：搜索输入 / 清空时调用；分组筛选与数量统计口径保持不变。
+      function renderDataSources() {
+        const listEl = document.getElementById('datasources-list');
+        const countEl = document.getElementById('datasources-count');
+        if (!listEl || !countEl) return;
+        if (_dsCacheOk && _dsCache.length > 0) {
+          let list = _dsCache;
+          if (currentGroupFilter) {
+            list = list.filter(ds => (ds.group || 'development') === currentGroupFilter);
+          }
+          // 徽标数量 = 当前分组的数据源数量（原有统计口径，不受搜索影响）
+          countEl.textContent = list.length;
+          // 搜索过滤：覆盖全量数据源集合，不局限于当前展示；切换分组时关键词保留
+          const kw = (dsSearchKeyword || '').trim().toLowerCase();
+          if (kw) list = list.filter(ds => dsMatchesSearch(ds, kw));
+          updateDsSearchSummary(list.length);
+          if (list.length === 0) {
+            listEl.innerHTML = kw
+              ? '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.ds_search_no_result">未找到匹配的数据源</div>'
+              : '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.pro_datasource_group_empty">该分组暂无数据源</div>';
+            return;
+          }
+          listEl.innerHTML = list.map(ds => {
+            const dbIcons = window.DB_ICONS;
+            const icon = dbIcons[ds.db_type] || '🗄️';
+            const dbLogos = {oceanbase:'/oceanbase.png', halodb:'/halodb.png', vastbase:'/vastbase.png'};
+            const logo = dbLogos[ds.db_type];
+            const iconHtml = logo
+              ? '<img src="' + logo + '" alt="' + (ds.db_type||'') + '" style="width:14px;height:14px;object-fit:contain;vertical-align:middle" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline\'"><span style="display:none">' + icon + '</span>'
+              : icon;
+            const tagClass = 'tag-' + (ds.db_type === 'oracle' || ds.db_type === 'oracle_jdbc' ? 'oracle' : ds.db_type === 'sqlserver' ? 'sqlserver' : ds.db_type);
+            const groupLabel = groupLabelText(ds.group);
+            return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
+              '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
+              '<div style="flex:1">' +
+                '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + '</div>' +
+                '<div style="font-size:11px;color:var(--text-muted)">' + escHtml(ds.host) + ':' + (ds.port||'') + (ds.database ? ' / ' + escHtml(ds.database) : '') + '</div>' +
+                '<div style="font-size:11px;color:var(--accent2);margin-top:2px">📁 ' + escHtml(groupLabel) + '</div>' +
+              '</div>' +
+              '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="editDatasource(\'' + ds.id + '\')">✏️ ' + i18n('webui.pro_datasource_edit') + '</button>' +
+              '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="testDatasourceConnection(\'' + ds.id + '\')">🔗 ' + i18n('webui.pro_datasource_test') + '</button>' +
+              '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--danger)" onclick="deleteDatasource(\'' + ds.id + '\')">🗑️ ' + i18n('webui.pro_datasource_delete_btn') + '</button>' +
+            '</div>';
+          }).join('');
+        } else {
+          countEl.textContent = '0';
+          updateDsSearchSummary(0);
+          listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)" data-i18n="webui.datasources_empty">暂无数据源，点击上方按钮添加</div>';
+        }
+      }
+
+      // 搜索输入实时过滤（无需搜索按钮）；同步显示/隐藏一键清空按钮。
+      function onDatasourceSearchInput(val) {
+        dsSearchKeyword = val || '';
+        const clearEl = document.getElementById('ds-search-clear');
+        if (clearEl) clearEl.style.display = String(dsSearchKeyword).trim() ? 'inline' : 'none';
+        renderDataSources();
+      }
+
+      // 一键清空搜索关键词：恢复当前分组的数据源列表。
+      function clearDatasourceSearch() {
+        const input = document.getElementById('ds-search-input');
+        if (input) input.value = '';
+        dsSearchKeyword = '';
+        const clearEl = document.getElementById('ds-search-clear');
+        if (clearEl) clearEl.style.display = 'none';
+        renderDataSources();
+        if (input) input.focus();
       }
 
       async function loadGroupChips() {
@@ -11322,7 +11391,15 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.group_filter" data-page-node-id="6tw5NyAKDDXZEFlog8bWqM">分组筛选：</span>
             <span id="group-all-chip" class="group-chip active" onclick="filterByGroup('')" style="display:inline-block;padding:4px 12px;background:var(--surface2);border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-i18n="webui.group_all" data-page-node-id="OfW8fLPFZAvLM0iVANzxWp">全部</span>
             <span id="group-chips-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap" data-page-node-id="PUsHOMe6yZ0tb91AN1IXt5"></span>
+            <!-- 数据源搜索框：按 IP 地址 / 实例标签等实时筛选，与分组筛选联动 -->
+            <div id="ds-search-wrap" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:16px;flex:1 1 220px;min-width:200px" data-page-node-id="DsSearchWrap00001">
+              <span style="flex:none;font-size:12px;color:var(--text-muted);line-height:1" aria-hidden="true">🔍</span>
+              <input id="ds-search-input" type="text" autocomplete="off" placeholder="请输入 IP 地址或实例标签" data-i18n="webui.ds_search_placeholder" oninput="onDatasourceSearchInput(this.value)" style="flex:1;min-width:0;padding:0;border:none;outline:none;background:transparent;color:var(--text);font-size:12px" data-page-node-id="DsSearchInput00001">
+              <span id="ds-search-clear" onclick="clearDatasourceSearch()" title="清空搜索" data-i18n-title="webui.ds_search_clear" style="display:none;flex:none;cursor:pointer;font-size:12px;color:var(--text-muted);line-height:1;padding:2px" data-page-node-id="DsSearchClear00001">✕</span>
+            </div>
           </div>
+          <!-- 搜索摘要：有关键词时显示匹配的数据源数量 -->
+          <div id="ds-search-summary" style="display:none;margin:8px 0 0;font-size:12px;color:var(--text-muted)" data-page-node-id="DsSearchSummary0001"></div>
           <div id="datasources-list" style="margin-top:12px;" data-page-node-id="AZ5DDFCP4CD5Ua1A3i8u0s">
             <div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.datasources_empty" data-page-node-id="Nh4XmeRDS4gXlSN6qYon2K">暂无数据源，点击上方按钮添加</div>
           </div>
