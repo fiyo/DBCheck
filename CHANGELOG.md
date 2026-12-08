@@ -1,5 +1,13 @@
 # Changelog
 
+## v26.12.8.0 (2026-12-08)
+
+### 修复：JDBC 采集子进程中文输出乱码（#69）
+
+- `jdbc_collect_cli` / `jdbc_metrics_cli` 的结构化结果改为 `ensure_ascii=True` + UTF-8 字节直写 stdout，绕开 Windows 冻结版不尊重 `PYTHONIOENCODING`、按 locale(GBK) 落盘导致的中文乱码。
+- 覆盖告警采集「连接失败」等中文错误、大屏 JVM 指标与首页深采结果；父进程无需改动，仍按 UTF-8 解析。
+- 历史日志因读取时 `errors='replace'` 已丢失原始字节，无法事后还原；本次修复后续采集。
+
 ## v26.12.5.1 (2026-12-05)
 
 ### 改进：侧栏菜单按业务域重排（#80）
