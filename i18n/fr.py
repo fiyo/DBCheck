@@ -3790,3 +3790,25 @@ FR.update({
 FR.update({
   "webui.donate_p6": "Merci aussi à celles et ceux qui ont envoyé une PR ou signalé un issue : un patch, une capture ou un simple « ça ne va pas » m’a évité bien des détours. Vos noms sont listés ci-dessous. Encore merci.",
 })
+
+# ── Export de rapport HTML autonome SLA ──
+FR.update({
+  "sla.btn_export_html": "Exporter HTML",
+  "sla.btn_export_html_tip": "Exporter un rapport HTML autonome (fichier unique, ouvrable hors ligne)",
+  "sla.html.title_report": "Rapport de disponibilité de la base de données (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Version de la plateforme",
+  "sla.html.coverage_tip": "Couverture des données insuffisante : la durée de surveillance valide cumulée ne représente que {cov}% de la fenêtre de requête. Les résultats peuvent être affectés par des interruptions de collecte ou des instances hors ligne pendant longtemps. À confirmer avec le métier avant de conclure.",
+  "sla.html.range_label": "Période couverte",
+  "sla.html.scope_label": "Groupe",
+  "sla.html.method_title": "Méthodologie de calcul",
+  "sla.html.method_note": "Le calcul utilise une granularité d'une minute : la durée de surveillance effective = minutes normales + minutes indisponibles ; les minutes d'anomalie de surveillance (MONITOR) et les vides d'échantillonnage sont systématiquement exclus et n'entrent pas au dénominateur. Taux de disponibilité d'une instance = (durée effective − durée indisponible) ÷ durée effective ; taux global = 1 − Σ durée indisponible ÷ Σ durée effective, pondéré par la durée cumulée, et non par la moyenne des pourcentages de chaque instance. Les instances sont tronquées entre leur premier et leur dernier heartbeat : la période affichée ne garantit pas une surveillance continue — la couverture réelle correspond à la durée de surveillance effective de chaque instance.",
+  "sla.html.gap_note": "Les instances en données insuffisantes (aucune donnée de surveillance classée valide) ne sont pas incluses dans le taux global et ne sont pas estimées à 100 % ; les anomalies de surveillance et les vides d'échantillonnage sont exclus et ne sont pas comptés comme disponibles. Ce rapport est une photo statique des données au moment de l'export ; il n'évolue pas avec les données temps réel de la plateforme.",
+  "sla.html.print_btn": "Imprimer / Enregistrer en PDF",
+  "sla.html.search_ph": "Rechercher un nom d'instance…",
+  "sla.html.kpi_overall_sub": "Surveillance effective {eff} min · Anomalies exclues {mon} min",
+  "sla.html.kpi_instances_sub": "{n} en données insuffisantes",
+  "sla.html.kpi_downtime_sub": "Indisponibilité cumulée {down} min",
+  "sla.html.kpi_down_sub": "Vides d'échantillonnage exclus {unk} min",
+  "sla.html.footer_static": "Photo statique des données · Ouvrable hors ligne · Sans connexion à la plateforme",
+})

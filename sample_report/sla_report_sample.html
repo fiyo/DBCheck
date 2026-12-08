@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>在线率报表（SLA） - RaccoonX</title>
+<style>
+:root{
+  --bg:#f4f6f9;--card:#ffffff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;
+  --ok:#00b093;--bad:#ef4444;--warn:#f97316;--gray:#9ca3af;--accent:#0A2A6E;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",
+  "Noto Sans CJK SC",-apple-system,Arial,sans-serif}
+.report{max-width:1180px;margin:0 auto;padding:26px 22px 42px}
+/* — 品牌页眉 — */
+.rpt-head{display:flex;align-items:flex-start;gap:16px;padding-bottom:14px;
+  border-bottom:2px solid var(--accent);margin-bottom:4px}
+.rpt-brand{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rpt-logo{width:46px;height:46px;display:block}
+.rpt-brand .bname{font-size:16px;font-weight:700;color:var(--accent);line-height:1.1}
+.rpt-brand .bname .bx{color:var(--ok)}
+.rpt-brand .bedition{display:inline-block;margin-left:8px;padding:0 6px;
+  border-radius:999px;font-size:10px;font-weight:600;color:#fff;
+  background:#64748b;vertical-align:1px}
+.rpt-brand .bslogan{font-size:10px;color:var(--muted)}
+.rpt-titleblock{flex:1;min-width:0}
+.rpt-titleblock h1{font-size:20px;margin:0 0 2px;color:var(--text)}
+.rpt-titleblock .en-sub{font-size:11px;color:var(--muted);letter-spacing:.4px;margin-bottom:8px}
+.rpt-meta{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted);font-size:12px}
+.rpt-meta b{color:var(--text);font-weight:600}
+/* — KPI 卡 — */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:12px;margin:16px 0 4px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:13px 16px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.kpi.featured{border:1.5px solid var(--ok);box-shadow:0 2px 8px rgba(0,176,147,.14)}
+.kpi .kt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.kpi .ico{width:26px;height:26px;border-radius:7px;flex:none;display:inline-flex;
+  align-items:center;justify-content:center;font-size:13px}
+.kpi .kv{font-size:24px;font-weight:700;margin-top:6px;color:var(--accent)}
+.kpi.featured .kv{font-size:28px;color:var(--ok)}
+.kpi .kv.red{color:var(--bad)}.kpi .kv.orange{color:var(--warn)}
+.kpi .ks{color:var(--muted);font-size:11px;margin-top:3px}
+.tip-banner{margin:12px 0 2px;padding:8px 12px;border-radius:8px;font-size:12px;
+  background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.35);color:var(--text)}
+/* — 工具栏（仅屏幕）— */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
+.toolbar input[type=search],.toolbar select{height:30px;padding:0 10px;font-size:12px;
+  border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text);
+  outline:none}
+.toolbar input[type=search]{width:220px}
+.toolbar input[type=search]:focus,.toolbar select:focus{border-color:var(--accent)}
+.btn{height:30px;padding:0 12px;font-size:12px;border:1px solid var(--line);
+  border-radius:7px;background:var(--card);color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-print{margin-left:auto}
+/* — 章节标题 — */
+h2.sec{font-size:14px;font-weight:600;margin:16px 0 8px;color:var(--text)}
+/* — 柱状图（CSS 绘制，逐行可分页）— */
+.chart-box{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:10px 14px}
+.crow{display:flex;align-items:center;gap:10px;min-height:22px;padding:0}
+.cname{width:260px;flex:none;font-size:12px;text-align:right;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.ctrack{flex:1;height:14px;border-radius:4px;background:rgba(127,127,127,.14);
+  overflow:hidden}
+.cfill{height:100%;border-radius:4px}
+.cval{width:76px;flex:none;font-size:12px;font-weight:600;text-align:right}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+/* — 表格 — */
+.twrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card)}
+table.rpt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+table.rpt th,table.rpt td{padding:5px 12px;border-bottom:1px solid var(--line);
+  text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.rpt th{background:#f1f5f9;color:var(--muted);font-weight:600;
+  position:sticky;top:0}
+table.rpt tbody tr:nth-child(even){background:#fafbfc}
+table.rpt tbody tr:last-child td{border-bottom:none}
+table.rpt td.num{text-align:right}
+table.rpt td.c-inst{white-space:normal;overflow-wrap:break-word}
+table.rpt.inst th:nth-child(1){width:30%}
+table.rpt.inst th:nth-child(2){width:10%}
+table.rpt.inst th:nth-child(3){width:8%}
+table.rpt.inst th:nth-child(4){width:10.5%}
+table.rpt.inst th:nth-child(5){width:10.5%}
+table.rpt.inst th:nth-child(6){width:10.5%}
+table.rpt.inst th:nth-child(7){width:7%}
+table.rpt.inst th:nth-child(8){width:13.5%}
+table.rpt.down th:nth-child(1){width:22%}
+table.rpt.down th:nth-child(2){width:11%}
+table.rpt.down th:nth-child(3){width:15.5%}
+table.rpt.down th:nth-child(4){width:15.5%}
+table.rpt.down th:nth-child(5){width:11.5%}
+table.rpt.down th:nth-child(6){width:14%}
+table.rpt.down th:nth-child(7){width:10.5%}
+table.rpt.no-rows thead{display:none}
+table.rpt.no-rows .empty-cell{white-space:normal}
+.empty-cell{text-align:center;color:var(--muted);padding:14px!important}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px}
+.tag-ok{background:rgba(0,176,147,.14);color:#008f7a}
+.tag-gray{background:rgba(156,163,175,.18);color:#6b7280}
+.tag-warn{background:rgba(249,115,22,.15);color:#ea580c}
+code.reason{font-family:Consolas,Menlo,monospace;font-size:11px;background:#f1f5f9;
+  padding:1px 6px;border-radius:5px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:14px 18px;margin-top:24px}
+.notes h2{margin:0 0 8px}
+.notes p{margin:6px 0;color:var(--muted);font-size:12px}
+.rpt-foot{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;
+  color:var(--muted);font-size:11px}
+.rpt-foot .brand{font-weight:600;color:var(--text)}
+#sla-tip{position:fixed;z-index:99;display:none;max-width:300px;padding:8px 11px;
+  border-radius:8px;background:#0f172a;color:#e5e7eb;font-size:11px;
+  pointer-events:none;box-shadow:0 6px 20px rgba(15,23,42,.35)}
+#sla-tip .tip-name{font-weight:600;margin-bottom:4px;color:#fff}
+#sla-tip .tip-row{display:flex;justify-content:space-between;gap:16px}
+#sla-tip .tip-row b{font-weight:600;color:#fff}
+@media (max-width:680px){
+  .report{padding:16px 10px 30px}
+  .cname{width:110px}
+  .cval{width:60px}
+  .toolbar input[type=search]{width:100%}
+  .btn-print{margin-left:0}
+  .rpt-head{flex-direction:column}
+}
+/* — 打印：A4 横向；图表逐行分页；表格表头跨页重复；单行不跨页 — */
+@media print{
+  body{background:#fff}
+  .report{max-width:none;padding:0}
+  .toolbar,#sla-tip{display:none!important}
+  .kpi,.chart-box,.twrap,.notes{box-shadow:none;border-color:#d1d5db}
+  table.rpt th{position:static;background:#f1f5f9;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kpi,.cfill,.tag-ok,.tag-gray,.tag-warn{
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kpi-grid{grid-template-columns:repeat(4,1fr)}
+  .chart-box{break-inside:auto}
+  .crow{break-inside:avoid}
+  .cname{width:320px;white-space:normal;text-overflow:clip}
+  h2.sec,.notes h2{break-after:avoid}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  .twrap{overflow:visible;border-radius:0}
+  .kpi{break-inside:avoid}
+  .notes{break-inside:avoid}
+  .rpt-head{break-after:avoid}
+}
+@page{size:A4 landscape;margin:10mm}
+</style>
+</head>
+<body>
+<div class="report">
+  <header class="rpt-head">
+    <div class="rpt-brand">
+      <svg class="rpt-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 21 L19 6 L29 16 Z" fill="#334155"/><path d="M52 21 L45 6 L35 16 Z" fill="#334155"/><circle cx="32" cy="34" r="24" fill="#475569"/><path d="M9 30 C17 21 28 25 32 32 C36 25 47 21 55 30 C55 40 46 45 32 45 C18 45 9 40 9 30 Z" fill="#1e293b"/><circle cx="21.5" cy="32" r="4.6" fill="#f8fafc"/><circle cx="42.5" cy="32" r="4.6" fill="#f8fafc"/><circle cx="21.5" cy="32" r="2" fill="#0f172a"/><circle cx="42.5" cy="32" r="2" fill="#0f172a"/><ellipse cx="32" cy="47" rx="10" ry="7.5" fill="#f1f5f9"/><circle cx="32" cy="45" r="2.4" fill="#0f172a"/></svg>
+      <span class="bname">Raccoon<span class="bx">X</span><span class="bedition">community</span></span>
+      <span class="bslogan">基于 AI 的智能数据库巡检平台</span>
+    </div>
+    <div class="rpt-titleblock">
+      <h1>数据库在线率统计报告（SLA）</h1>
+      <div class="en-sub">Database Availability Report</div>
+      <div class="rpt-meta">
+        <span>统计起止时间：<b>2026-11-07 14:28 ~ 2026-12-07 14:28</b></span>
+        <span>统计分组：<b>全部分组</b></span>
+        <span>生成时间：<b>2026-12-07 14:28:37</b></span>
+        <span>平台版本：<b>vv26.12.5.1（community）</b></span>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpi-grid"><div class="kpi featured"><div class="kt"><span class="ico" style="background:linear-gradient(135deg,#00b093,#008f7a);color:#fff">📈</span>整体在线率</div><div class="kv">99.9869%</div><div class="ks">有效监控 1468607 分钟 · 排除监控异常 0 分钟</div></div><div class="kpi"><div class="kt"><span class="ico" style="background:#0A2A6E;color:#fff">🗄️</span>受监控实例</div><div class="kv">37</div><div class="ks">3 个数据不足</div></div><div class="kpi"><div class="kt"><span class="ico" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff">⚠️</span>累计宕机次数</div><div class="kv red">5</div><div class="ks">累计不可用 193 分钟</div></div><div class="kpi"><div class="kt"><span class="ico" style="background:linear-gradient(135deg,#f97316,#ea580c);color:#fff">⏱️</span>累计不可用时长</div><div class="kv orange">193 min</div><div class="ks">采样空洞排除 0 分钟</div></div></section>
+  <div class="tip-banner">⚠️ 部分实例无升级前的历史分类数据，未计入整体在线率（升级后开始累计）。</div>
+
+  <div class="toolbar">
+    <input type="search" id="sla-f-q" placeholder="搜索实例名称…" aria-label="搜索实例名称…">
+    <select id="sla-f-group" aria-label="全部分组">
+      <option value="">全部分组</option>
+    </select>
+    <button type="button" class="btn active" id="sla-sort-asc">↑ 低 → 高</button>
+    <button type="button" class="btn" id="sla-sort-desc">↓ 高 → 低</button>
+    <button type="button" class="btn btn-print" id="sla-print">🖨 打印 / 另存为 PDF</button>
+  </div>
+
+  <h2 class="sec">各实例在线率</h2>
+  <div class="chart-box" id="sla-chart"><div class="crow" data-k="0"><div class="cname" title="db-prod-new-00">db-prod-new-00</div><div class="ctrack"><div class="cfill" style="width:0%;background:#9ca3af"></div></div><div class="cval" style="color:#9ca3af">数据不足</div></div><div class="crow" data-k="1"><div class="cname" title="db-prod-new-01">db-prod-new-01</div><div class="ctrack"><div class="cfill" style="width:0%;background:#9ca3af"></div></div><div class="cval" style="color:#9ca3af">数据不足</div></div><div class="crow" data-k="2"><div class="cname" title="db-prod-new-02">db-prod-new-02</div><div class="ctrack"><div class="cfill" style="width:0%;background:#9ca3af"></div></div><div class="cval" style="color:#9ca3af">数据不足</div></div><div class="crow" data-k="3"><div class="cname" title="db-prod-oracle-32">db-prod-oracle-32</div><div class="ctrack"><div class="cfill" style="width:99.7214%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.7214%</div></div><div class="crow" data-k="4"><div class="cname" title="db-prod-mysql-30">db-prod-mysql-30</div><div class="ctrack"><div class="cfill" style="width:99.8957%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.8957%</div></div><div class="crow" data-k="5"><div class="cname" title="raccoonx-core-business-master-mysql-01-replica-prod-east-1">raccoonx-core-business-master-mysql-01-replica-prod-east-1</div><div class="ctrack"><div class="cfill" style="width:99.9722%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.9722%</div></div><div class="crow" data-k="6"><div class="cname" title="db-prod-pgsql-31">db-prod-pgsql-31</div><div class="ctrack"><div class="cfill" style="width:99.9815%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.9815%</div></div><div class="crow" data-k="7"><div class="cname" title="青耀电气印尼分公司数据中心生产环境订单业务库主节点-oracle-11g-r2-standby">青耀电气印尼分公司数据中心生产环境订单业务库主节点-oracle-11g-r2-standby</div><div class="ctrack"><div class="cfill" style="width:99.9884%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.9884%</div></div><div class="crow" data-k="8"><div class="cname" title="db-prod-sqlserv-33">db-prod-sqlserv-33</div><div class="ctrack"><div class="cfill" style="width:99.9931%;background:#00b093"></div></div><div class="cval" style="color:#00b093">99.9931%</div></div><div class="crow" data-k="9"><div class="cname" title="db-prod-mysql-00">db-prod-mysql-00</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="10"><div class="cname" title="db-prod-postgresql-01">db-prod-postgresql-01</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="11"><div class="cname" title="db-prod-oracle-02">db-prod-oracle-02</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="12"><div class="cname" title="db-prod-sql server-03">db-prod-sql server-03</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="13"><div class="cname" title="db-prod-redis-04">db-prod-redis-04</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="14"><div class="cname" title="db-prod-mysql-05">db-prod-mysql-05</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="15"><div class="cname" title="db-prod-postgresql-06">db-prod-postgresql-06</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="16"><div class="cname" title="db-prod-oracle-07">db-prod-oracle-07</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="17"><div class="cname" title="db-prod-sql server-08">db-prod-sql server-08</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="18"><div class="cname" title="db-prod-redis-09">db-prod-redis-09</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="19"><div class="cname" title="db-prod-mysql-10">db-prod-mysql-10</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="20"><div class="cname" title="db-prod-postgresql-11">db-prod-postgresql-11</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="21"><div class="cname" title="db-prod-oracle-12">db-prod-oracle-12</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="22"><div class="cname" title="db-prod-sql server-13">db-prod-sql server-13</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="23"><div class="cname" title="db-prod-redis-14">db-prod-redis-14</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="24"><div class="cname" title="db-prod-mysql-15">db-prod-mysql-15</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="25"><div class="cname" title="db-prod-postgresql-16">db-prod-postgresql-16</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="26"><div class="cname" title="db-prod-oracle-17">db-prod-oracle-17</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="27"><div class="cname" title="db-prod-sql server-18">db-prod-sql server-18</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="28"><div class="cname" title="db-prod-redis-19">db-prod-redis-19</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="29"><div class="cname" title="db-prod-mysql-20">db-prod-mysql-20</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="30"><div class="cname" title="db-prod-postgresql-21">db-prod-postgresql-21</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="31"><div class="cname" title="db-prod-oracle-22">db-prod-oracle-22</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="32"><div class="cname" title="db-prod-sql server-23">db-prod-sql server-23</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="33"><div class="cname" title="db-prod-redis-24">db-prod-redis-24</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="34"><div class="cname" title="db-prod-mysql-25">db-prod-mysql-25</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="35"><div class="cname" title="db-prod-postgresql-26">db-prod-postgresql-26</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div><div class="crow" data-k="36"><div class="cname" title="db-prod-oracle-27">db-prod-oracle-27</div><div class="ctrack"><div class="cfill" style="width:100%;background:#00b093"></div></div><div class="cval" style="color:#00b093">100.0%</div></div></div>
+
+  <h2 class="sec">实例明细</h2>
+  <div class="twrap">
+    <table class="rpt inst" id="sla-instance-table">
+      <thead><tr><th>实例</th><th>分组</th><th>在线率(%)</th><th>有效监控(分钟)</th><th>不可用(分钟)</th><th>监控异常(分钟)</th><th>宕机次数</th><th>数据状态</th></tr></thead>
+      <tbody id="sla-tbody"><tr><td class="c-inst" title="db-prod-new-00">db-prod-new-00</td><td>development</td><td style="color:#9ca3af;font-weight:600">-</td><td>0 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-gray">数据不足</span></td></tr><tr><td class="c-inst" title="db-prod-new-01">db-prod-new-01</td><td>development</td><td style="color:#9ca3af;font-weight:600">-</td><td>0 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-gray">数据不足</span></td></tr><tr><td class="c-inst" title="db-prod-new-02">db-prod-new-02</td><td>development</td><td style="color:#9ca3af;font-weight:600">-</td><td>0 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-gray">数据不足</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-32">db-prod-oracle-32</td><td>production</td><td style="color:#00b093;font-weight:600">99.7214%</td><td>43080 min</td><td>120 min</td><td>0 min</td><td>1</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-30">db-prod-mysql-30</td><td>production</td><td style="color:#00b093;font-weight:600">99.8957%</td><td>43155 min</td><td>45 min</td><td>0 min</td><td>1</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="raccoonx-core-business-master-mysql-01-replica-prod-east-1">raccoonx-core-business-master-mysql-01-replica-prod-east-1</td><td>production</td><td style="color:#00b093;font-weight:600">99.9722%</td><td>43188 min</td><td>12 min</td><td>0 min</td><td>1</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-pgsql-31">db-prod-pgsql-31</td><td>production</td><td style="color:#00b093;font-weight:600">99.9815%</td><td>43192 min</td><td>8 min</td><td>0 min</td><td>1</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="青耀电气印尼分公司数据中心生产环境订单业务库主节点-oracle-11g-r2-standby">青耀电气印尼分公司数据中心生产环境订单业务库主节点-oracle-11g-r2-standby</td><td>production</td><td style="color:#00b093;font-weight:600">99.9884%</td><td>43195 min</td><td>5 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sqlserv-33">db-prod-sqlserv-33</td><td>production</td><td style="color:#00b093;font-weight:600">99.9931%</td><td>43197 min</td><td>3 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-00">db-prod-mysql-00</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-01">db-prod-postgresql-01</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-02">db-prod-oracle-02</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sql server-03">db-prod-sql server-03</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-redis-04">db-prod-redis-04</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-05">db-prod-mysql-05</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-06">db-prod-postgresql-06</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-07">db-prod-oracle-07</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sql server-08">db-prod-sql server-08</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-redis-09">db-prod-redis-09</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-10">db-prod-mysql-10</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-11">db-prod-postgresql-11</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-12">db-prod-oracle-12</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sql server-13">db-prod-sql server-13</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-redis-14">db-prod-redis-14</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-15">db-prod-mysql-15</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-16">db-prod-postgresql-16</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-17">db-prod-oracle-17</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sql server-18">db-prod-sql server-18</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-redis-19">db-prod-redis-19</td><td>production</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-20">db-prod-mysql-20</td><td>test</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-21">db-prod-postgresql-21</td><td>test</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-22">db-prod-oracle-22</td><td>test</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-sql server-23">db-prod-sql server-23</td><td>test</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-redis-24">db-prod-redis-24</td><td>test</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-mysql-25">db-prod-mysql-25</td><td>development</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-postgresql-26">db-prod-postgresql-26</td><td>development</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-27">db-prod-oracle-27</td><td>development</td><td style="color:#00b093;font-weight:600">100.0%</td><td>43200 min</td><td>0 min</td><td>0 min</td><td>0</td><td><span class="tag tag-ok">正常</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <h2 class="sec">宕机记录</h2>
+  <div class="twrap">
+    <table class="rpt down" id="sla-downtime-table">
+      <thead><tr><th>实例</th><th>分组</th><th>宕机时间</th><th>恢复时间</th><th>不可用时长(分钟)</th><th>原因码</th><th>是否恢复</th></tr></thead>
+      <tbody><tr><td class="c-inst" title="db-prod-mysql-30">db-prod-mysql-30</td><td>生产</td><td>2026-12-04 14:28</td><td>2026-12-04 15:13</td><td>45 min</td><td><code class="reason">timeout</code></td><td><span class="tag tag-ok">已恢复</span></td></tr><tr><td class="c-inst" title="db-prod-pgsql-31">db-prod-pgsql-31</td><td>生产</td><td>2026-12-04 21:28</td><td>2026-12-04 21:36</td><td>8 min</td><td><code class="reason">conn_refused</code></td><td><span class="tag tag-ok">已恢复</span></td></tr><tr><td class="c-inst" title="db-prod-oracle-32">db-prod-oracle-32</td><td>生产</td><td>2026-12-05 04:28</td><td>2026-12-05 06:28</td><td>120 min</td><td><code class="reason">instance_down</code></td><td><span class="tag tag-ok">已恢复</span></td></tr><tr><td class="c-inst" title="raccoonx-core-business-master-mysql-01-replica-prod-east-1">raccoonx-core-business-master-mysql-01-replica-prod-east-1</td><td>生产</td><td>2026-12-05 11:28</td><td>2026-12-05 11:40</td><td>12 min</td><td><code class="reason">timeout</code></td><td><span class="tag tag-ok">已恢复</span></td></tr><tr><td class="c-inst" title="db-prod-sqlserv-33">db-prod-sqlserv-33</td><td>生产</td><td>2026-12-05 18:28</td><td>-</td><td>3 min</td><td><code class="reason">timeout</code></td><td><span class="tag tag-warn">进行中</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <section class="notes">
+    <h2 class="sec" style="margin-top:0">统计口径说明</h2>
+    <p>统计以 1 分钟为粒度：有效监控时长 = 正常 + 不可用分钟数；监控异常（MONITOR）与采样空洞分钟数一律排除，不进分母。单实例在线率 = （有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − Σ不可用时长 ÷ Σ有效时长，按累计时长加权，而非各实例百分比求平均。实例按首末心跳截断，统计周期不代表全周期都在监控，实际覆盖以各实例有效监控时长为准。</p>
+    <p>数据不足的实例（无有效分类监控数据）不计入整体在线率，也不做 100% 估计；监控异常与采样空洞按排除处理，不认定为正常在线。本报告为导出时刻的静态数据快照，不随平台实时数据变化。</p>
+  </section>
+
+  <footer class="rpt-foot">
+    <span><span class="brand">RaccoonX</span> vv26.12.5.1（community） · 基于 AI 的智能数据库巡检平台</span>
+    <span>静态数据快照 · 可离线打开 · 无需登录平台 · 生成时间 2026-12-07 14:28:37</span>
+  </footer>
+</div>
+<div id="sla-tip" role="tooltip"></div>
+<script type="application/json" id="sla-data">{"instances":[{"name":"db-prod-mysql-00","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-01","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-02","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-sql server-03","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-redis-04","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-05","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-06","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-07","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-sql server-08","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-redis-09","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-10","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-11","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-12","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-sql server-13","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-redis-14","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-15","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-16","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-17","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-sql server-18","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-redis-19","group":"production","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-20","group":"test","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-21","group":"test","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-22","group":"test","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-sql server-23","group":"test","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-redis-24","group":"test","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-25","group":"development","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-postgresql-26","group":"development","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-oracle-27","group":"development","sla":100.0,"eff":43200,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"raccoonx-core-business-master-mysql-01-replica-prod-east-1","group":"production","sla":99.9722,"eff":43188,"down":12,"mon":0,"unk":0,"cnt":1,"insufficient":false},{"name":"青耀电气印尼分公司数据中心生产环境订单业务库主节点-oracle-11g-r2-standby","group":"production","sla":99.9884,"eff":43195,"down":5,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-mysql-30","group":"production","sla":99.8957,"eff":43155,"down":45,"mon":0,"unk":0,"cnt":1,"insufficient":false},{"name":"db-prod-pgsql-31","group":"production","sla":99.9815,"eff":43192,"down":8,"mon":0,"unk":0,"cnt":1,"insufficient":false},{"name":"db-prod-oracle-32","group":"production","sla":99.7214,"eff":43080,"down":120,"mon":0,"unk":0,"cnt":1,"insufficient":false},{"name":"db-prod-sqlserv-33","group":"production","sla":99.9931,"eff":43197,"down":3,"mon":0,"unk":0,"cnt":0,"insufficient":false},{"name":"db-prod-new-00","group":"development","sla":null,"eff":0,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":true},{"name":"db-prod-new-01","group":"development","sla":null,"eff":0,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":true},{"name":"db-prod-new-02","group":"development","sla":null,"eff":0,"down":0,"mon":0,"unk":0,"cnt":0,"insufficient":true}],"group_labels":{"production":"生产","test":"测试","development":"开发"},"labels":{"status_ok":"正常","status_insufficient":"数据不足","no_data":"暂无在线率数据，请先启动监控采集。","col_group":"分组","col_sla":"在线率(%)","col_effective":"有效监控(分钟)","col_down":"不可用(分钟)","col_monitor":"监控异常(分钟)","col_unknown":"采样空洞(分钟)","col_count":"宕机次数"}}</script>
+<script>
+(function () {
+  'use strict';
+  var D;
+  try { D = JSON.parse(document.getElementById('sla-data').textContent); }
+  catch (e) { return; }
+  var L = D.labels || {}, GL = D.group_labels || {}, ROWS = D.instances || [];
+  var state = { q: '', group: '', sort: 'asc' };
+  var curArr = [];
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtPct(v) { return (v === null || v === undefined) ? '-' : v + '%'; }
+  function gLabel(code) { return GL[code] || code || '-'; }
+  function sortVal(r) {
+    var v = r.sla;
+    return (v === null || v === undefined) ? -1 : Number(v);
+  }
+  function barColor(r) {
+    if (r.insufficient) return '#9ca3af';
+    return Number(r.sla) < 99 ? '#ef4444' : '#00b093';
+  }
+
+  function visible() {
+    var q = (state.q || '').trim().toLowerCase();
+    var arr = ROWS.filter(function (r) {
+      if (state.group && r.group !== state.group) return false;
+      if (q && String(r.name || '').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    arr.sort(function (a, b) {
+      return state.sort === 'desc' ? sortVal(b) - sortVal(a) : sortVal(a) - sortVal(b);
+    });
+    return arr;
+  }
+
+  function renderChart() {
+    var box = document.getElementById('sla-chart');
+    if (!box) return;
+    curArr = visible();
+    if (!curArr.length) {
+      box.innerHTML = '<div class="empty">' + esc(L.no_data) + '</div>';
+      return;
+    }
+    box.innerHTML = curArr.map(function (r, k) {
+      var c = barColor(r);
+      var w = r.insufficient ? 0 : Math.max(0, Math.min(100, Number(r.sla) || 0));
+      var val = r.insufficient ? esc(L.status_insufficient) : fmtPct(r.sla);
+      return '<div class="crow" data-k="' + k + '">' +
+        '<div class="cname" title="' + esc(r.name) + '">' + esc(r.name) + '</div>' +
+        '<div class="ctrack"><div class="cfill" style="width:' + w + '%;background:' + c + '"></div></div>' +
+        '<div class="cval" style="color:' + c + '">' + val + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderTable() {
+    var body = document.getElementById('sla-tbody');
+    if (!body) return;
+    var arr = visible();
+    if (!arr.length) {
+      body.innerHTML = '<tr><td colspan="8" class="empty-cell">' + esc(L.no_data) + '</td></tr>';
+      return;
+    }
+    body.innerHTML = arr.map(function (r) {
+      var c = barColor(r);
+      var pct = r.insufficient ? '-' : fmtPct(r.sla);
+      var status = r.insufficient
+        ? '<span class="tag tag-gray">' + esc(L.status_insufficient) + '</span>'
+        : '<span class="tag tag-ok">' + esc(L.status_ok) + '</span>';
+      return '<tr>' +
+        '<td class="c-inst" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
+        '<td>' + esc(gLabel(r.group)) + '</td>' +
+        '<td style="color:' + c + ';font-weight:600">' + pct + '</td>' +
+        '<td>' + r.eff + ' min</td>' +
+        '<td>' + r.down + ' min</td>' +
+        '<td>' + r.mon + ' min</td>' +
+        '<td>' + r.cnt + '</td>' +
+        '<td>' + status + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  var tip = document.getElementById('sla-tip');
+  function tipRow(k, v) {
+    return '<div class="tip-row"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>';
+  }
+  function showTip(r, x, y) {
+    if (!tip) return;
+    tip.innerHTML = '<div class="tip-name">' + esc(r.name) + '</div>' +
+      tipRow(L.col_group, gLabel(r.group)) +
+      tipRow(L.col_sla, fmtPct(r.sla)) +
+      tipRow(L.col_effective, r.eff + ' min') +
+      tipRow(L.col_down, r.down + ' min') +
+      tipRow(L.col_monitor, r.mon + ' min') +
+      tipRow(L.col_unknown, r.unk + ' min') +
+      tipRow(L.col_count, r.cnt);
+    tip.style.display = 'block';
+    var pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    var px = x + pad, py = y + pad;
+    if (px + w > window.innerWidth - 8) px = x - w - pad;
+    if (py + h > window.innerHeight - 8) py = y - h - pad;
+    tip.style.left = Math.max(4, px) + 'px';
+    tip.style.top = Math.max(4, py) + 'px';
+  }
+  function hideTip() { if (tip) tip.style.display = 'none'; }
+  var chartBox = document.getElementById('sla-chart');
+  if (chartBox) {
+    chartBox.addEventListener('mousemove', function (ev) {
+      var row = ev.target && ev.target.closest ? ev.target.closest('.crow') : null;
+      if (!row) { hideTip(); return; }
+      var k = parseInt(row.getAttribute('data-k'), 10);
+      var r = curArr[k];
+      if (r) showTip(r, ev.clientX, ev.clientY);
+    });
+    chartBox.addEventListener('mouseleave', hideTip);
+  }
+
+  var sel = document.getElementById('sla-f-group');
+  if (sel) {
+    var seen = [];
+    ROWS.forEach(function (r) { if (seen.indexOf(r.group) < 0) seen.push(r.group); });
+    seen.sort();
+    seen.forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g; o.textContent = gLabel(g);
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () {
+      state.group = sel.value; renderChart(); renderTable();
+    });
+  }
+
+  var qInput = document.getElementById('sla-f-q');
+  if (qInput) {
+    qInput.addEventListener('input', function () {
+      state.q = qInput.value; renderChart(); renderTable();
+    });
+  }
+
+  function setSort(order) {
+    state.sort = order === 'desc' ? 'desc' : 'asc';
+    var a = document.getElementById('sla-sort-asc');
+    var d = document.getElementById('sla-sort-desc');
+    if (a) a.classList.toggle('active', state.sort === 'asc');
+    if (d) d.classList.toggle('active', state.sort === 'desc');
+    renderChart(); renderTable();
+  }
+  var ascBtn = document.getElementById('sla-sort-asc');
+  var descBtn = document.getElementById('sla-sort-desc');
+  if (ascBtn) ascBtn.addEventListener('click', function () { setSort('asc'); });
+  if (descBtn) descBtn.addEventListener('click', function () { setSort('desc'); });
+
+  var printBtn = document.getElementById('sla-print');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  // /report/sla 报告页携带 autoPrint=1 时，加载完成后自动唤起浏览器打印
+  // （另存为 PDF）。离线打开的 HTML 文件无此参数，行为不变。
+  try {
+    if (new URLSearchParams(window.location.search).get('autoPrint') === '1') {
+      setTimeout(function () { try { window.print(); } catch (e) {} }, 400);
+    }
+  } catch (e) {}
+
+  renderChart();
+  renderTable();
+})();
+</script>
+</body>
+</html>

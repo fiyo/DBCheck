@@ -4166,3 +4166,25 @@ ZI.update({
 ZI.update({
   "webui.donate_p6": "也谢谢提 PR 和反馈 issue 的人：一段补丁、一张截图、一句「这里不对」，都让它少走弯路。名字记在下面，这里再谢一次。",
 })
+
+# ── SLA 独立 HTML 报表导出 ──
+ZI.update({
+  "sla.btn_export_html": "导出 HTML",
+  "sla.btn_export_html_tip": "导出独立 HTML 可视化报告（单文件，可离线打开）",
+  "sla.html.title_report": "数据库在线率统计报告（SLA）",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "平台版本",
+  "sla.html.coverage_tip": "数据覆盖不足：累计有效监控时长仅为查询周期的 {cov}%，统计结果可能受监控采集中断或实例长期离线影响，请结合业务确认后再做结论。",
+  "sla.html.range_label": "统计起止时间",
+  "sla.html.scope_label": "统计分组",
+  "sla.html.method_title": "统计口径说明",
+  "sla.html.method_note": "统计以 1 分钟为粒度：有效监控时长 = 正常 + 不可用分钟数；监控异常（MONITOR）与采样空洞分钟数一律排除，不进分母。单实例在线率 =（有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − Σ不可用时长 ÷ Σ有效时长，按累计时长加权，而非各实例百分比求平均。实例按首末心跳截断，统计周期不代表全周期都在监控，实际覆盖以各实例有效监控时长为准。",
+  "sla.html.gap_note": "数据不足的实例（无有效分类监控数据）不计入整体在线率，也不做 100% 估计；监控异常与采样空洞按排除处理，不认定为正常在线。本报告为导出时刻的静态数据快照，不随平台实时数据变化。",
+  "sla.html.print_btn": "打印 / 另存为 PDF",
+  "sla.html.search_ph": "搜索实例名称…",
+  "sla.html.kpi_overall_sub": "有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟",
+  "sla.html.kpi_instances_sub": "{n} 个数据不足",
+  "sla.html.kpi_downtime_sub": "累计不可用 {down} 分钟",
+  "sla.html.kpi_down_sub": "采样空洞排除 {unk} 分钟",
+  "sla.html.footer_static": "静态数据快照 · 可离线打开 · 无需登录平台",
+})

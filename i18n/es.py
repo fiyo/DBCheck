@@ -3789,3 +3789,25 @@ ES.update({
 ES.update({
   "webui.donate_p6": "Gracias también a quienes enviaron un PR o reportaron un issue: un parche, una captura o un simple \"esto no está bien\" me evitaron muchos rodeos. Sus nombres están abajo. Gracias de nuevo.",
 })
+
+# ── Exporte de informe SLA HTML independiente ──
+ES.update({
+  "sla.btn_export_html": "Exportar HTML",
+  "sla.btn_export_html_tip": "Exporta un informe visual HTML independiente (archivo único, se abre sin conexión)",
+  "sla.html.title_report": "Informe de disponibilidad de la base de datos (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Versión de la plataforma",
+  "sla.html.coverage_tip": "Cobertura de datos insuficiente: el tiempo de supervisión válido acumulado es solo el {cov}% de la ventana de consulta. Los resultados pueden verse afectados por interrupciones de muestreo o instancias fuera de línea durante mucho tiempo. Confirme con el negocio antes de concluir.",
+  "sla.html.range_label": "Periodo del informe",
+  "sla.html.scope_label": "Ámbito del grupo",
+  "sla.html.method_title": "Criterio de cálculo",
+  "sla.html.method_note": "Las estadísticas usan una granularidad de 1 minuto: el tiempo efectivo de monitorización = minutos OK + DOWN; los minutos de anomalía de monitorización (MONITOR) y de hueco de muestreo se excluyen del denominador. SLA por instancia = (efectivo - caído) / efectivo; SLA global = 1 - suma(caído) / suma(efectivo), ponderado por duración acumulada, no por promedio de porcentajes. Las instancias se truncan en el primer/último latido; el período del informe no implica cobertura de todo el período - consulte el tiempo efectivo de cada instancia.",
+  "sla.html.gap_note": "Las instancias con datos insuficientes (sin datos de monitorización clasificados válidos) se excluyen del SLA global y nunca se muestran como 100 %; las anomalías de monitorización y los huecos de muestreo se excluyen y no se consideran en línea. Este informe es una instantánea estática tomada en el momento de la exportación y no cambia con los datos en vivo de la plataforma.",
+  "sla.html.print_btn": "Imprimir / Guardar como PDF",
+  "sla.html.search_ph": "Buscar nombre de instancia...",
+  "sla.html.kpi_overall_sub": "Monitorización efectiva {eff} min · Anomalías excluidas {mon} min",
+  "sla.html.kpi_instances_sub": "{n} con datos insuficientes",
+  "sla.html.kpi_downtime_sub": "No disponible acumulado {down} min",
+  "sla.html.kpi_down_sub": "Huecos excluidos {unk} min",
+  "sla.html.footer_static": "Instantánea estática · se abre sin conexión · sin inicio de sesión en la plataforma",
+})

@@ -12208,6 +12208,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
             <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
             <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
+            <button class="mon-filter-btn" onclick="exportSLA('html')" data-i18n="sla.btn_export_html" data-i18n-title="sla.btn_export_html_tip" title="导出独立 HTML 可视化报告（单文件，可离线打开）">导出 HTML</button>
             <button class="mon-filter-btn sla-pdf-btn" onclick="exportSLAPDF()" data-i18n="sla.btn_export_pdf" data-i18n-title="sla.btn_export_pdf_tip" title="把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）">导出 PDF</button>
           </div>
         </div>
@@ -15164,20 +15165,32 @@ function buildSLAReportHTML() {
     '</body></html>';
 }
 function exportSLAPDF() {
-  var html = buildSLAReportHTML();
-  var w = window.open('', '_blank', 'width=1200,height=860');
+  // 走服务端报告页 /report/sla：与 HTML 导出同一渲染器（A4 横向打印样式、
+  // 跨页重复表头、图表逐行分页），URL 不是 about:blank，页眉只显示路径；
+  // autoPrint=1 让页面加载完成后自动唤起打印对话框（另存为 PDF）。
+  var url = '/report/sla?' + slaQueryString() + '&autoPrint=1';
+  var w = window.open(url, '_blank', 'width=1280,height=880');
   if (!w) {
-    // 弹窗被拦截时仍退回主页面打印，但要明确告知用户，避免「点了一下没反应」
-    toastError('打印窗口被浏览器拦截，已改用当前页打印；建议允许本站弹出窗口以导出完整报表');
-    exportSLAPDFLegacy();
+    // 弹窗被拦截时退回原 about:blank 弹窗方案；再不行退回当前页打印
+    try { exportSLAPDFPopup(); } catch (e) {
+      toastError('打印窗口被浏览器拦截，已改用当前页打印；建议允许本站弹出窗口以导出完整报表');
+      exportSLAPDFLegacy();
+    }
     return;
   }
+  try {
+    w.addEventListener('afterprint', function () { try { w.close(); } catch (e) {} });
+  } catch (e) {}
+}
+function exportSLAPDFPopup() {
+  var html = buildSLAReportHTML();
+  var w = window.open('', '_blank', 'width=1200,height=860');
+  if (!w) throw new Error('popup blocked');
   try {
     w.document.open(); w.document.write(html); w.document.close();
   } catch (e) {
     try { w.close(); } catch (e2) {}
-    exportSLAPDFLegacy();
-    return;
+    throw e;
   }
   var fired = false;
   function doPrint() {
@@ -15186,7 +15199,6 @@ function exportSLAPDF() {
     try { w.focus(); w.print(); } catch (e) {}
   }
   w.onload = function () { setTimeout(doPrint, 150); };
-  try { w.addEventListener('afterprint', function () { try { w.close(); } catch (e) {} }); } catch (e) {}
   // 大 dataURL 图片偶尔不触发 onload，兜底
   setTimeout(function () {
     if (!fired && w.document && w.document.readyState === 'complete') doPrint();

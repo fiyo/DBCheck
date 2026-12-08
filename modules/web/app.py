@@ -6883,13 +6883,173 @@ def _sla_ts_text(ts):
         return str(ts)
 
 
+def _sla_mapped_group(group_raw):
+    """把请求里的分组参数映射为英文 code（兼容老链接中文分组名）；空值返回 ''。"""
+    group = (group_raw or '').strip()
+    if not group or group in ('__all__', 'all'):
+        return ''
+    try:
+        from modules.pro.instance_manager import LEGACY_GROUP_MAP
+        group = LEGACY_GROUP_MAP.get(group, group)
+    except Exception:
+        group = {'生产': 'production', '测试': 'test',
+                 '开发': 'development', 'default': 'development'}.get(group, group)
+    return group
+
+
+def _sla_file_group_code(group_raw):
+    """HTML 导出文件名里的分组段：ALL / PROD / TEST / DEV / 自定义分组大写。"""
+    group = _sla_mapped_group(group_raw)
+    if not group:
+        return 'ALL'
+    return {'production': 'PROD', 'test': 'TEST',
+            'development': 'DEV'}.get(group, group.upper())
+
+
+def _sla_html_context(report, group_raw):
+    """构建 render_sla_html 所需的 (meta 片段)：labels / group_labels / scope_label。
+
+    HTML 导出与 /report/sla 报告页共用，保证两种输出文案与数据口径完全一致。
+    """
+    from i18n import get_lang
+    T = lambda k, default=None: _t(k, default=default)
+    group_code = _sla_mapped_group(group_raw)
+    group_labels = {}
+    for code in ('production', 'test', 'development'):
+        group_labels[code] = T('webui.group.%s' % code, default=code)
+    for r in report['instances']:
+        gc = r.get('group')
+        if gc and gc not in group_labels:
+            group_labels[gc] = T('webui.group.%s' % gc, default=gc)
+    if group_code:
+        scope_label = group_labels.get(group_code) or group_code
+    else:
+        scope_label = T('sla.filter_group', default='全部分组')
+    labels = {
+        'title': T('webui.sla_title', default='在线率报表（SLA）'),
+        'title_report': T('sla.html.title_report',
+                          default='数据库在线率统计报告（SLA）'),
+        'title_sub_en': T('sla.html.title_sub_en',
+                          default='Database Availability Report'),
+        'logo_subtitle': T('webui.logo_subtitle',
+                           default='基于 AI 的智能数据库巡检平台'),
+        'version_label': T('sla.html.version_label', default='平台版本'),
+        'range_label': T('sla.html.range_label', default='统计起止时间'),
+        'generated': T('sla.export.generated', default='生成时间'),
+        'scope_label': T('sla.html.scope_label', default='统计分组'),
+        'card_overall': T('sla.card_overall', default='整体在线率'),
+        'card_instances': T('sla.card_instances', default='受监控实例'),
+        'card_downtime': T('sla.card_downtime', default='累计宕机次数'),
+        'card_unavailable': T('sla.card_unavailable', default='累计不可用时长'),
+        'kpi_overall_sub': T('sla.html.kpi_overall_sub',
+                             default='有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟'),
+        'kpi_instances_sub': T('sla.html.kpi_instances_sub',
+                               default='{n} 个数据不足'),
+        'kpi_downtime_sub': T('sla.html.kpi_downtime_sub',
+                              default='累计不可用 {down} 分钟'),
+        'kpi_down_sub': T('sla.html.kpi_down_sub',
+                          default='采样空洞排除 {unk} 分钟'),
+        'chart_title': T('sla.chart_title', default='各实例在线率'),
+        'table_instance': T('sla.table_instance', default='实例明细'),
+        'table_downtime': T('sla.table_downtime', default='宕机记录'),
+        'col_instance': T('sla.export.col.instance', '实例'),
+        'col_group': T('sla.export.col.group', '分组'),
+        'col_sla': T('sla.export.col.sla', '在线率(%)'),
+        'col_effective': T('sla.export.col.effective', '有效监控(分钟)'),
+        'col_down': T('sla.export.col.down', '不可用(分钟)'),
+        'col_monitor': T('sla.export.col.monitor', '监控异常(分钟)'),
+        'col_unknown': T('sla.export.col.unknown', '采样空洞(分钟)'),
+        'col_count': T('sla.export.col.count', '宕机次数'),
+        'col_status': T('sla.export.col.status', '数据状态'),
+        'col_down_at': T('sla.export.col.down_at', '宕机时间'),
+        'col_recover_at': T('sla.export.col.recover_at', '恢复时间'),
+        'col_duration': T('sla.export.col.duration', '不可用时长(分钟)'),
+        'col_reason': T('sla.export.col.reason', '原因码'),
+        'col_ongoing': T('sla.export.col.ongoing', '是否恢复'),
+        'status_ok': T('sla.status_ok', default='正常'),
+        'status_insufficient': T('sla.status_insufficient', default='数据不足'),
+        'no_data': T('sla.no_data', default='暂无在线率数据，请先启动监控采集。'),
+        'no_downtime': T('sla.no_downtime', default='指定时间范围内没有宕机记录。'),
+        'insufficient_tip': T('sla.insufficient_tip',
+                              default='部分实例无升级前的历史分类数据，未计入整体在线率（升级后开始累计）。'),
+        'coverage_tip': T('sla.html.coverage_tip', default=(
+            '数据覆盖不足：累计有效监控时长仅为查询周期的 {cov}%，统计结果可能受'
+            '监控采集中断或实例长期离线影响，请结合业务确认后再做结论。')),
+        'sort_asc': T('sla.sort_asc', default='↑ 低 → 高'),
+        'sort_desc': T('sla.sort_desc', default='↓ 高 → 低'),
+        'filter_group': T('sla.filter_group', default='全部分组'),
+        'ongoing': T('sla.export.ongoing', default='进行中'),
+        'recovered': T('sla.export.recovered', default='已恢复'),
+        'method_title': T('sla.html.method_title', default='统计口径说明'),
+        'method_note': T('sla.html.method_note', default=(
+            '统计以 1 分钟为粒度：有效监控时长 = 正常 + 不可用分钟数；监控异常'
+            '（MONITOR）与采样空洞分钟数一律排除，不进分母。单实例在线率 = '
+            '（有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − Σ不可用时长 ÷ '
+            'Σ有效时长，按累计时长加权，而非各实例百分比求平均。实例按首末心跳'
+            '截断，统计周期不代表全周期都在监控，实际覆盖以各实例有效监控时长为准。')),
+        'gap_note': T('sla.html.gap_note', default=(
+            '数据不足的实例（无有效分类监控数据）不计入整体在线率，也不做 100% '
+            '估计；监控异常与采样空洞按排除处理，不认定为正常在线。本报告为导出'
+            '时刻的静态数据快照，不随平台实时数据变化。')),
+        'print_btn': T('sla.html.print_btn', default='打印 / 另存为 PDF'),
+        'search_ph': T('sla.html.search_ph', default='搜索实例名称…'),
+        'footer_static': T('sla.html.footer_static',
+                           default='静态数据快照 · 可离线打开 · 无需登录平台'),
+    }
+    return {
+        'labels': labels,
+        'group_labels': group_labels,
+        'scope_label': scope_label,
+        'lang': get_lang(),
+    }
+
+
+@app.route('/report/sla', methods=['GET'])
+def report_sla_page():
+    """SLA 在线率专业报告页（浏览器打开并打印/另存为 PDF）。
+
+    与 HTML 导出（/api/dashboard/sla/export?format=html）共用同一套数据
+    逻辑与渲染器，但以内联方式渲染（非附件下载）：URL 不再是 about:blank，
+    浏览器打印页眉只显示本路径；携带 ``autoPrint=1`` 时页面加载完成后
+    自动唤起打印对话框。
+    """
+    try:
+        from_ts, to_ts = _sla_request_range()
+        _user, mapping = _sla_visible_instances()
+        iids = _sla_filter_iids(mapping, request.args.get('group'))
+        from modules.monitor.sla_metrics import build_sla_report
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        ctx = _sla_html_context(report, request.args.get('group'))
+        from modules.monitor.sla_html_report import render_sla_html
+        html_body = render_sla_html(report, {
+            'from_ts': from_ts, 'to_ts': to_ts,
+            'generated': generated,
+            'scope_label': ctx['scope_label'],
+            'group_labels': ctx['group_labels'],
+            'version': __version__, 'edition': EDITION,
+            'lang': ctx['lang'],
+            'labels': ctx['labels'],
+        })
+        resp = Response(html_body.encode('utf-8'), mimetype='text/html')
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)[:300]}), 500
+
+
 @app.route('/api/dashboard/sla/export', methods=['GET'])
 def api_dashboard_sla_export():
-    """导出 SLA 报表：xlsx（三 sheet）或 csv（三段式，带 BOM）。"""
+    """导出 SLA 报表：xlsx（三 sheet）、csv（三段式，带 BOM）
+    或 html（独立离线可视化报告，单文件自包含）。"""
     try:
         fmt = (request.args.get('format') or 'xlsx').lower()
-        if fmt not in ('xlsx', 'csv'):
-            return jsonify({'ok': False, 'error': 'format 仅支持 xlsx 或 csv'}), 400
+        if fmt not in ('xlsx', 'csv', 'html'):
+            return jsonify({'ok': False, 'error': 'format 仅支持 xlsx、csv 或 html'}), 400
         from_ts, to_ts = _sla_request_range()
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
@@ -6898,7 +7058,7 @@ def api_dashboard_sla_export():
         ov = report['overall']
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
-        T = lambda k, d: _t(k, default=d)
+        T = lambda k, default=None: _t(k, default=default)
         summary_rows = [
             (T('sla.export.range', '统计范围'),
              '%s ~ %s' % (_sla_ts_text(from_ts), _sla_ts_text(to_ts))),
@@ -6946,6 +7106,32 @@ def api_dashboard_sla_export():
             T('sla.export.ongoing', '进行中') if d['ongoing']
             else T('sla.export.recovered', '已恢复'),
         ] for d in report['downtimes']]
+
+        if fmt == 'html':
+            # 独立 HTML 报告：复用同一次 build_sla_report 结果，保证与
+            # xlsx/csv 数据一致；渲染为自包含单文件（内嵌 CSS/JS/数据）。
+            # 文案/分组/范围与 /report/sla 报告页共用 _sla_html_context。
+            from modules.monitor.sla_html_report import render_sla_html
+            ctx = _sla_html_context(report, request.args.get('group'))
+            html_body = render_sla_html(report, {
+                'from_ts': from_ts, 'to_ts': to_ts,
+                'generated': generated,
+                'scope_label': ctx['scope_label'],
+                'group_labels': ctx['group_labels'],
+                'version': __version__, 'edition': EDITION,
+                'lang': ctx['lang'],
+                'labels': ctx['labels'],
+            })
+            try:
+                d_from = datetime.datetime.fromtimestamp(from_ts).strftime('%Y%m%d')
+                d_to = datetime.datetime.fromtimestamp(to_ts).strftime('%Y%m%d')
+            except (OSError, OverflowError, ValueError):
+                d_from = d_to = datetime.datetime.now().strftime('%Y%m%d')
+            fname = 'RaccoonX_SLA_%s_%s_%s.html' % (
+                _sla_file_group_code(request.args.get('group')), d_from, d_to)
+            resp = Response(html_body.encode('utf-8'), mimetype='text/html')
+            resp.headers['Content-Disposition'] = 'attachment; filename="%s"' % fname
+            return resp
 
         if fmt == 'xlsx':
             from openpyxl import Workbook

@@ -4165,3 +4165,25 @@ EN.update({
 EN.update({
   "webui.donate_p6": "Thanks also to everyone who sent a PR or filed an issue: a patch, a screenshot, or a simple \"this looks wrong\" saved me a lot of detours. Your names are listed below — thank you again.",
 })
+
+# ── SLA standalone HTML report export ──
+EN.update({
+  "sla.btn_export_html": "Export HTML",
+  "sla.btn_export_html_tip": "Export a standalone HTML visual report (single file, opens offline)",
+  "sla.html.title_report": "Database SLA Availability Report",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "Platform version",
+  "sla.html.coverage_tip": "Insufficient data coverage: cumulative valid monitoring time is only {cov}% of the query window. Results may be affected by monitoring gaps or long-offline instances. Confirm with business context before drawing conclusions.",
+  "sla.html.range_label": "Period",
+  "sla.html.scope_label": "Group scope",
+  "sla.html.method_title": "Methodology",
+  "sla.html.method_note": "Statistics use a 1-minute granularity: effective monitoring time = OK + DOWN minutes; MONITOR (monitoring anomaly) and sampling-gap minutes are excluded from the denominator. Per-instance SLA = (effective - down) / effective; overall SLA = 1 - sum(down) / sum(effective), weighted by accumulated duration rather than an average of per-instance percentages. Instances are truncated at first/last heartbeat; the reporting period does not imply full-period coverage - refer to each instance's effective monitoring time.",
+  "sla.html.gap_note": "Instances with insufficient data (no valid classified monitoring data) are excluded from the overall SLA and are never shown as 100%; monitoring anomalies and sampling gaps are excluded, not counted as online. This report is a static snapshot taken at export time and does not change with live platform data.",
+  "sla.html.print_btn": "Print / Save as PDF",
+  "sla.html.search_ph": "Search instance name...",
+  "sla.html.kpi_overall_sub": "Effective {eff} min · Anomalies excluded {mon} min",
+  "sla.html.kpi_instances_sub": "{n} insufficient",
+  "sla.html.kpi_downtime_sub": "Total unavailable {down} min",
+  "sla.html.kpi_down_sub": "Gaps excluded {unk} min",
+  "sla.html.footer_static": "Static data snapshot · opens offline · no platform login",
+})

@@ -3788,3 +3788,25 @@ KO.update({
 KO.update({
   "webui.donate_p6": "PR을 보내주고 이슈를 알려주신 분들도 감사합니다. 패치 한 줄, 스크린샷 한 장, \"여기가 이상해요\" 한마디가 불필요한 시행착오를 줄여줬습니다. 이름은 아래에 적어두었습니다. 다시 한번 감사합니다.",
 })
+
+# ── SLA 독립 HTML 보고서 내보내기 ──
+KO.update({
+  "sla.btn_export_html": "HTML 내보내기",
+  "sla.btn_export_html_tip": "독립형 HTML 시각화 보고서를 내보냅니다(단일 파일, 오프라인에서 열 수 있음)",
+  "sla.html.title_report": "데이터베이스 가용률 통계 보고서 (SLA)",
+  "sla.html.title_sub_en": "Database Availability Report",
+  "sla.html.version_label": "플랫폼 버전",
+  "sla.html.coverage_tip": "데이터 커버리지 부족: 누적 유효 모니터링 시간이 쿼리 기간의 {cov}%에 불과합니다. 결과는 모니터링 샘플링 중단 또는 인스턴스 장기 오프라인의 영향을 받을 수 있습니다. 결론을 내리기 전에 업무 확인을 권장합니다.",
+  "sla.html.range_label": "통계 시작/종료 시각",
+  "sla.html.scope_label": "통계 그룹",
+  "sla.html.method_title": "통계 기준 설명",
+  "sla.html.method_note": "통계는 1분 단위입니다: 유효 모니터링 시간 = 정상 + 불가용 분; 모니터링 이상(MONITOR)과 샘플링 공백 분은 모두 분모에서 제외됩니다. 인스턴스별 온라인율 = (유효 시간 − 불가용 시간) ÷ 유효 시간; 전체 온라인율 = 1 − Σ불가용 시간 ÷ Σ유효 시간으로, 각 인스턴스 백분율의 평균이 아니라 누적 시간 가중치입니다. 인스턴스는 최초/마지막 하트비트로 잘리며, 통계 기간 전체를 모니터링했음을 의미하지 않습니다. 실제 커버리지는 각 인스턴스의 유효 모니터링 시간을 기준으로 하세요.",
+  "sla.html.gap_note": "데이터 부족 인스턴스(유효 분류 모니터링 데이터 없음)는 전체 온라인율에 포함하지 않으며 100%로 추정하지도 않습니다. 모니터링 이상과 샘플링 공백은 제외되며 정상 온라인으로 간주되지 않습니다. 본 보고서는 내보내기 시점의 정적 데이터 스냅샷으로, 플랫폼 실시간 데이터와 함께 변하지 않습니다.",
+  "sla.html.print_btn": "인쇄 / PDF로 저장",
+  "sla.html.search_ph": "인스턴스 이름 검색...",
+  "sla.html.kpi_overall_sub": "유효 모니터링 {eff}분 · 모니터링 이상 제외 {mon}분",
+  "sla.html.kpi_instances_sub": "데이터 부족 {n}건",
+  "sla.html.kpi_downtime_sub": "누적 불가용 {down}분",
+  "sla.html.kpi_down_sub": "샘플링 공백 제외 {unk}분",
+  "sla.html.footer_static": "정적 데이터 스냅샷 · 오프라인 열기 가능 · 플랫폼 로그인 불필요",
+})
