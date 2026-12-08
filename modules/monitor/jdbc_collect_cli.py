@@ -262,11 +262,22 @@ def _collect(payload):
     return out
 
 
+def _emit_json(obj):
+    """以 UTF-8 字节直写 stdout，绕过 Windows 冻结版 locale 编码（GBK）。
+
+    ensure_ascii=True 把中文转成 \\uXXXX，输出为纯 ASCII，任何 locale 下
+    字节一致；buffer.write 再绕开文本层的编码转换（冻结版不尊重 PYTHONIOENCODING）。
+    """
+    line = json.dumps(obj, ensure_ascii=True, default=str) + '\n'
+    sys.stdout.buffer.write(line.encode('utf-8'))
+    sys.stdout.buffer.flush()
+
+
 def main() -> int:
     try:
         payload = json.loads(sys.stdin.read())
     except Exception as e:  # noqa: BLE001
-        print(json.dumps({'fatal': 'bad payload: %s' % e}))
+        _emit_json({'fatal': 'bad payload: %s' % e})
         return 2
 
     try:
@@ -276,7 +287,7 @@ def main() -> int:
 
     # 仅这一行是结构化结果；驱动/插件的调试 print 也可能进 stdout，
     # 调用方只解析「最后一个以 { 开头的行」，即本行。
-    print(json.dumps(result, ensure_ascii=False, default=str))
+    _emit_json(result)
     return 0
 
 
