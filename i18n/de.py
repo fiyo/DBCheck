@@ -2094,6 +2094,7 @@ DE.update({
     "webui.data_management_desc": "Backup der eigenen Datendateien von RaccoonX: Sichern, Wiederherstellen, Upgrade-Erkennung",
     "webui.data_management_title": "RaccoonX-Backup",
     "webui.datasources_add": "Datenquelle hinzufügen",
+    "webui.ds_total_count": "Insgesamt {} Datenquellen",
     "webui.datasources_csv_hint": "Unterstützt: name,db_type,host,port,user,password,service_name,group,tags,description",
     "webui.datasources_csv_placeholder": "CSV-Inhalt einfügen...",
     "webui.datasources_delete": "Löschen",

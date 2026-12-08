@@ -2354,6 +2354,7 @@ ZI = {
     "webui.datasources_title": "数据源管理",
     "webui.datasources_empty": "暂无数据源，点击上方按钮添加",
     "webui.datasources_add": "添加数据源",
+    "webui.ds_total_count": "共 {} 个数据源",
     "webui.ds_export": "导出",
     "webui.ds_import": "导入",
     "webui.datasources_edit": "编辑数据源",
@@ -4029,8 +4030,8 @@ ZI.update({
 
 # ── issue #69 在线率报表（SLA）──
 ZI.update({
-  "menu.sla": "在线率报表",
-  "webui.sla_title": "在线率报表（SLA）",
+  "menu.sla": "SLA在线率报表",
+  "webui.sla_title": "SLA在线率报表",
   "webui.sla_desc": "按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出",
   "sla.range_7d": "最近 7 天",
   "sla.range_30d": "最近 30 天",

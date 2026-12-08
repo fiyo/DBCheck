@@ -2092,6 +2092,7 @@ KO.update({
     "webui.data_management_desc": "RaccoonX 자체 데이터 파일 백업: 백업, 복원, 업그레이드 감지",
     "webui.data_management_title": "RaccoonX 백업",
     "webui.datasources_add": "데이터 소스 추가",
+    "webui.ds_total_count": "데이터 소스 {}개",
     "webui.datasources_csv_hint": "지원: name,db_type,host,port,user,password,service_name,group,tags,description",
     "webui.datasources_csv_placeholder": "CSV 내용 붙여넣기...",
     "webui.datasources_delete": "삭제",

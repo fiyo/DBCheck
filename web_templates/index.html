@@ -7314,20 +7314,42 @@ function formatBytes(bytes) {
 
       // ─── Data Sources Page ────────────────────────
       let currentGroupFilter = '';
+      // 数据源数量统计（基于完整可见集合，不受分组筛选影响）
+      let _dsTotalCount = 0;
+      let _dsGroupCounts = {};
+
+      function updateDatasourceCountBadge() {
+        const countEl = document.getElementById('datasources-count');
+        if (!countEl) return;
+        const tpl = i18n('webui.ds_total_count') || '共 {} 个数据源';
+        countEl.textContent = tpl.replace('{}', _dsTotalCount);
+      }
+
+      // 统计完整数据源集合的总数与各分组数量；未分组数据源归入 development（与筛选逻辑及后端 DEFAULT_GROUP 一致）
+      function computeDatasourceStats(all) {
+        _dsTotalCount = all.length;
+        _dsGroupCounts = {};
+        all.forEach(ds => {
+          const g = ds.group || 'development';
+          _dsGroupCounts[g] = (_dsGroupCounts[g] || 0) + 1;
+        });
+      }
+
       async function loadDataSources(groupFilter) {
         if (groupFilter !== undefined) currentGroupFilter = groupFilter || '';
         try {
           const res = await fetch('/api/pro/datasources');
           const data = await res.json();
           const listEl = document.getElementById('datasources-list');
-          const countEl = document.getElementById('datasources-count');
+          const all = (data.ok && Array.isArray(data.datasources)) ? data.datasources : [];
+          computeDatasourceStats(all);
+          updateDatasourceCountBadge();
           await loadGroupChips();
-          if (data.ok && data.datasources && data.datasources.length > 0) {
-            let list = data.datasources;
+          if (all.length > 0) {
+            let list = all;
             if (currentGroupFilter) {
               list = list.filter(ds => (ds.group || 'development') === currentGroupFilter);
             }
-            countEl.textContent = list.length;
             if (list.length === 0) {
               listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.pro_datasource_group_empty">该分组暂无数据源</div>';
               return;
@@ -7355,7 +7377,6 @@ function formatBytes(bytes) {
               '</div>';
             }).join('');
           } else {
-            countEl.textContent = '0';
             listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)" data-i18n="webui.datasources_empty">暂无数据源，点击上方按钮添加</div>';
           }
         } catch(e) { console.error('loadDataSources failed', e); }
@@ -7367,13 +7388,23 @@ function formatBytes(bytes) {
           const data = await res.json();
           const wrap = document.getElementById('group-chips-wrap');
           const allChip = document.getElementById('group-all-chip');
+          const allCountEl = document.getElementById('group-all-count');
+          if (allCountEl) allCountEl.textContent = '(' + _dsTotalCount + ')';
           if (!data.ok || !data.groups || data.groups.length === 0) { wrap.innerHTML = ''; return; }
+          const groups = data.groups.slice();
+          // 兜底：数据中出现但未在分组定义中的分组也渲染芯片，保证各芯片数量之和 = 总数
+          const knownNames = new Set(groups.map(g => g.name));
+          Object.keys(_dsGroupCounts).forEach(name => {
+            if (!knownNames.has(name)) groups.push({ name: name, color: '#8B949E' });
+          });
           allChip.className = 'group-chip' + (!currentGroupFilter ? ' active' : '');
-          wrap.innerHTML = data.groups.map(g => {
+          wrap.innerHTML = groups.map(g => {
             const isActive = currentGroupFilter === g.name;
+            const cnt = _dsGroupCounts[g.name] || 0;
             return '<span class="group-chip' + (isActive ? ' active' : '') + '" onclick="filterByGroup(\'' + g.name.replace(/'/g, "\\'") + '\')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid ' + (isActive ? 'var(--accent)' : 'transparent') + '">' +
               '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (g.color||'#3788DD') + ';margin-right:6px;"></span>' +
-              escHtml(groupLabelText(g.name)) + '</span>';
+              escHtml(groupLabelText(g.name)) +
+              '<span style="margin-left:4px;opacity:.72">(' + cnt + ')</span></span>';
           }).join('');
         } catch(e) {}
       }
@@ -7407,8 +7438,7 @@ function formatBytes(bytes) {
               if (data.ok) {
                 toastSuccess(i18n('webui.group_deleted'));
                 if (currentGroupFilter === groupName) currentGroupFilter = '';
-                await loadGroupChips();
-                loadDataSources();
+                await loadDataSources();
               } else {
                 toastError(i18n('webui.pro_ds_delete_fail').replace('{}', data.error || 'Unknown error'));
               }
@@ -8288,7 +8318,6 @@ function formatBytes(bytes) {
             if (d.errors && d.errors.length) msg += '\n' + d.errors.slice(0, 5).join('\n');
             if (d.failed) { toastError(msg); } else { toastSuccess(msg); }
             loadDataSources(currentGroupFilter);
-            loadGroupChips();
           } catch(e) { toastError('导入失败: ' + e.message); }
           finally {
             if (btn) { btn.disabled = false; btn.textContent = btn.dataset.oldText || '⤒ 导入'; }
@@ -11312,7 +11341,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         <div class="card" data-page-node-id="hPfQxkl7yrVwjF3Kq8u7mI">
           <div class="card-title" data-page-node-id="I3JwLtLh4xujurjUlUEANr">
             <span data-page-node-id="FA4kTpWulGlOxXuM45DLP3">🗄️</span> <span data-i18n="webui.datasources_title" data-page-node-id="gEytgGYHZSEIClIN0CWGlD">数据源管理</span>
-            <span class="badge" id="datasources-count" data-page-node-id="VPoZSzoIg6HYCTyBfNuwon">0</span>
+            <span class="badge" id="datasources-count" style="margin-left:0" data-page-node-id="VPoZSzoIg6HYCTyBfNuwon">共 0 个数据源</span>
             <button class="btn btn-ghost" style="margin-left:auto;padding:6px 14px;font-size:12px" onclick="exportDatasourcesJson()" data-i18n="webui.ds_export" data-page-node-id="dSxP0rtBtn1">⤓ <span data-i18n="webui.ds_export" data-page-node-id="dSxP0rtBtn1t">导出</span></button>
             <button class="btn btn-ghost" style="padding:6px 14px;font-size:12px" onclick="importDatasourcesJson(this)" data-i18n="webui.ds_import" data-page-node-id="dSxImptBtn1">⤒ <span data-i18n="webui.ds_import" data-page-node-id="dSxImptBtn1t">导入</span></button>
             <button class="btn btn-primary" style="padding:6px 14px;font-size:12px" onclick="showAddDatasourceModal()" data-page-node-id="Sz7f7EU39QKBq61TLPuCUG">➕ <span data-i18n="webui.datasources_add" data-page-node-id="d106HdzB5aF7yJbXxNIjtI">添加数据源</span></button>
@@ -11320,7 +11349,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <!-- 分组筛选 -->
           <div style="margin:12px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" data-page-node-id="nrAOtHzHI4HB9MHAXbqRMK">
             <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.group_filter" data-page-node-id="6tw5NyAKDDXZEFlog8bWqM">分组筛选：</span>
-            <span id="group-all-chip" class="group-chip active" onclick="filterByGroup('')" style="display:inline-block;padding:4px 12px;background:var(--surface2);border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-i18n="webui.group_all" data-page-node-id="OfW8fLPFZAvLM0iVANzxWp">全部</span>
+            <span id="group-all-chip" class="group-chip active" onclick="filterByGroup('')" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;background:var(--surface2);border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-page-node-id="OfW8fLPFZAvLM0iVANzxWp"><span data-i18n="webui.group_all">全部</span><span id="group-all-count" style="opacity:.72">(0)</span></span>
             <span id="group-chips-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap" data-page-node-id="PUsHOMe6yZ0tb91AN1IXt5"></span>
           </div>
           <div id="datasources-list" style="margin-top:12px;" data-page-node-id="AZ5DDFCP4CD5Ua1A3i8u0s">
