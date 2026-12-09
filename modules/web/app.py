@@ -7218,7 +7218,17 @@ def api_monitor_slow_queries():
     try:
         from modules.monitor.engine import get_monitor_engine
         engine = get_monitor_engine()
-        data = engine.get_slow_queries()
+        # range=5/15/30/60：按窗口起点基线求累计计数器的增量；
+        # 不带 range 保持原口径（最新累计帧），供下拉框预填充等调用方使用。
+        range_raw = request.args.get('range')
+        window_minutes = None
+        if range_raw not in (None, '', 'all'):
+            try:
+                window_minutes = max(1, min(int(range_raw), 1440))
+            except (TypeError, ValueError):
+                window_minutes = None
+        data = (engine.get_slow_queries_window(window_minutes)
+                if window_minutes else engine.get_slow_queries())
         try:
             from modules.pro.instance_manager import get_instance_manager
             _im = get_instance_manager()
@@ -7262,7 +7272,9 @@ def api_monitor_slow_queries():
                     })
             except Exception:
                 pass
-        return jsonify({'ok': True, 'items': items, 'status': engine.get_status()})
+        return jsonify({'ok': True, 'items': items,
+                        'status': engine.get_status(),
+                        'window_minutes': window_minutes})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 

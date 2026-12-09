@@ -12010,7 +12010,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <div class="overview-card" data-page-node-id="AY75u9YZILrBB26xJrwcPI">
             <div class="card-header" data-page-node-id="tIHZ3Iuhl0OnDsZtAkDSGP">
               <div class="card-icon" style="background:linear-gradient(135deg,#f97316,#ea580c)" data-page-node-id="gN63Rs8UOeFVrRAdljxgle">⏱</div>
-              <div data-page-node-id="9ENalstqxOLJ6miewifMXO"><div class="card-title" data-page-node-id="dzqFZMEtET1V88YGqHWMIe">最近5分钟慢查询</div></div>
+              <div data-page-node-id="9ENalstqxOLJ6miewifMXO"><div class="card-title" id="mon-slow-overview-title" data-page-node-id="dzqFZMEtET1V88YGqHWMIe">最近5分钟慢查询</div></div>
             </div>
             <div class="card-count mon-count-red" id="mon-slow-overview-count" data-page-node-id="9StjEU0knPF1iSANAV7e7A">-</div>
             <div class="mon-count-sub" id="mon-slow-overview-count-sub" data-page-node-id="tNjxEpP7irI1smxnyDeAyq">-</div>
@@ -12037,7 +12037,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <select id="mon-slow-filter-source" onchange="renderMonitorSlowTable()" data-page-node-id="02Rh4nSlpzVjaOQHgjc8cn">
             <option value="" data-page-node-id="adOjAc48vd7xFtjUsac6NN">全部数据源</option>
           </select>
-          <select id="mon-slow-filter-range" data-page-node-id="PzrOn4tllEXEkRdoZj8waY">
+          <select id="mon-slow-filter-range" onchange="loadMonitorSlow()" data-page-node-id="PzrOn4tllEXEkRdoZj8waY">
             <option value="5" data-page-node-id="MOCyCZIQVLFzsrAERMZill">最近 5 分钟</option>
             <option value="15" data-page-node-id="A2olyPVFk7cTWrYiGB5GAq">最近 15 分钟</option>
             <option value="30" data-page-node-id="n5K98OuFno53FiQJhaCFNv">最近 30 分钟</option>
@@ -28735,7 +28735,9 @@ async function deleteBackupHistory(recordId) {
   // ─── 慢查询页面 ───────────────────────────────────
   async function loadMonitorSlow() {
     try {
-      const res = await fetch('/api/monitor/slow-queries');
+      const rangeSel = document.getElementById('mon-slow-filter-range');
+      const range = rangeSel ? (rangeSel.value || '5') : '5';
+      const res = await fetch('/api/monitor/slow-queries?range=' + encodeURIComponent(range));
       const data = await res.json();
       if (data.ok) {
         monitorSlowData = data.items || [];
@@ -28773,16 +28775,25 @@ async function deleteBackupHistory(recordId) {
     return '<span class="mon-tag mon-tag-' + type + '">' + (map[type] || 'DB') + '</span>';
   }
 
+  function monitorSlowRangeLabel() {
+    var sel = document.getElementById('mon-slow-filter-range');
+    if (!sel || !sel.options || sel.selectedIndex < 0) return '最近5分钟';
+    return sel.options[sel.selectedIndex].text || '最近5分钟';
+  }
+
   function renderMonitorSlowOverview() {
     var sources = {};
     var totalTime = 0;
+    var totalExec = 0;
     var maxAvg = 0;
     var slowestSrc = '';
     var slowestSql = '';
+    var rangeLabel = monitorSlowRangeLabel();
 
     monitorSlowData.forEach(function(item) {
       sources[item.source] = true;
       totalTime += parseFloat(item.total_time_s) || 0;
+      totalExec += Number(item.exec_count) || 0;
       var avg = parseFloat(item.avg_time_s) || 0;
       if (avg > maxAvg) {
         maxAvg = avg;
@@ -28798,13 +28809,15 @@ async function deleteBackupHistory(recordId) {
     document.getElementById('mon-slow-overview-sources').textContent = srcKeys.length;
     document.getElementById('mon-slow-overview-sources-sub').textContent = srcNames || '-';
 
+    document.getElementById('mon-slow-overview-title').textContent = rangeLabel + '慢查询';
     document.getElementById('mon-slow-overview-count').textContent = monitorSlowData.length;
     document.getElementById('mon-slow-overview-count-sub').textContent = monitorSlowData.length > 0
-      ? '最近5分钟统计' : '-';
+      ? rangeLabel + '统计' : '-';
 
-    var avgTime = monitorSlowData.length > 0 ? (totalTime / monitorSlowData.length) : 0;
+    // 按执行次数加权，避免 exec_count=1 的离群 digest 把均值带偏
+    var avgTime = totalExec > 0 ? (totalTime / totalExec) : 0;
     document.getElementById('mon-slow-overview-avg').textContent = avgTime > 0 ? avgTime.toFixed(1) + 's' : '-';
-    document.getElementById('mon-slow-overview-avg-sub').textContent = avgTime > 0 ? '平均耗时' : '-';
+    document.getElementById('mon-slow-overview-avg-sub').textContent = avgTime > 0 ? '平均耗时 / 次' : '-';
 
     document.getElementById('mon-slow-overview-slowest').textContent = maxAvg > 0 ? maxAvg.toFixed(1) + 's' : '-';
     var slowDetail = slowestSrc;
