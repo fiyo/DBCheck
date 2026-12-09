@@ -4217,3 +4217,23 @@ ZI.update({
   "sla.html.kpi_down_sub": "采样空洞排除 {unk} 分钟",
   "sla.html.footer_static": "静态数据快照 · 可离线打开 · 无需登录平台",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+ZI.update({
+    "webui.screen_view_vr": "数字孪生",
+    "webui.screen_vr_title": "数字孪生 · 数据库园区",
+    "webui.screen_vr_decor": "装饰",
+    "webui.screen_vr_decor_tip": "按需加载树木与云；关闭即释放",
+    "webui.screen_vr_reset": "重置视角",
+    "webui.screen_vr_hint": "拖拽旋转 · 滚轮缩放 · 悬停查看 · 点击下钻",
+    "webui.screen_vr_tip_click": "点击建筑查看详情",
+    "webui.screen_vr_flow": "数据流动",
+    "webui.screen_vr_cluster": "数据源建筑",
+    "webui.screen_vr_name": "名称",
+    "webui.screen_vr_port": "端口",
+    "webui.screen_vr_sec_source": "数据源",
+    "webui.screen_vr_sec_live": "实时指标",
+    "webui.screen_vr_park_unit": " 个数据源",
+    "webui.screen_vr_core_sub": "数据核心 · 全局汇聚",
+    "webui.screen_vr_park_empty": "暂无实例",
+})

@@ -3841,3 +3841,23 @@ FR.update({
   "sla.html.kpi_down_sub": "Vides d'échantillonnage exclus {unk} min",
   "sla.html.footer_static": "Photo statique des données · Ouvrable hors ligne · Sans connexion à la plateforme",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+FR.update({
+    "webui.screen_view_vr": "Jumeau Numérique",
+    "webui.screen_vr_title": "Jumeau Numérique · Parc de Bases de Données",
+    "webui.screen_vr_decor": "Décor",
+    "webui.screen_vr_decor_tip": "Charge arbres et nuages à la demande, libérés à la désactivation",
+    "webui.screen_vr_reset": "Réinitialiser la vue",
+    "webui.screen_vr_hint": "Glisser pour pivoter · Molette pour zoomer · Survoler · Cliquer pour le détail",
+    "webui.screen_vr_tip_click": "Cliquez sur un bâtiment pour les détails",
+    "webui.screen_vr_flow": "Flux de données",
+    "webui.screen_vr_cluster": "Bâtiments d’instances",
+    "webui.screen_vr_name": "Nom",
+    "webui.screen_vr_port": "Port",
+    "webui.screen_vr_sec_source": "SOURCE DE DONNÉES",
+    "webui.screen_vr_sec_live": "MÉTRIQUES EN DIRECT",
+    "webui.screen_vr_park_unit": " instances",
+    "webui.screen_vr_core_sub": "CŒUR DE DONNÉES · HUB CENTRAL",
+    "webui.screen_vr_park_empty": "AUCUNE INSTANCE",
+})

@@ -3841,3 +3841,23 @@ DE.update({
   "sla.html.kpi_down_sub": "Abtastungslücken ausgeschlossen {unk} Min.",
   "sla.html.footer_static": "Statische Datenmomentaufnahme · Offline öffenbar · Keine Plattform-Anmeldung erforderlich",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+DE.update({
+    "webui.screen_view_vr": "Digitaler Zwilling",
+    "webui.screen_vr_title": "Digitaler Zwilling · Datenbank-Park",
+    "webui.screen_vr_decor": "Dekoration",
+    "webui.screen_vr_decor_tip": "Bäume und Wolken bei Bedarf laden, beim Ausschalten freigeben",
+    "webui.screen_vr_reset": "Ansicht zurücksetzen",
+    "webui.screen_vr_hint": "Ziehen zum Drehen · Scrollen zum Zoomen · Hover für Details · Klick für Details",
+    "webui.screen_vr_tip_click": "Gebäude anklicken für Details",
+    "webui.screen_vr_flow": "Datenfluss",
+    "webui.screen_vr_cluster": "Instanzgebäude",
+    "webui.screen_vr_name": "Name",
+    "webui.screen_vr_port": "Port",
+    "webui.screen_vr_sec_source": "DATENQUELLE",
+    "webui.screen_vr_sec_live": "LIVE-KENNZAHLEN",
+    "webui.screen_vr_park_unit": " Instanzen",
+    "webui.screen_vr_core_sub": "DATENKERN · ZENTRALER HUB",
+    "webui.screen_vr_park_empty": "KEINE INSTANZ",
+})

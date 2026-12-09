@@ -3839,3 +3839,23 @@ KO.update({
   "sla.html.kpi_down_sub": "샘플링 공백 제외 {unk}분",
   "sla.html.footer_static": "정적 데이터 스냅샷 · 오프라인 열기 가능 · 플랫폼 로그인 불필요",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+KO.update({
+    "webui.screen_view_vr": "디지털 트윈",
+    "webui.screen_vr_title": "디지털 트윈 · 데이터베이스 파크",
+    "webui.screen_vr_decor": "장식",
+    "webui.screen_vr_decor_tip": "트리와 구름을 필요할 때 로드하고 끄면 해제",
+    "webui.screen_vr_reset": "시점 초기화",
+    "webui.screen_vr_hint": "드래그하여 회전 · 스크롤하여 확대 · 마우스 오버로 확인 · 클릭하여 상세 보기",
+    "webui.screen_vr_tip_click": "건물을 클릭하면 상세 정보 표시",
+    "webui.screen_vr_flow": "데이터 흐름",
+    "webui.screen_vr_cluster": "인스턴스 건물",
+    "webui.screen_vr_name": "이름",
+    "webui.screen_vr_port": "포트",
+    "webui.screen_vr_sec_source": "데이터 소스",
+    "webui.screen_vr_sec_live": "실시간 지표",
+    "webui.screen_vr_park_unit": " 개",
+    "webui.screen_vr_core_sub": "데이터 코어 · 중앙 허브",
+    "webui.screen_vr_park_empty": "인스턴스 없음",
+})

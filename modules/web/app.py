@@ -6614,6 +6614,11 @@ def monitor_screen_page():
              'dt_overview', 'dt_conn', 'dt_slow', 'dt_tbs', 'dt_loading', 'dt_no_conn', 'dt_no_slow', 'dt_rows',
              'dt_conn_pending', 'dt_capacity', 'dt_conn_nosql', 'dt_slow_nosql',
              'hist_ns', 'view_matrix', 'view_topo', 'f_all', 'crit_first', 'matrix_title',
+             # 监控大屏「数字孪生」3D 园区视图（按需加载）
+             'view_vr', 'vr_title', 'vr_decor', 'vr_decor_tip', 'vr_reset',
+             'vr_hint', 'vr_tip_click', 'vr_flow', 'vr_cluster',
+             'vr_name', 'vr_port', 'vr_sec_source', 'vr_sec_live', 'vr_park_unit',
+             'vr_core_sub', 'vr_park_empty',
              'hm_title', 'hm_inst', 'hm_qps', 'hm_conn', 'hm_tbs', 'hm_risk', 'hm_tip',
              'role_primary', 'role_standby', 'adg_link',
              'host_title', 'host_no_data', 'host_col_inst', 'host_col_cpu', 'host_col_mem',

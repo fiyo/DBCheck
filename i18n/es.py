@@ -3840,3 +3840,23 @@ ES.update({
   "sla.html.kpi_down_sub": "Huecos excluidos {unk} min",
   "sla.html.footer_static": "Instantánea estática · se abre sin conexión · sin inicio de sesión en la plataforma",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+ES.update({
+    "webui.screen_view_vr": "Gemelo Digital",
+    "webui.screen_vr_title": "Gemelo Digital · Parque de Bases de Datos",
+    "webui.screen_vr_decor": "Decoración",
+    "webui.screen_vr_decor_tip": "Carga árboles y nubes bajo demanda; se liberan al desactivar",
+    "webui.screen_vr_reset": "Restablecer vista",
+    "webui.screen_vr_hint": "Arrastra para girar · Rueda para zoom · Pasa el cursor · Clic para ver detalle",
+    "webui.screen_vr_tip_click": "Haz clic en un edificio para ver detalles",
+    "webui.screen_vr_flow": "Flujo de datos",
+    "webui.screen_vr_cluster": "Edificios de instancias",
+    "webui.screen_vr_name": "Nombre",
+    "webui.screen_vr_port": "Puerto",
+    "webui.screen_vr_sec_source": "FUENTE DE DATOS",
+    "webui.screen_vr_sec_live": "MÉTRICAS EN VIVO",
+    "webui.screen_vr_park_unit": " instancias",
+    "webui.screen_vr_core_sub": "NÚCLEO DE DATOS · CENTRO",
+    "webui.screen_vr_park_empty": "SIN INSTANCIAS",
+})

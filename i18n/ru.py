@@ -3841,3 +3841,23 @@ RU.update({
   "sla.html.kpi_down_sub": "Исключено пропусков выборки {unk} мин",
   "sla.html.footer_static": "Статический снимок данных · Открывается офлайн · Без входа в платформу",
 })
+
+# 监控大屏「数字孪生」3D 园区视图（按需加载，默认不初始化 WebGL）
+RU.update({
+    "webui.screen_view_vr": "Цифровой двойник",
+    "webui.screen_vr_title": "Цифровой двойник · Парк баз данных",
+    "webui.screen_vr_decor": "Декор",
+    "webui.screen_vr_decor_tip": "Деревья и облака загружаются по требованию и освобождаются при выключении",
+    "webui.screen_vr_reset": "Сбросить вид",
+    "webui.screen_vr_hint": "Перетащите для вращения · Колесо для масштаба · Наведите для деталей · Клик для перехода",
+    "webui.screen_vr_tip_click": "Кликните по зданию для деталей",
+    "webui.screen_vr_flow": "Поток данных",
+    "webui.screen_vr_cluster": "Здания экземпляров",
+    "webui.screen_vr_name": "Имя",
+    "webui.screen_vr_port": "Порт",
+    "webui.screen_vr_sec_source": "ИСТОЧНИК ДАННЫХ",
+    "webui.screen_vr_sec_live": "МЕТРИКИ В РЕАЛЬНОМ ВРЕМЕНИ",
+    "webui.screen_vr_park_unit": " экземпляров",
+    "webui.screen_vr_core_sub": "ЯДРО ДАННЫХ · ЦЕНТР",
+    "webui.screen_vr_park_empty": "НЕТ ЭКЗЕМПЛЯРОВ",
+})
