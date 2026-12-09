@@ -4216,3 +4216,16 @@ EN.update({
   "sla.html.kpi_down_sub": "Gaps excluded {unk} min",
   "sla.html.footer_static": "Static data snapshot · opens offline · no platform login",
 })
+
+# ── 数据源维护模式及 SLA 联动 ──
+EN.update({
+  "sla.card_maintenance": "Planned maintenance",
+  "sla.html.maint_tip": "🔧 Planned maintenance windows are excluded from availability: excluded {m} min · {n} maintenances · {total} min total (downtime during maintenance is not counted as an incident).",
+  "sla.html.kpi_maint_sub": "Excluded {m} min · total {total} min",
+  "sla.export.col.maintenance": "Maintenance (min)",
+  "sla.export.col.maint_count": "Maintenances",
+  "sla.export.col.maint_total": "Maintenance total (min)",
+  "sla.export.maintenance_minutes": "Maintenance excluded (min)",
+  "sla.export.maintenance_count": "Maintenance count",
+  "sla.export.maintenance_total": "Maintenance total (min)",
+})

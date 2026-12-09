@@ -3840,3 +3840,16 @@ ES.update({
   "sla.html.kpi_down_sub": "Huecos excluidos {unk} min",
   "sla.html.footer_static": "Instantánea estática · se abre sin conexión · sin inicio de sesión en la plataforma",
 })
+
+# ── Modo de mantenimiento del origen de datos y enlace SLA ──
+ES.update({
+  "sla.card_maintenance": "Mantenimiento programado",
+  "sla.html.maint_tip": "🔧 Las ventanas de mantenimiento programado se excluyen del cálculo de disponibilidad: excluidos {m} min · {n} mantenimientos · {total} min totales (la caída durante el mantenimiento no se cuenta como incidente).",
+  "sla.export.col.maintenance": "Mantenimiento (min)",
+  "sla.export.col.maint_count": "Mantenimientos",
+  "sla.export.col.maint_total": "Mantenimiento total (min)",
+  "sla.export.maintenance_minutes": "Mantenimiento excluido (min)",
+  "sla.export.maintenance_count": "N.º de mantenimientos",
+  "sla.export.maintenance_total": "Mantenimiento total (min)",
+})
+ES.update({"sla.html.kpi_maint_sub": "Excluidos {m} min · total {total} min"})

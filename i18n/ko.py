@@ -3839,3 +3839,16 @@ KO.update({
   "sla.html.kpi_down_sub": "샘플링 공백 제외 {unk}분",
   "sla.html.footer_static": "정적 데이터 스냅샷 · 오프라인 열기 가능 · 플랫폼 로그인 불필요",
 })
+
+# ── 데이터 소스 유지보수 모드 및 SLA 연동 ──
+KO.update({
+  "sla.card_maintenance": "计划的维护",
+  "sla.html.maint_tip": "🔧 计划维护时段已从可用性统计中排除：排除 {m} 分钟 · 维护 {n} 次 · 累计维护时长 {total} 分钟（维护期间的宕机不计为故障）。",
+  "sla.export.col.maintenance": "计划维护(分钟)",
+  "sla.export.col.maint_count": "维护次数",
+  "sla.export.col.maint_total": "累计维护时长(分钟)",
+  "sla.export.maintenance_minutes": "计划维护排除(分钟)",
+  "sla.export.maintenance_count": "计划维护次数",
+  "sla.export.maintenance_total": "累计维护时长(分钟)",
+})
+KO.update({"sla.html.kpi_maint_sub": "제외 {m}분 · 누적 {total}분"})

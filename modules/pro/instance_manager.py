@@ -247,6 +247,10 @@ class DatabaseInstance:
     # 与 ssh_tunnel（数据库流量是否经隧道）完全解耦。
     host_os: str = "auto"          # auto / linux / windows
     monitor_services: str = ""     # 关心的 Windows 服务名，逗号分隔，支持 * 通配；空=自动识别数据库服务
+    # 维护模式：采集暂停开关（监控已停用）。True=暂停采集（不参与监控/大屏/SLA）。
+    # 与 enabled 解耦：enabled=False 是「彻底停用该数据源」，collect_paused=True
+    # 是「数据源仍在，但暂停采集」（计划内维护）。缺省 False 向后兼容。
+    collect_paused: bool = False
 
     def __post_init__(self):
         if self.tags is None:
@@ -336,7 +340,8 @@ _INSTANCES_TABLE_SQL = """
         trust_server_certificate INTEGER DEFAULT 1,
         driver_version TEXT DEFAULT '', use_sid INTEGER DEFAULT 0,
         jdbc_url TEXT DEFAULT '',
-        host_os TEXT DEFAULT 'auto', monitor_services TEXT DEFAULT ''
+        host_os TEXT DEFAULT 'auto', monitor_services TEXT DEFAULT '',
+        collect_paused INTEGER DEFAULT 0
     )
 """
 
@@ -436,8 +441,8 @@ class InstanceManager:
                             d['tags'] = json.loads(d['tags'])
                         except Exception:
                             d['tags'] = []
-                    # sysdba / ssh_enabled / enabled / encrypt / trust_server_certificate / use_sid 从 INTEGER 还原为 bool
-                    for bool_field in ('sysdba', 'ssh_enabled', 'ssh_tunnel', 'enabled', 'encrypt', 'trust_server_certificate', 'use_sid'):
+                    # sysdba / ssh_enabled / enabled / encrypt / trust_server_certificate / use_sid / collect_paused 从 INTEGER 还原为 bool
+                    for bool_field in ('sysdba', 'ssh_enabled', 'ssh_tunnel', 'enabled', 'encrypt', 'trust_server_certificate', 'use_sid', 'collect_paused'):
                         d[bool_field] = bool(d.get(bool_field, False))
                     # 存量行 connection_mode 可能为 NULL/''，按类型归一化：
                     # sqlserver_jdbc 语义即 JDBC，缺省必须归 'jdbc'，否则会被固化成
@@ -666,8 +671,8 @@ class InstanceManager:
                      ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file, ssh_key_password, ssh_enabled, ssh_tunnel,
                      tags, "group", enabled, description, created_at, updated_at, connection_mode,
                      encrypt, trust_server_certificate, use_sid, driver_version, jdbc_url,
-                     host_os, monitor_services)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     host_os, monitor_services, collect_paused)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     d.get("id", ""), d.get("name", ""), d.get("db_type", ""),
                     d.get("host", ""), d.get("port", 0), d.get("user", ""),
@@ -701,7 +706,8 @@ class InstanceManager:
                     d.get("jdbc_url", ""),
                     # 宿主采集 OS 分流；存量行/缺省一律 auto（Linux 优先，失败回退 Windows）
                     (d.get("host_os") or "auto"),
-                    d.get("monitor_services", "") or ""
+                    d.get("monitor_services", "") or "",
+                    1 if d.get("collect_paused") else 0
                 ))
             conn.commit()
         except Exception as e:

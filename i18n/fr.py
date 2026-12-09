@@ -3841,3 +3841,16 @@ FR.update({
   "sla.html.kpi_down_sub": "Vides d'échantillonnage exclus {unk} min",
   "sla.html.footer_static": "Photo statique des données · Ouvrable hors ligne · Sans connexion à la plateforme",
 })
+
+# ── Mode de maintenance de la source de données et lien SLA ──
+FR.update({
+  "sla.card_maintenance": "Maintenance planifiée",
+  "sla.html.maint_tip": "🔧 Les fenêtres de maintenance planifiée sont exclues du calcul de disponibilité : exclus {m} min · {n} maintenances · {total} min au total (la panne pendant la maintenance n'est pas comptée comme incident).",
+  "sla.export.col.maintenance": "Maintenance (min)",
+  "sla.export.col.maint_count": "Maintenances",
+  "sla.export.col.maint_total": "Maintenance totale (min)",
+  "sla.export.maintenance_minutes": "Maintenance exclue (min)",
+  "sla.export.maintenance_count": "Nombre de maintenances",
+  "sla.export.maintenance_total": "Maintenance totale (min)",
+})
+FR.update({"sla.html.kpi_maint_sub": "Exclus {m} min · total {total} min"})

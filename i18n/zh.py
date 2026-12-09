@@ -4217,3 +4217,16 @@ ZI.update({
   "sla.html.kpi_down_sub": "采样空洞排除 {unk} 分钟",
   "sla.html.footer_static": "静态数据快照 · 可离线打开 · 无需登录平台",
 })
+
+# ── 数据源维护模式及 SLA 联动 ──
+ZI.update({
+  "sla.card_maintenance": "计划内维护",
+  "sla.html.maint_tip": "🔧 计划内维护时段已从在线率统计中排除：排除 {m} 分钟 · 维护 {n} 次 · 累计维护时长 {total} 分钟（维护中的宕机不计为故障）。",
+  "sla.html.kpi_maint_sub": "排除 {m} 分钟 · 累计 {total} 分钟",
+  "sla.export.col.maintenance": "计划内维护(分钟)",
+  "sla.export.col.maint_count": "维护次数",
+  "sla.export.col.maint_total": "累计维护时长(分钟)",
+  "sla.export.maintenance_minutes": "计划内维护排除(分钟)",
+  "sla.export.maintenance_count": "计划内维护次数",
+  "sla.export.maintenance_total": "累计维护时长(分钟)",
+})

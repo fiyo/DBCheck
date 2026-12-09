@@ -131,28 +131,44 @@ class AlertTracker:
         # iid → {'level': 'ok'|'warn'|'crit'|'down', 'since': ts|None}
         # level='ok' 表示正常；since 为进入告警的时间（恢复通知算持续时长）
         self._state = {}
+        # 上一轮被冻结的 iid 集合：用于识别「冻结刚结束」的实例（解冻迁移轮）。
+        # 冻结期无历史状态（新实例立即进维护 / 服务重启期间冻结）且解冻时仍
+        # 故障的实例，需按正常口径补发告警，避免被「首采只记录不发送」吞掉。
+        self._frozen_prev = set()
         # 服务启动后的首轮采样：已处于告警的实例合并发一封摘要（不逐个刷屏）
         self._first_round = True
 
-    def update(self, snaps):
+    def update(self, snaps, frozen=None):
         """每轮采样后评估：snaps 为本轮全部实例快照 dict 列表。
 
         状态迁移即触发通知（异步线程发送，不阻塞采集循环）。
+
+        frozen: 本轮需冻结告警状态的 iid 集合（维护模式专用）——
+        - 在快照中的实例：保留既有状态，跳过评估与通知（维护期间不静默丢状态，
+          维护结束后按维护前状态重判，避免漏报与重复告警）；
+        - 不在快照中的实例（如采集已暂停）：状态同样保留，不被「已删除实例」
+          清理逻辑移除。
         """
         cfg = _cfg()
         if not cfg['enabled']:
             return
         min_rank = _LEVEL_RANK.get(cfg['min_level'], 1)
+        frozen = frozen or set()
         events = []   # (kind, iid, snap|None, prev_state)
         startup_alerts = []   # 首轮已处于告警的快照（合并为一封启动摘要）
         with self._lock:
             first = self._first_round
+            prev_frozen = self._frozen_prev
             seen = set()
             for s in snaps:
                 iid = s.get('id')
                 if not iid:
                     continue
                 seen.add(iid)
+                if iid in frozen:
+                    # 维护静默/监控停用：保留状态，本轮不评估不通知
+                    continue
+                newly_unfrozen = iid in prev_frozen
                 level = s.get('status')
                 rank = _LEVEL_RANK.get(level, 0)
                 alerting = rank >= max(min_rank, 1)
@@ -162,6 +178,10 @@ class AlertTracker:
                     self._state[iid] = self._mk_state(level, alerting)
                     if first and alerting:
                         startup_alerts.append(s)
+                    elif newly_unfrozen and alerting:
+                        # 冻结期无历史状态（新实例立即进维护/重启期间冻结）、
+                        # 解冻时仍故障 → 按正常口径告警（不漏报）
+                        events.append(('alert', iid, s, None))
                     continue
                 was_alert = prev['level'] != 'ok'
                 if was_alert and not alerting:
@@ -174,9 +194,12 @@ class AlertTracker:
                     events.append(('change', iid, s, prev))      # 等级变化（warn→crit 等）
                     self._state[iid] = {'level': level, 'since': prev['since']}
                 # 其余：状态不变 → 静默（同一告警不重复发送）
-            # 已删除实例：清状态（处于告警也不发恢复）
-            for gone in [k for k in self._state if k not in seen]:
+            # 已删除实例：清状态（处于告警也不发恢复）。
+            # frozen 实例（维护中/采集暂停）例外：状态保留待维护结束重判。
+            for gone in [k for k in self._state
+                         if k not in seen and k not in frozen]:
                 self._state.pop(gone, None)
+            self._frozen_prev = set(frozen)
             self._first_round = False
         for ev in events:
             threading.Thread(target=self._dispatch, args=ev, daemon=True,

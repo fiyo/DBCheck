@@ -310,7 +310,7 @@ _JS = """
     if (!body) return;
     var arr = visible();
     if (!arr.length) {
-      body.innerHTML = '<tr><td colspan="8" class="empty-cell">' + esc(L.no_data) + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="10" class="empty-cell">' + esc(L.no_data) + '</td></tr>';
       return;
     }
     body.innerHTML = arr.map(function (r) {
@@ -327,6 +327,9 @@ _JS = """
         '<td>' + r.down + ' min</td>' +
         '<td>' + r.mon + ' min</td>' +
         '<td>' + r.cnt + '</td>' +
+        '<td>' + (r.mm || 0) + ' min</td>' +
+        '<td>' + (r.mcnt || 0) + '</td>' +
+        '<td>' + (r.mtotal || 0) + '</td>' +
         '<td>' + status + '</td>' +
         '</tr>';
     }).join('');
@@ -345,7 +348,8 @@ _JS = """
       tipRow(L.col_down, r.down + ' min') +
       tipRow(L.col_monitor, r.mon + ' min') +
       tipRow(L.col_unknown, r.unk + ' min') +
-      tipRow(L.col_count, r.cnt);
+      tipRow(L.col_count, r.cnt) +
+      tipRow(L.col_maintenance, (r.mm || 0) + ' min');
     tip.style.display = 'block';
     var pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
     var px = x + pad, py = y + pad;
@@ -445,9 +449,9 @@ def _instance_chart_rows(sorted_rows, status_insufficient):
 
 
 def _instance_table_rows(sorted_rows, status_ok, status_insufficient):
-    """服务端首屏渲染实例明细行（字段与平台页面一致，共 8 列）。"""
+    """服务端首屏渲染实例明细行（字段与平台页面一致，共 10 列）。"""
     if not sorted_rows:
-        return '<tr><td colspan="8" class="empty-cell">__NO_DATA__</td></tr>'
+        return '<tr><td colspan="10" class="empty-cell">__NO_DATA__</td></tr>'
     out = []
     for r in sorted_rows:
         c = _bar_color(r)
@@ -466,12 +470,17 @@ def _instance_table_rows(sorted_rows, status_ok, status_insufficient):
             '<td>%s min</td>'
             '<td>%s</td>'
             '<td>%s</td>'
+            '<td>%s</td>'
+            '<td>%s</td>'
+            '<td>%s</td>'
             '</tr>' % (
                 _esc(r.get('name')), _esc(r.get('name')),
                 _esc(r.get('group_label') or r.get('group')),
                 c, pct,
                 r.get('effective_minutes'), r.get('down_minutes'),
                 r.get('monitor_minutes'), r.get('downtime_count'),
+                r.get('maintenance_minutes', 0), r.get('maintenance_count', 0),
+                r.get('maintenance_total_minutes', 0),
                 status,
             ))
     return ''.join(out)
@@ -617,15 +626,33 @@ def render_sla_html(report, meta):
             ov.get('down_minutes', 0),
             _esc(_fmt_sub(labels.get('kpi_down_sub', ''),
                           unk=ov.get('unknown_minutes', 0)))),
+        '<div class="kpi"><div class="kt"><span class="ico" '
+        'style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff">🔧</span>%s</div>'
+        '<div class="kv">%s</div><div class="ks">%s</div></div>' % (
+            _esc(labels.get('card_maintenance', '计划内维护')),
+            ov.get('maintenance_count', 0),
+            _esc(_fmt_sub(labels.get('kpi_maint_sub', ''),
+                          m=ov.get('maintenance_minutes', 0),
+                          total=ov.get('maintenance_total_minutes', 0)))),
     ])
 
-    # — 提示条：数据不足 + 数据覆盖不足（均为展示层，不改统计口径）—
+    # — 提示条：数据不足 + 数据覆盖不足 + 计划内维护排除（均为展示层，不改统计口径）—
     tip_html = ''
     if (ov.get('insufficient_count') or 0) > 0:
         tip_html += ('<div class="tip-banner">⚠️ %s</div>'
                      % _esc(labels.get('insufficient_tip', '')))
     tip_html += _coverage_tip_html(
         instances, meta.get('from_ts'), meta.get('to_ts'), labels)
+    # 计划内维护排除提示：仅当统计范围内确实存在维护排除分钟时展示
+    if (ov.get('maintenance_minutes') or 0) > 0 or (ov.get('maintenance_count') or 0) > 0:
+        tpl = labels.get('maint_tip') or (
+            '计划内维护时段已从在线率统计中排除：排除 {m} 分钟 · 维护 {n} 次 · '
+            '累计维护时长 {total} 分钟（维护中的宕机不计为故障）。')
+        tip_html += ('<div class="tip-banner">🔧 %s</div>'
+                     % _esc(_fmt_sub(tpl,
+                                     m=ov.get('maintenance_minutes', 0),
+                                     n=ov.get('maintenance_count', 0),
+                                     total=ov.get('maintenance_total_minutes', 0))))
 
     # — 图表与明细：默认升序（与平台页面默认排序一致），服务端先渲染首屏 —
     sorted_rows = sorted(instances, key=_sort_key)
@@ -656,6 +683,9 @@ def render_sla_html(report, meta):
             'eff': r.get('effective_minutes'), 'down': r.get('down_minutes'),
             'mon': r.get('monitor_minutes'), 'unk': r.get('unknown_minutes'),
             'cnt': r.get('downtime_count'),
+            'mm': r.get('maintenance_minutes'),
+            'mcnt': r.get('maintenance_count'),
+            'mtotal': r.get('maintenance_total_minutes'),
             'insufficient': bool(r.get('insufficient')),
         } for r in instances],
         'group_labels': group_labels,
@@ -670,6 +700,7 @@ def render_sla_html(report, meta):
             'col_monitor': labels.get('col_monitor', '监控异常'),
             'col_unknown': labels.get('col_unknown', '采样空洞'),
             'col_count': labels.get('col_count', '宕机次数'),
+            'col_maintenance': labels.get('col_maintenance', '计划内维护'),
         },
     }
     data_json = json.dumps(payload, ensure_ascii=False,
@@ -679,6 +710,8 @@ def render_sla_html(report, meta):
         ('col_instance', '实例'), ('col_group', '分组'), ('col_sla', '在线率'),
         ('col_effective', '有效监控'), ('col_down', '不可用'),
         ('col_monitor', '监控异常'), ('col_count', '宕机次数'),
+        ('col_maintenance', '计划内维护'), ('col_maint_count', '维护次数'),
+        ('col_maint_total', '累计维护时长'),
         ('col_status', '数据状态'))]
     cols_down = [labels.get(k, d) for k, d in (
         ('col_instance', '实例'), ('col_group', '分组'), ('col_down_at', '宕机时间'),

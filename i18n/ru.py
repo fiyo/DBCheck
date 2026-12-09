@@ -3841,3 +3841,16 @@ RU.update({
   "sla.html.kpi_down_sub": "Исключено пропусков выборки {unk} мин",
   "sla.html.footer_static": "Статический снимок данных · Открывается офлайн · Без входа в платформу",
 })
+
+# ── Режим обслуживания источника данных и связь со SLA ──
+RU.update({
+  "sla.card_maintenance": "Плановое обслуживание",
+  "sla.html.maint_tip": "🔧 Окна планового обслуживания исключены из статистики доступности: исключено {m} мин · обслуживаний {n} · всего {total} мин (простой во время обслуживания не считается сбоем).",
+  "sla.export.col.maintenance": "Обслуживание (мин)",
+  "sla.export.col.maint_count": "Обслуживаний",
+  "sla.export.col.maint_total": "Всего обслуживания (мин)",
+  "sla.export.maintenance_minutes": "Исключено обслуживания (мин)",
+  "sla.export.maintenance_count": "Число обслуживаний",
+  "sla.export.maintenance_total": "Всего обслуживания (мин)",
+})
+RU.update({"sla.html.kpi_maint_sub": "Исключено {m} мин · всего {total} мин"})

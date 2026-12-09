@@ -4334,3 +4334,16 @@ ZH_TW.update({
   "sla.html.kpi_down_sub": "取樣空洞排除 {unk} 分鐘",
   "sla.html.footer_static": "靜態資料快照 · 可離線開啟 · 無需登入平台",
 })
+
+# ── 資料來源維護模式及 SLA 聯動 ──
+ZH_TW.update({
+  "sla.card_maintenance": "計劃內維護",
+  "sla.html.maint_tip": "🔧 計劃內維護時段已從在線率統計中排除：排除 {m} 分鐘 · 維護 {n} 次 · 累計維護時長 {total} 分鐘（維護中的宕機不計為故障）。",
+  "sla.export.col.maintenance": "計劃內維護(分鐘)",
+  "sla.export.col.maint_count": "維護次數",
+  "sla.export.col.maint_total": "累計維護時長(分鐘)",
+  "sla.export.maintenance_minutes": "計劃內維護排除(分鐘)",
+  "sla.export.maintenance_count": "計劃內維護次數",
+  "sla.export.maintenance_total": "累計維護時長(分鐘)",
+})
+ZH_TW.update({"sla.html.kpi_maint_sub": "排除 {m} 分鐘 · 累計 {total} 分鐘"})

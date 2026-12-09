@@ -6941,6 +6941,7 @@ def _sla_html_context(report, group_raw):
         'card_instances': T('sla.card_instances', default='受监控实例'),
         'card_downtime': T('sla.card_downtime', default='累计宕机次数'),
         'card_unavailable': T('sla.card_unavailable', default='累计不可用时长'),
+        'card_maintenance': T('sla.card_maintenance', default='计划内维护'),
         'kpi_overall_sub': T('sla.html.kpi_overall_sub',
                              default='有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟'),
         'kpi_instances_sub': T('sla.html.kpi_instances_sub',
@@ -6949,6 +6950,8 @@ def _sla_html_context(report, group_raw):
                               default='累计不可用 {down} 分钟'),
         'kpi_down_sub': T('sla.html.kpi_down_sub',
                           default='采样空洞排除 {unk} 分钟'),
+        'kpi_maint_sub': T('sla.html.kpi_maint_sub',
+                           default='排除 {m} 分钟 · 累计 {total} 分钟'),
         'chart_title': T('sla.chart_title', default='各实例在线率'),
         'table_instance': T('sla.table_instance', default='实例明细'),
         'table_downtime': T('sla.table_downtime', default='宕机记录'),
@@ -6960,6 +6963,9 @@ def _sla_html_context(report, group_raw):
         'col_monitor': T('sla.export.col.monitor', '监控异常(分钟)'),
         'col_unknown': T('sla.export.col.unknown', '采样空洞(分钟)'),
         'col_count': T('sla.export.col.count', '宕机次数'),
+        'col_maintenance': T('sla.export.col.maintenance', '计划内维护(分钟)'),
+        'col_maint_count': T('sla.export.col.maint_count', '维护次数'),
+        'col_maint_total': T('sla.export.col.maint_total', '累计维护时长(分钟)'),
         'col_status': T('sla.export.col.status', '数据状态'),
         'col_down_at': T('sla.export.col.down_at', '宕机时间'),
         'col_recover_at': T('sla.export.col.recover_at', '恢复时间'),
@@ -6975,6 +6981,9 @@ def _sla_html_context(report, group_raw):
         'coverage_tip': T('sla.html.coverage_tip', default=(
             '数据覆盖不足：累计有效监控时长仅为查询周期的 {cov}%，统计结果可能受'
             '监控采集中断或实例长期离线影响，请结合业务确认后再做结论。')),
+        'maint_tip': T('sla.html.maint_tip', default=(
+            '计划内维护时段已从在线率统计中排除：排除 {m} 分钟 · 维护 {n} 次 · '
+            '累计维护时长 {total} 分钟（维护中的宕机不计为故障）。')),
         'sort_asc': T('sla.sort_asc', default='↑ 低 → 高'),
         'sort_desc': T('sla.sort_desc', default='↓ 高 → 低'),
         'filter_group': T('sla.filter_group', default='全部分组'),
@@ -7068,6 +7077,12 @@ def api_dashboard_sla_export():
             (T('sla.export.down', '累计不可用(分钟)'), ov['down_minutes']),
             (T('sla.export.monitor', '监控异常排除(分钟)'), ov['monitor_minutes']),
             (T('sla.export.unknown', '采样空洞排除(分钟)'), ov['unknown_minutes']),
+            (T('sla.export.maintenance_minutes', '计划内维护排除(分钟)'),
+             ov.get('maintenance_minutes', 0)),
+            (T('sla.export.maintenance_count', '计划内维护次数'),
+             ov.get('maintenance_count', 0)),
+            (T('sla.export.maintenance_total', '累计维护时长(分钟)'),
+             ov.get('maintenance_total_minutes', 0)),
             (T('sla.export.downtime_count', '累计宕机次数'), ov['downtime_count']),
             (T('sla.export.insufficient', '数据不足实例数'), ov['insufficient_count']),
             (T('sla.export.generated', '生成时间'), generated),
@@ -7080,6 +7095,9 @@ def api_dashboard_sla_export():
             T('sla.export.col.monitor', '监控异常(分钟)'),
             T('sla.export.col.unknown', '采样空洞(分钟)'),
             T('sla.export.col.count', '宕机次数'),
+            T('sla.export.col.maintenance', '计划内维护(分钟)'),
+            T('sla.export.col.maint_count', '维护次数'),
+            T('sla.export.col.maint_total', '累计维护时长(分钟)'),
             T('sla.export.col.status', '数据状态'),
         ]
         inst_rows = []
@@ -7088,6 +7106,8 @@ def api_dashboard_sla_export():
                 r['name'], r['group'], r['db_type'], r['sla_pct'],
                 r['effective_minutes'], r['down_minutes'], r['monitor_minutes'],
                 r['unknown_minutes'], r['downtime_count'],
+                r.get('maintenance_minutes', 0), r.get('maintenance_count', 0),
+                r.get('maintenance_total_minutes', 0),
                 T('sla.export.insufficient_short', '数据不足') if r['insufficient']
                 else T('sla.export.ok_short', '正常'),
             ])
@@ -8133,6 +8153,17 @@ def api_pro_datasources():
         user = principal_from_session()
         instances = filter_visible(
             user, im.get_all_instances(mask_password=True), 'instance')
+        # 叠加维护模式状态（maintaining / paused / ''=正常），供数据源列表
+        # 「维护中」徽标与按监控状态筛选。collect_paused 字段本身已随实例
+        # 字典返回（监控已停用），此处只补维护窗口维度。
+        try:
+            from modules.monitor.maintenance import get_maintenance_store
+            smap = get_maintenance_store().status_map()
+            for d in instances:
+                d['maintenance_status'] = smap.get(str(d.get('id')), '')
+        except Exception:
+            for d in instances:
+                d.setdefault('maintenance_status', '')
         return jsonify({'ok': True, 'datasources': instances})
     except ImportError as e:
         import traceback
@@ -8405,6 +8436,291 @@ def api_pro_datasource_test(instance_id):
             return jsonify({'ok': False, **err}), 403
         result = im.test_connection(instance_id)
         return jsonify(result)
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+# ═══════════════════════════════════════════════════════════
+# 数据源维护模式（计划内维护：监控启停 / 告警静默 / SLA 排除）
+# 窗口与记录持久化在 data/maintenance.db（modules/monitor/maintenance.py），
+# 采集器每轮调用 expire_due() 做到期激活/自动结束；本组 API 只负责
+# 创建、查询、手动结束与监控启停开关，不重复实现状态判定。
+# ═══════════════════════════════════════════════════════════
+
+def _maintenance_parse_ts(v):
+    """解析前端时间参数：epoch 秒（数值/数字字符串）或 ISO 字符串；无效返回 None。"""
+    if v is None or v == '':
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = str(v).strip()
+    try:
+        return float(s)
+    except ValueError:
+        pass
+    try:
+        from datetime import datetime as _dt
+        return _dt.fromisoformat(s).timestamp()
+    except Exception:
+        return None
+
+
+def _maintenance_operator(user):
+    """审计操作人：登录用户名优先，退回显示名。"""
+    if user is None:
+        return ''
+    return getattr(user, 'username', '') or getattr(user, 'display_name', '') or ''
+
+
+def _maintenance_trigger_recheck():
+    """维护状态变化后立即触发一轮采集（复用既有 trigger 机制）。
+
+    用途：创建「暂停采集」维护 / 结束维护 / 恢复监控时，让采集循环马上
+    重检该实例状态（移出旧帧或恢复采集、告警按维护前状态重判），不必等
+    下一个 15s 周期。采集器未启动时静默跳过，不影响 API 返回。
+    """
+    try:
+        from modules.monitor.unified_collector import get_unified_collector
+        c = get_unified_collector()
+        if c.is_running:
+            c.trigger_collect()
+    except Exception:
+        pass
+
+
+@app.route('/api/pro/datasources/<instance_id>/maintenance', methods=['GET'])
+def api_pro_datasource_maintenance(instance_id):
+    """获取数据源维护模式状态：当前状态 + 生效中窗口 + 最近维护记录。
+
+    status 口径（前端徽标/筛选共用）：
+    - 'monitor_paused'      监控已停用（数据源级 collect_paused）
+    - 'maintenance_paused'  维护中且暂停采集（窗口 continue_collect=0）
+    - 'maintaining'         维护中（含预约待生效，继续采集）
+    - 'normal'              正常监控
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        from modules.monitor.maintenance import get_maintenance_store
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        inst = im.get_instance(instance_id, mask_password=True)
+        if not inst:
+            return jsonify({'ok': False, 'error': '数据源不存在'}), 404
+        mstore = get_maintenance_store()
+        windows = mstore.list_windows(iid=instance_id, include_ended=False)
+        records = mstore.list_records(iid=instance_id, limit=50)
+        active = [w for w in windows if w.get('status') == 'active']
+        if inst.get('collect_paused'):
+            status = 'monitor_paused'
+        elif any(not w.get('continue_collect') for w in active):
+            status = 'maintenance_paused'
+        elif windows:
+            status = 'maintaining'
+        else:
+            status = 'normal'
+        return jsonify({'ok': True, 'status': status,
+                        'collect_paused': bool(inst.get('collect_paused')),
+                        'windows': windows, 'records': records})
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/datasources/<instance_id>/maintenance', methods=['POST'])
+def api_pro_datasource_maintenance_create(instance_id):
+    """创建维护窗口：立即维护（immediate）/ 预约维护（scheduled）。
+
+    body:
+      mode               'immediate'（默认）| 'scheduled'
+      start_ts / end_ts  epoch 秒或 ISO 字符串；scheduled 必填 start_ts
+      duration_minutes   预设/自定义时长（分钟）：immediate 时 end=now+时长；
+                         scheduled 时 end=start+时长（end_ts 优先）
+      reason             维护原因（≤500 字）
+      continue_collect   维护期间是否继续采集（默认 true）
+      pause_alert        维护期间是否暂停告警（默认 true）
+      sla_exclude        维护时段是否排除在 SLA 统计外（默认 true）
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        from modules.monitor.maintenance import get_maintenance_store
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        inst = im.get_instance(instance_id, mask_password=True)
+        if not inst:
+            return jsonify({'ok': False, 'error': '数据源不存在'}), 404
+        data = request.get_json() or {}
+        mode = data.get('mode') or 'immediate'
+        if mode not in ('immediate', 'scheduled'):
+            return jsonify({'ok': False, 'error': "mode 仅支持 immediate / scheduled"}), 400
+        now = time.time()
+        start_ts = _maintenance_parse_ts(data.get('start_ts'))
+        end_ts = _maintenance_parse_ts(data.get('end_ts'))
+        try:
+            dur = float(data.get('duration_minutes')) if data.get('duration_minutes') not in (None, '') else None
+        except (TypeError, ValueError):
+            dur = None
+        if dur is not None and dur <= 0:
+            return jsonify({'ok': False, 'error': '维护时长必须大于 0'}), 400
+        if mode == 'scheduled':
+            if start_ts is None:
+                return jsonify({'ok': False, 'error': '预约维护必须提供开始时间'}), 400
+            if start_ts <= now:
+                return jsonify({'ok': False, 'error': '预约开始时间必须晚于当前时间'}), 400
+        else:
+            if end_ts is None and dur:
+                end_ts = now + dur * 60.0
+        if end_ts is not None:
+            ref = start_ts if start_ts else now
+            if end_ts <= ref:
+                return jsonify({'ok': False, 'error': '结束时间必须晚于开始时间'}), 400
+        reason = str(data.get('reason') or '')[:500]
+        mstore = get_maintenance_store()
+        w = mstore.create_window(
+            instance_id, mode=mode, start_ts=start_ts, end_ts=end_ts,
+            reason=reason, operator=_maintenance_operator(user),
+            continue_collect=bool(data.get('continue_collect', True)),
+            pause_alert=bool(data.get('pause_alert', True)),
+            sla_exclude=bool(data.get('sla_exclude', True)),
+            name=inst.get('name') or '', db_type=inst.get('db_type') or '')
+        # 立即重检：暂停采集型维护需要马上把旧帧移出快照并落 MONITOR 心跳；
+        # 继续采集型维护重检无副作用（下一轮照常采集）。
+        _maintenance_trigger_recheck()
+        return jsonify({'ok': True, 'window': w})
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/datasources/<instance_id>/maintenance/end', methods=['POST'])
+def api_pro_datasource_maintenance_end(instance_id):
+    """手动结束（或取消未开始的）维护窗口，并立即重检数据库状态。
+
+    body: {window_id}
+    结束后监控/告警恢复维护前配置：实例恢复采集（或维持采集），告警状态机
+    按维护前状态重判——仍故障则照常恢复告警，已恢复则不发重复通知。
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        from modules.monitor.maintenance import get_maintenance_store
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        data = request.get_json() or {}
+        wid = str(data.get('window_id') or '')
+        if not wid:
+            return jsonify({'ok': False, 'error': '缺少 window_id'}), 400
+        mstore = get_maintenance_store()
+        w = mstore.get_window(wid)
+        if not w:
+            return jsonify({'ok': False, 'error': '维护窗口不存在'}), 404
+        if str(w.get('iid')) != str(instance_id):
+            return jsonify({'ok': False, 'error': '维护窗口不属于该数据源'}), 400
+        result = mstore.end_window(wid, end_reason='manual',
+                                   operator=_maintenance_operator(user))
+        # 立即重检：恢复该实例的采集与告警评估（复用既有 trigger 机制）。
+        _maintenance_trigger_recheck()
+        return jsonify({'ok': True, 'window': result})
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/datasources/<instance_id>/maintenance/monitor', methods=['POST'])
+def api_pro_datasource_maintenance_monitor(instance_id):
+    """独立启停数据库监控（数据源级 collect_paused 开关，与维护窗口解耦）。
+
+    body: {paused: true|false}
+    - paused=true  → 监控已停用：暂停采集、不参与大屏健康/性能汇总，
+      SLA 记 MONITOR（监控中断不计宕机）；告警状态冻结保留。
+    - paused=false → 恢复监控：立即触发一轮重检，告警按停用前状态重判。
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        inst = im.get_instance(instance_id, mask_password=True)
+        if not inst:
+            return jsonify({'ok': False, 'error': '数据源不存在'}), 404
+        data = request.get_json() or {}
+        paused = bool(data.get('paused'))
+        result = im.update_instance(instance_id, {'collect_paused': paused})
+        if result.get('ok'):
+            # 恢复监控时立即重检；停用时采集循环下一轮自然移出，无需触发。
+            if not paused:
+                _maintenance_trigger_recheck()
+        return jsonify(result)
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/maintenance/status', methods=['GET'])
+def api_pro_maintenance_status():
+    """全局维护状态（监控大屏统计/筛选、数据源列表徽标共用，按可见性过滤）。
+
+    返回：
+      status_map     {iid: 'maintaining'|'paused'} 生效中的维护窗口
+      collect_paused [iid] 监控已停用的数据源
+      windows        生效中（pending/active）的窗口明细
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, filter_visible
+        from modules.monitor.maintenance import get_maintenance_store
+        im = get_instance_manager()
+        user = principal_from_session()
+        instances = filter_visible(
+            user, im.get_all_instances(mask_password=True), 'instance')
+        visible = {str(d.get('id')) for d in instances}
+        mstore = get_maintenance_store()
+        smap = {k: v for k, v in mstore.status_map().items() if k in visible}
+        windows = [w for w in mstore.active_windows()
+                   if str(w.get('iid')) in visible]
+        paused_ids = sorted({str(d.get('id')) for d in instances
+                             if d.get('collect_paused')} & visible)
+        return jsonify({'ok': True, 'status_map': smap,
+                        'collect_paused': paused_ids, 'windows': windows})
     except ImportError as e:
         import traceback
         traceback.print_exc()

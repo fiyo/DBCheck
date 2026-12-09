@@ -3841,3 +3841,16 @@ DE.update({
   "sla.html.kpi_down_sub": "Abtastungslücken ausgeschlossen {unk} Min.",
   "sla.html.footer_static": "Statische Datenmomentaufnahme · Offline öffenbar · Keine Plattform-Anmeldung erforderlich",
 })
+
+# ── Wartungsmodus der Datenquelle und SLA-Verknüpfung ──
+DE.update({
+  "sla.card_maintenance": "Geplante Wartung",
+  "sla.html.maint_tip": "🔧 Geplante Wartungsfenster sind von der Verfügbarkeitsstatistik ausgeschlossen: ausgeschlossen {m} Min. · {n} Wartungen · {total} Min. kumuliert (Ausfall während der Wartung zählt nicht als Störung).",
+  "sla.export.col.maintenance": "Wartung (Min.)",
+  "sla.export.col.maint_count": "Wartungen",
+  "sla.export.col.maint_total": "Wartung kumuliert (Min.)",
+  "sla.export.maintenance_minutes": "Wartung ausgeschlossen (Min.)",
+  "sla.export.maintenance_count": "Anzahl Wartungen",
+  "sla.export.maintenance_total": "Wartung kumuliert (Min.)",
+})
+DE.update({"sla.html.kpi_maint_sub": "Ausgeschlossen {m} Min. · kumuliert {total} Min."})

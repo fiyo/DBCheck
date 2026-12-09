@@ -203,9 +203,20 @@ class UnifiedCollector:
         from modules.pro.metrics_collector import get_collector
         import modules.monitor.queries as mq
 
+        # 维护模式：先做到期处理（幂等）——到点的预约激活、到 end_ts 的窗口自动
+        # 结束并归档维护记录。本轮到期的实例会在同一轮恢复采集，实现「维护结束
+        # 立即重检」，无需等待下一个 15s 周期。
+        mstore = None
         try:
-            instances = [i for i in get_instance_manager().get_all_instances_decrypted()
-                         if i.get('enabled', True) and i.get('host')]
+            from modules.monitor.maintenance import get_maintenance_store
+            mstore = get_maintenance_store()
+            mstore.expire_due()
+        except Exception as e:
+            print('[maintenance] 到期处理失败: %s' % e, flush=True)
+
+        try:
+            all_instances = [i for i in get_instance_manager().get_all_instances_decrypted()
+                             if i.get('enabled', True) and i.get('host')]
         except Exception as e:
             print('[unified] 实例列表获取失败: %s' % e, flush=True)
             try:
@@ -215,6 +226,42 @@ class UnifiedCollector:
             except Exception:
                 pass
             return
+
+        # 采集暂停分流（监控已停用）：数据源级 collect_paused（手动停用）优先于
+        # 维护窗口的 continue_collect=0（计划内维护暂停采集）。暂停实例本轮不采集，
+        # 旧帧随 drop_instances 移出快照；SLA 记 MONITOR 心跳（监控中断≠数据库宕机）。
+        m_paused = set()
+        if mstore:
+            try:
+                m_paused = mstore.paused_set()
+            except Exception:
+                m_paused = set()
+        paused_reason = {}
+        instances = []
+        for i in all_instances:
+            iid = str(i.get('id'))
+            if i.get('collect_paused'):
+                paused_reason[iid] = 'monitor_paused'
+            elif iid in m_paused:
+                paused_reason[iid] = 'maintenance_pause'
+            else:
+                instances.append(i)
+
+        if paused_reason:
+            try:
+                from modules.monitor.sla_store import get_sla_store, STATE_MONITOR
+                sla = get_sla_store()
+                hb_ts = time.time()
+                for iid, reason in paused_reason.items():
+                    try:
+                        # 每分钟桶 upsert：15s 一轮不会重复计数；MONITOR 不进
+                        # SLA 分母，计划内维护/手动停用不会被误判为宕机。
+                        sla.record(iid, STATE_MONITOR, reason, 'maintenance', ts=hb_ts)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
         if not instances:
             return
 
@@ -304,10 +351,22 @@ class UnifiedCollector:
         except Exception as e:
             print('[sla] 状态落库失败: %s' % e, flush=True)
 
-        # 告警状态机（读统一快照，与原 ScreenCollector._round 同口径）
+        # 告警状态机（读统一快照，与原 ScreenCollector._round 同口径）。
+        # 维护静默：pause_alert 生效中的实例本轮冻结告警状态——不评估、不通知、
+        # 也不被「已删除实例」清理；维护结束后按维护前状态重判，既不漏报也不
+        # 重复告警。监控已停用（采集暂停）的实例同样冻结，恢复采集后重判。
         try:
             from modules.monitor.alert_notify import get_alert_tracker
-            get_alert_tracker().update([dict(s) for s in snap.values()])
+            frozen = set()
+            if mstore:
+                try:
+                    frozen = mstore.silenced_set() | set(paused_reason.keys())
+                except Exception:
+                    frozen = set()
+            # 只冻结仍存在的实例：实例被删除后其告警状态仍应正常清理
+            frozen &= {str(i.get('id')) for i in all_instances}
+            get_alert_tracker().update([dict(s) for s in snap.values()],
+                                       frozen=frozen)
         except Exception as e:
             print('[unified][alert] 告警评估失败: %s' % e, flush=True)
         return results

@@ -3891,3 +3891,16 @@ JA.update({
   "sla.html.kpi_down_sub": "サンプリング空洞除外 {unk} 分",
   "sla.html.footer_static": "静的データスナップショット · オフラインで開けます · プラットフォームログイン不要",
 })
+
+# ── データソース维护モードおよび SLA 連動 ──
+JA.update({
+  "sla.card_maintenance": "計画的メンテナンス",
+  "sla.html.maint_tip": "🔧 計画的メンテナンス時間は稼働率統計から除外されています：除外 {m} 分 · メンテナンス {n} 回 · 累計メンテナンス時間 {total} 分（メンテナンス中のダウンは障害として数えません）。",
+  "sla.export.col.maintenance": "計画メンテナンス(分)",
+  "sla.export.col.maint_count": "メンテナンス回数",
+  "sla.export.col.maint_total": "累計メンテナンス時間(分)",
+  "sla.export.maintenance_minutes": "計画メンテナンス除外(分)",
+  "sla.export.maintenance_count": "計画メンテナンス回数",
+  "sla.export.maintenance_total": "累計メンテナンス時間(分)",
+})
+JA.update({"sla.html.kpi_maint_sub": "除外 {m} 分 · 累計 {total} 分"})
