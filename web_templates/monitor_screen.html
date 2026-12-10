@@ -3434,7 +3434,12 @@ function relayoutAfterPanelToggle(){
   // 过渡中间帧读取的是旧/中间尺寸，340ms 后补一次重排，确保图表与矩阵按最终
   // 尺寸绘制，避免留下错位或空白。
   setTimeout(function(){
-    try { resizeCanvas(); layoutCharts(); drawTrend(); } catch(e){}
+    try {
+      resizeCanvas(); layoutCharts(); drawTrend();
+      // 数字孪生画布也要按最终容器尺寸重绘：即时重排发生在过渡起始帧，
+      // 若此处不补，画布会停在中间宽度，侧栏收缩后留下拉伸/空白。
+      if (typeof VR !== 'undefined' && VR.isReady()) VR.resize();
+    } catch(e){}
   }, 340);
 }
 function togglePanelCollapse(k){
