@@ -14,15 +14,24 @@
 - 自包含单文件：CSS / JavaScript / 数据 / 品牌 Logo（内联 SVG）全部内嵌，
   不引用任何外部 CDN、远程接口或在线资源；双击即可在浏览器离线打开，
   无需登录平台或连接监控服务器。
-- 专业报告结构：品牌页眉（RaccoonX Logo + 平台名 + 中英文标题 + 时间范围
-  + 统计分组 + 生成时间 + 平台版本）→ 四张 KPI 卡（整体在线率突出显示）
-  → 各实例横向柱状图（CSS 绘制，逐行可分页）→ 实例明细表（跨页重复表头、
-  实例名单行完整显示）→ 宕机记录（空态只占一行）→ 统计口径说明（含数据
-  覆盖不足提示）→ 品牌页脚。
-- 打印优化：``@page{size:A4 landscape}``；柱状图逐行 ``break-inside:avoid``
-  而容器整体允许分页（消除整页空白）；表格 ``thead`` 跨页重复、单行不跨页；
-  工具栏/悬浮提示仅屏幕显示。``autoPrint=1`` 查询参数时加载完成后自动
-  调用浏览器打印（供 /report/sla 报告页导出 PDF 使用）。
+- 企业级报告结构（统一五章节）：
+  1. 数据库运行情况概览（整体在线率 + KPI 指标卡 + 环境在线率对比）
+  2. 各环境可用性统计（生产/测试/开发分组汇总 + 柱状图）
+  3. 数据库异常事件分析（宕机记录表 + 空态说明）
+  4. 数据库实例运行明细（实例明细表，跨页重复表头）
+  5. 统计口径及数据质量说明（统计公式 + 数据覆盖不足提示）
+  章节标题可由模板配置覆盖（``labels['sec_title_*']``）。
+- 三种模板模式（``meta['mode']``）：
+  - ``standard``   标准报告模式（默认）：正式简洁，无平台品牌元素；
+  - ``enterprise`` 企业定制模式：企业 Logo/名称/主色调等品牌自定义；
+  - ``original``   原始品牌模式：保留 DBCheck/RaccoonX 原始品牌展示。
+  品牌显示由 9 项独立开关控制（``meta['brand']``），默认全部关闭
+  （标准无品牌模式），``meta['enterprise']`` 提供企业品牌字段。
+- 打印优化：``@page{size:A4 landscape}``（可由 ``page_orientation`` 切为
+  portrait）；柱状图逐行 ``break-inside:avoid`` 而容器整体允许分页
+  （消除整页空白）；表格 ``thead`` 跨页重复、单行不跨页；工具栏/悬浮提示
+  仅屏幕显示。``autoPrint=1`` 查询参数时加载完成后自动调用浏览器打印
+  （供 /report/sla 报告页导出 PDF 使用）。
 - 安全：所有动态文本（实例名、分组、原因码等）经 ``html.escape`` 转义
   后写入页面；内嵌 JSON 经 ``json.dumps`` 并转义 ``</``，防止提前闭合
   ``<script>`` 标签造成 HTML 注入。报表只含统计数据，不携带连接密码、
@@ -33,7 +42,8 @@
 
 调用方（``modules/web/app.py`` 的 SLA 导出接口与 /report/sla 报告页）
 负责准备 ``meta``：时间范围、生成时间、分组范围显示名、分组显示名
-映射、翻译文案与平台版本信息。
+映射、翻译文案、平台版本信息与报告模板配置（``modules.monitor.
+report_template.build_render_meta`` 生成）。
 """
 
 import datetime
@@ -108,11 +118,12 @@ body{background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;
   font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",
   "Noto Sans CJK SC",-apple-system,Arial,sans-serif}
 .report{max-width:1180px;margin:0 auto;padding:26px 22px 42px}
-/* — 品牌页眉 — */
+/* — 品牌页眉（企业定制模式：企业 Logo/名称 + 报告标题 + 元信息）— */
 .rpt-head{display:flex;align-items:flex-start;gap:16px;padding-bottom:14px;
   border-bottom:2px solid var(--accent);margin-bottom:4px}
 .rpt-brand{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.rpt-logo{width:46px;height:46px;display:block}
+.rpt-logo{width:46px;height:46px;display:block;object-fit:contain}
+.rpt-ent-logo{max-width:150px;max-height:56px;object-fit:contain;display:block}
 .rpt-brand .bname{font-size:16px;font-weight:700;color:var(--accent);line-height:1.1}
 .rpt-brand .bname .bx{color:var(--ok)}
 .rpt-brand .bedition{display:inline-block;margin-left:8px;padding:0 6px;
@@ -124,37 +135,49 @@ body{background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;
 .rpt-titleblock .en-sub{font-size:11px;color:var(--muted);letter-spacing:.4px;margin-bottom:8px}
 .rpt-meta{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted);font-size:12px}
 .rpt-meta b{color:var(--text);font-weight:600}
-/* — KPI 卡 — */
+.rpt-conf{font-size:10px;font-weight:600;color:var(--accent);border:1px solid var(--accent);
+  border-radius:3px;padding:1px 7px;letter-spacing:1px}
+/* — 五章节企业报告：章节标题 + 章节容器 — */
+.sec-block{margin-top:18px}
+h2.sec{font-size:14px;font-weight:600;margin:16px 0 8px;color:var(--text);
+  border-left:3px solid var(--accent);padding-left:8px}
+.sec-desc{color:var(--muted);font-size:12px;margin:0 0 8px}
+/* — KPI 卡（企业商务风：浅边框、无渐变阴影）— */
 .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
   gap:12px;margin:16px 0 4px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;
-  padding:13px 16px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
-.kpi.featured{border:1.5px solid var(--ok);box-shadow:0 2px 8px rgba(0,176,147,.14)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:13px 16px}
+.kpi.featured{border:1.5px solid var(--accent)}
 .kpi .kt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
-.kpi .ico{width:26px;height:26px;border-radius:7px;flex:none;display:inline-flex;
+.kpi .ico{width:26px;height:26px;border-radius:6px;flex:none;display:inline-flex;
   align-items:center;justify-content:center;font-size:13px}
 .kpi .kv{font-size:24px;font-weight:700;margin-top:6px;color:var(--accent)}
-.kpi.featured .kv{font-size:28px;color:var(--ok)}
+.kpi.featured .kv{font-size:28px;color:var(--accent)}
 .kpi .kv.red{color:var(--bad)}.kpi .kv.orange{color:var(--warn)}
 .kpi .ks{color:var(--muted);font-size:11px;margin-top:3px}
-.tip-banner{margin:12px 0 2px;padding:8px 12px;border-radius:8px;font-size:12px;
-  background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.35);color:var(--text)}
+.tip-banner{margin:12px 0 2px;padding:8px 12px;border-radius:6px;font-size:12px;
+  background:rgba(249,115,22,.10);border:1px solid rgba(249,115,22,.30);color:var(--text)}
+/* — 环境汇总小表（各环境可用性统计）— */
+table.rpt.env{margin-top:8px}
+table.rpt.env th:nth-child(1){width:22%}
+table.rpt.env th:nth-child(2){width:18%}
+table.rpt.env th:nth-child(3){width:18%}
+table.rpt.env th:nth-child(4){width:20%}
+table.rpt.env th:nth-child(5){width:22%}
 /* — 工具栏（仅屏幕）— */
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
 .toolbar input[type=search],.toolbar select{height:30px;padding:0 10px;font-size:12px;
-  border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text);
+  border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);
   outline:none}
 .toolbar input[type=search]{width:220px}
 .toolbar input[type=search]:focus,.toolbar select:focus{border-color:var(--accent)}
 .btn{height:30px;padding:0 12px;font-size:12px;border:1px solid var(--line);
-  border-radius:7px;background:var(--card);color:var(--text);cursor:pointer}
+  border-radius:6px;background:var(--card);color:var(--text);cursor:pointer}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-print{margin-left:auto}
-/* — 章节标题 — */
-h2.sec{font-size:14px;font-weight:600;margin:16px 0 8px;color:var(--text)}
 /* — 柱状图（CSS 绘制，逐行可分页）— */
-.chart-box{background:var(--card);border:1px solid var(--line);border-radius:10px;
+.chart-box{background:var(--card);border:1px solid var(--line);border-radius:8px;
   padding:10px 14px}
 .crow{display:flex;align-items:center;gap:10px;min-height:22px;padding:0}
 .cname{width:260px;flex:none;font-size:12px;text-align:right;overflow:hidden;
@@ -164,8 +187,8 @@ h2.sec{font-size:14px;font-weight:600;margin:16px 0 8px;color:var(--text)}
 .cfill{height:100%;border-radius:4px}
 .cval{width:76px;flex:none;font-size:12px;font-weight:600;text-align:right}
 .empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
-/* — 表格 — */
-.twrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card)}
+/* — 表格（企业商务风：细边框、浅灰表头）— */
+.twrap{border:1px solid var(--line);border-radius:8px;overflow:auto;background:var(--card)}
 table.rpt{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 table.rpt th,table.rpt td{padding:5px 12px;border-bottom:1px solid var(--line);
   text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -199,8 +222,8 @@ table.rpt.no-rows .empty-cell{white-space:normal}
 .tag-warn{background:rgba(249,115,22,.15);color:#ea580c}
 code.reason{font-family:Consolas,Menlo,monospace;font-size:11px;background:#f1f5f9;
   padding:1px 6px;border-radius:5px}
-.notes{background:var(--card);border:1px solid var(--line);border-radius:10px;
-  padding:14px 18px;margin-top:24px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:14px 18px;margin-top:12px}
 .notes h2{margin:0 0 8px}
 .notes p{margin:6px 0;color:var(--muted);font-size:12px}
 .rpt-foot{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);
@@ -221,7 +244,7 @@ code.reason{font-family:Consolas,Menlo,monospace;font-size:11px;background:#f1f5
   .btn-print{margin-left:0}
   .rpt-head{flex-direction:column}
 }
-/* — 打印：A4 横向；图表逐行分页；表格表头跨页重复；单行不跨页 — */
+/* — 打印：A4；图表逐行分页；表格表头跨页重复；单行不跨页 — */
 @media print{
   body{background:#fff}
   .report{max-width:none;padding:0}
@@ -242,6 +265,7 @@ code.reason{font-family:Consolas,Menlo,monospace;font-size:11px;background:#f1f5
   .kpi{break-inside:avoid}
   .notes{break-inside:avoid}
   .rpt-head{break-after:avoid}
+  .sec-block{break-inside:avoid}
 }
 @page{size:A4 landscape;margin:10mm}
 """
@@ -537,7 +561,42 @@ def _coverage_tip_html(instances, from_ts, to_ts, labels):
     tpl = labels.get('coverage_tip') or (
         '数据覆盖不足：累计有效监控时长仅为查询周期的 {cov}%，统计结果可能受'
         '监控采集中断或实例长期离线影响，请结合业务确认后再做结论。')
-    return '<div class="tip-banner">📉 %s</div>' % _esc(_fmt_sub(tpl, cov=cov))
+    return '<div class="tip-banner">%s</div>' % _esc(_fmt_sub(tpl, cov=cov))
+
+
+def _env_summary_rows(instances, glabel_fn, labels):
+    """各环境（分组）可用性汇总：纯展示层聚合，不改动 SLA 统计量。
+
+    按分组聚合实例数、累计有效/不可用时长与整体在线率（加权口径，
+    与整体一致：1 − Σ不可用 ÷ Σ有效）。
+    """
+    if not instances:
+        return ('<tr><td colspan="5" class="empty-cell">%s</td></tr>'
+                % _esc(labels.get('no_data', '')))
+    groups = {}
+    for r in instances:
+        g = r.get('group') or 'development'
+        d = groups.setdefault(g, {'count': 0, 'eff': 0.0, 'down': 0.0, 'ins': 0})
+        d['count'] += 1
+        d['eff'] += float(r.get('effective_minutes') or 0)
+        d['down'] += float(r.get('down_minutes') or 0)
+        if r.get('insufficient'):
+            d['ins'] += 1
+    out = []
+    for g in sorted(groups):
+        d = groups[g]
+        eff, down = d['eff'], d['down']
+        pct = '-' if eff <= 0 else '%.2f%%' % ((1 - down / eff) * 100)
+        out.append(
+            '<tr><td>%s</td><td>%s</td><td>%d</td><td>%s min</td><td>%s min</td></tr>' % (
+                _esc(glabel_fn(g)), pct, d['count'],
+                ('%g' % eff), ('%g' % down)))
+    return ''.join(out)
+
+
+def _page_size(orientation):
+    """@page size：A4 横/纵向（企业模板配置 page_orientation 控制）。"""
+    return 'A4 portrait' if str(orientation).lower() == 'portrait' else 'A4 landscape'
 
 
 def render_sla_html(report, meta):
@@ -551,6 +610,11 @@ def render_sla_html(report, meta):
         - group_labels: {分组code: 显示名}
         - version / edition / lang: 平台版本与语言
         - labels: 翻译文案 dict（键见函数内引用，均带兜底默认值）
+        - mode: 模板模式 standard / enterprise / original（缺省 standard）
+        - brand: 9 项品牌显示开关 dict（缺省全部关闭）
+        - enterprise: 企业品牌字段 dict（名称/部门/标题/编号/主色调/
+          页眉页脚/密级/横纵向/编制审核人等，全部可选）
+        - logo_data_uri: 企业 Logo data URI（可选，仅 show_enterprise_logo 时用）
     :return: 完整 HTML 文档字符串（utf-8 安全，无外部资源引用）
     """
     report = report or {}
@@ -564,11 +628,30 @@ def render_sla_html(report, meta):
     def glabel(code):
         return group_labels.get(code) or code or '-'
 
+    # — 模板配置解析（缺省即标准模式、无品牌，向后兼容旧调用）—
+    mode = str(meta.get('mode') or 'standard')
+    if mode not in ('standard', 'enterprise', 'original'):
+        mode = 'standard'
+    brand = dict(meta.get('brand') or {})
+    brand.setdefault('show_enterprise_logo', False)
+    brand.setdefault('show_enterprise_name', False)
+    brand.setdefault('show_platform_logo', False)
+    brand.setdefault('show_platform_name', False)
+    brand.setdefault('show_version', False)
+    brand.setdefault('show_edition', False)
+    brand.setdefault('show_slogan', False)
+    brand.setdefault('show_staff_info', False)
+    brand.setdefault('show_custom_footer', False)
+    ent = dict(meta.get('enterprise') or {})
+
+    def _on(key):
+        return bool(brand.get(key))
+
     lang = _esc(meta.get('lang') or 'zh')
     title = _esc(labels.get('title') or '在线率报表（SLA）')
-    report_title = _esc(labels.get('title_report')
-                        or '数据库在线率统计报告（SLA）')
-    report_sub_en = _esc(labels.get('title_sub_en')
+    report_title = _esc(ent.get('report_title') or labels.get('title_report')
+                         or '数据库在线率统计报告（SLA）')
+    report_sub_en = _esc(ent.get('report_title_en') or labels.get('title_sub_en')
                          or 'Database Availability Report')
     logo_subtitle = _esc(labels.get('logo_subtitle')
                          or '基于 AI 的智能数据库巡检平台')
@@ -576,43 +659,87 @@ def render_sla_html(report, meta):
     edition = _esc(meta.get('edition') or '')
     generated = _esc(meta.get('generated') or '')
     scope_label = _esc(meta.get('scope_label') or '')
+    primary_color = _esc(ent.get('primary_color') or '#0A2A6E')
+    orientation = str(ent.get('page_orientation') or 'landscape').lower()
+    if orientation not in ('landscape', 'portrait'):
+        orientation = 'landscape'
     range_text = '%s ~ %s' % (
         _esc(_ts_text(meta.get('from_ts'))), _esc(_ts_text(meta.get('to_ts'))))
+
+    # — 品牌块（按显示开关组装）—
+    # 企业 Logo：data URI 内嵌（离线可用）；缺省回退内联浣熊 SVG。
+    ent_logo_html = ''
+    if _on('show_enterprise_logo'):
+        logo_uri = meta.get('logo_data_uri') or ''
+        if logo_uri.startswith('data:image/'):
+            ent_logo_html = ('<img class="rpt-ent-logo" src="%s" alt="Logo" '
+                             'style="max-width:150px;max-height:56px;object-fit:contain">'
+                             % _esc(logo_uri))
+        else:
+            ent_logo_html = _LOGO_SVG
+    plat_logo_html = _LOGO_SVG if _on('show_platform_logo') else ''
+    ent_name_html = ('<div class="bname">%s</div>' % _esc(ent.get('enterprise_name'))
+                     ) if _on('show_enterprise_name') and ent.get('enterprise_name') else ''
+    plat_name_html = ('<div class="bname">Raccoon<span class="bx">X</span>%s</div>'
+                      % ('<span class="bedition">%s</span>' % edition if _on('show_edition')
+                         and edition else '')) if _on('show_platform_name') else ''
+    slogan_html = ('<div class="bslogan">%s</div>' % logo_subtitle
+                   ) if _on('show_slogan') else ''
+    conf_html = ('<div class="rpt-conf">%s</div>' % _esc(ent.get('confidentiality'))
+                 ) if ent.get('confidentiality') else ''
+    header_text_html = ('<div class="bslogan">%s</div>' % _esc(ent.get('header_text'))
+                        ) if ent.get('header_text') else ''
+    # 页眉元信息：统计范围/分组/生成时间 + 版本（受开关控制）
     version_span = ('<span>%s：<b>v%s%s</b></span>' % (
         _esc(labels.get('version_label', '平台版本')), version,
-        ('（%s）' % edition) if edition else '')) if version else ''
-
-    # — 品牌块（Logo + 平台名 + 版本徽章 + 标语）—
-    edition_badge = ('<span class="bedition">%s</span>' % edition) if edition else ''
+        ('（%s）' % edition) if edition else '')) if (version and _on('show_version')) else ''
+    meta_items = []
+    if range_text and range_text.strip(' ~'):
+        meta_items.append('<span>%s：<b>%s</b></span>' % (
+            _esc(labels.get('range_label', '统计起止时间')), range_text))
+    if scope_label:
+        meta_items.append('<span>%s：<b>%s</b></span>' % (
+            _esc(labels.get('scope_label', '统计分组')), scope_label))
+    if generated:
+        meta_items.append('<span>%s：<b>%s</b></span>' % (
+            _esc(labels.get('generated', '生成时间')), generated))
+    if ent.get('report_no'):
+        meta_items.append('<span>报告编号：<b>%s</b></span>' % _esc(ent.get('report_no')))
+    if version_span:
+        meta_items.append(version_span)
+    rpt_meta_html = ''.join(meta_items)
 
     # — KPI 汇总卡（与平台页面四卡一致；整体在线率突出显示）—
     overall_pct = ov.get('sla_pct')
     overall_txt = '-' if overall_pct is None else '%s%%' % overall_pct
     kpi_cards = ''.join([
         '<div class="kpi featured"><div class="kt"><span class="ico" '
-        'style="background:linear-gradient(135deg,#00b093,#008f7a);color:#fff">📈</span>%s</div>'
+        'style="background:%s;color:#fff">◆</span>%s</div>'
         '<div class="kv">%s</div><div class="ks">%s</div></div>' % (
+            primary_color,
             _esc(labels.get('card_overall', '整体在线率')), overall_txt,
             _esc(_fmt_sub(labels.get('kpi_overall_sub', ''),
                           eff=ov.get('effective_minutes', 0),
                           mon=ov.get('monitor_minutes', 0)))),
         '<div class="kpi"><div class="kt"><span class="ico" '
-        'style="background:#0A2A6E;color:#fff">🗄️</span>%s</div>'
+        'style="background:#334155;color:#fff">▣</span>%s</div>'
         '<div class="kv">%s</div><div class="ks">%s</div></div>' % (
             _esc(labels.get('card_instances', '受监控实例')),
             ov.get('instance_count', 0),
             _esc(_fmt_sub(labels.get('kpi_instances_sub', ''),
                           n=ov.get('insufficient_count', 0)))),
         '<div class="kpi"><div class="kt"><span class="ico" '
-        'style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff">⚠️</span>%s</div>'
+        'style="background:%s;color:#fff">▲</span>%s</div>'
         '<div class="kv red">%s</div><div class="ks">%s</div></div>' % (
+            '#ef4444',
             _esc(labels.get('card_downtime', '累计宕机次数')),
             ov.get('downtime_count', 0),
             _esc(_fmt_sub(labels.get('kpi_downtime_sub', ''),
                           down=ov.get('down_minutes', 0)))),
         '<div class="kpi"><div class="kt"><span class="ico" '
-        'style="background:linear-gradient(135deg,#f97316,#ea580c);color:#fff">⏱️</span>%s</div>'
+        'style="background:%s;color:#fff">◷</span>%s</div>'
         '<div class="kv orange">%s min</div><div class="ks">%s</div></div>' % (
+            '#f97316',
             _esc(labels.get('card_unavailable', '累计不可用时长')),
             ov.get('down_minutes', 0),
             _esc(_fmt_sub(labels.get('kpi_down_sub', ''),
@@ -622,7 +749,7 @@ def render_sla_html(report, meta):
     # — 提示条：数据不足 + 数据覆盖不足（均为展示层，不改统计口径）—
     tip_html = ''
     if (ov.get('insufficient_count') or 0) > 0:
-        tip_html += ('<div class="tip-banner">⚠️ %s</div>'
+        tip_html += ('<div class="tip-banner">%s</div>'
                      % _esc(labels.get('insufficient_tip', '')))
     tip_html += _coverage_tip_html(
         instances, meta.get('from_ts'), meta.get('to_ts'), labels)
@@ -647,6 +774,9 @@ def render_sla_html(report, meta):
          'ongoing': labels.get('ongoing', '进行中'),
          'recovered': labels.get('recovered', '已恢复')})
     down_table_cls = 'rpt down no-rows' if not downtimes else 'rpt down'
+
+    # — 环境汇总（各环境可用性统计：按分组聚合，纯展示层）—
+    env_rows = _env_summary_rows(instances, glabel, labels)
 
     # — 内嵌数据快照（供本地交互：搜索/分组筛选/排序/悬停提示）—
     payload = {
@@ -684,38 +814,80 @@ def render_sla_html(report, meta):
         ('col_instance', '实例'), ('col_group', '分组'), ('col_down_at', '宕机时间'),
         ('col_recover_at', '恢复时间'), ('col_duration', '不可用时长'),
         ('col_reason', '原因码'), ('col_ongoing', '状态'))]
+    cols_env = [labels.get(k, d) for k, d in (
+        ('col_group', '分组'), ('col_sla', '在线率'), ('col_instances', '实例数'),
+        ('col_effective', '有效监控(分钟)'), ('col_down', '不可用(分钟)'))]
 
-    return """<!DOCTYPE html>
+    # — 品牌页脚（按开关组装：企业名/平台名/版本/标语/自定义页脚/编制审核）—
+    foot_items = []
+    if _on('show_enterprise_name') and ent.get('enterprise_name'):
+        foot_items.append('<span class="brand">%s</span>' % _esc(ent.get('enterprise_name')))
+    elif _on('show_platform_name'):
+        foot_items.append('<span class="brand">RaccoonX</span>')
+    if version and _on('show_version'):
+        foot_items.append('<span>v%s%s</span>' % (version,
+                          ('（%s）' % edition) if _on('show_edition') and edition else ''))
+    if _on('show_slogan'):
+        foot_items.append('<span>%s</span>' % logo_subtitle)
+    if ent.get('footer_text'):
+        foot_items.append('<span>%s</span>' % _esc(ent.get('footer_text')))
+    if not foot_items:
+        foot_items.append('<span>%s</span>' % _esc(labels.get('footer_static', '')))
+    staff_html = ''
+    if _on('show_staff_info'):
+        staff_parts = []
+        if ent.get('department'):
+            staff_parts.append('编制部门：%s' % _esc(ent.get('department')))
+        if ent.get('prepared_by'):
+            staff_parts.append('编制：%s' % _esc(ent.get('prepared_by')))
+        if ent.get('reviewed_by'):
+            staff_parts.append('审核：%s' % _esc(ent.get('reviewed_by')))
+        if staff_parts:
+            staff_html = '<span>%s</span>' % ' · '.join(staff_parts)
+
+    _page_css = '@page{size:%s;margin:10mm}' % _page_size(orientation)
+    _body = """<!DOCTYPE html>
 <html lang="%(lang)s">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>%(title)s - RaccoonX</title>
-<style>%(css)s</style>
+<title>%(title)s</title>
+<style>:root{--accent:%(accent)s}%(css)s</style>
+<style>@@PAGE@@</style>
 </head>
 <body>
 <div class="report">
   <header class="rpt-head">
     <div class="rpt-brand">
-      %(logo_svg)s
-      <span class="bname">Raccoon<span class="bx">X</span>%(edition_badge)s</span>
-      <span class="bslogan">%(logo_subtitle)s</span>
+      %(logo_html)s%(plat_logo_html)s
+      %(ent_name_html)s%(plat_name_html)s
+      %(slogan_html)s%(header_text_html)s
     </div>
     <div class="rpt-titleblock">
       <h1>%(report_title)s</h1>
       <div class="en-sub">%(report_sub_en)s</div>
-      <div class="rpt-meta">
-        <span>%(range_label)s：<b>%(range_text)s</b></span>
-        <span>%(scope_label_txt)s：<b>%(scope_label)s</b></span>
-        <span>%(generated_label)s：<b>%(generated)s</b></span>
-        %(version_span)s
-      </div>
+      %(conf_html)s
+      <div class="rpt-meta">%(rpt_meta_html)s</div>
     </div>
   </header>
 
-  <section class="kpi-grid">%(kpi_cards)s</section>
-  %(tip_html)s
+  <section class="sec-block">
+    <h2 class="sec">%(sec_overview)s</h2>
+    <section class="kpi-grid">%(kpi_cards)s</section>
+    %(tip_html)s
+  </section>
+
+  <section class="sec-block">
+    <h2 class="sec">%(sec_env)s</h2>
+    <div class="twrap">
+      <table class="rpt env">
+        <thead><tr>%(cols_env)s</tr></thead>
+        <tbody>%(env_rows)s</tbody>
+      </table>
+    </div>
+    <div class="chart-box" id="sla-chart" style="margin-top:12px">%(chart_rows)s</div>
+  </section>
 
   <div class="toolbar">
     <input type="search" id="sla-f-q" placeholder="%(search_ph)s" aria-label="%(search_ph)s">
@@ -724,37 +896,41 @@ def render_sla_html(report, meta):
     </select>
     <button type="button" class="btn active" id="sla-sort-asc">%(sort_asc)s</button>
     <button type="button" class="btn" id="sla-sort-desc">%(sort_desc)s</button>
-    <button type="button" class="btn btn-print" id="sla-print">🖨 %(print_btn)s</button>
+    <button type="button" class="btn btn-print" id="sla-print">%(print_btn)s</button>
   </div>
 
-  <h2 class="sec">%(chart_title)s</h2>
-  <div class="chart-box" id="sla-chart">%(chart_rows)s</div>
+  <section class="sec-block">
+    <h2 class="sec">%(sec_downtime)s</h2>
+    <div class="twrap">
+      <table class="%(down_table_cls)s" id="sla-downtime-table">
+        <thead><tr>%(cols_down)s</tr></thead>
+        <tbody>%(down_rows)s</tbody>
+      </table>
+    </div>
+  </section>
 
-  <h2 class="sec">%(table_instance)s</h2>
-  <div class="twrap">
-    <table class="rpt inst" id="sla-instance-table">
-      <thead><tr>%(cols_inst)s</tr></thead>
-      <tbody id="sla-tbody">%(tbody_rows)s</tbody>
-    </table>
-  </div>
+  <section class="sec-block">
+    <h2 class="sec">%(sec_instance)s</h2>
+    <div class="twrap">
+      <table class="rpt inst" id="sla-instance-table">
+        <thead><tr>%(cols_inst)s</tr></thead>
+        <tbody id="sla-tbody">%(tbody_rows)s</tbody>
+      </table>
+    </div>
+  </section>
 
-  <h2 class="sec">%(table_downtime)s</h2>
-  <div class="twrap">
-    <table class="%(down_table_cls)s" id="sla-downtime-table">
-      <thead><tr>%(cols_down)s</tr></thead>
-      <tbody>%(down_rows)s</tbody>
-    </table>
-  </div>
-
-  <section class="notes">
-    <h2 class="sec" style="margin-top:0">%(method_title)s</h2>
-    <p>%(method_note)s</p>
-    <p>%(gap_note)s</p>
+  <section class="sec-block">
+    <h2 class="sec">%(sec_method)s</h2>
+    <section class="notes">
+      <p>%(method_note)s</p>
+      <p>%(gap_note)s</p>
+    </section>
   </section>
 
   <footer class="rpt-foot">
-    <span><span class="brand">RaccoonX</span>%(version_suffix)s · %(logo_subtitle)s</span>
-    <span>%(footer_static)s · %(generated_label)s %(generated)s</span>
+    %(foot_items)s
+    %(staff_html)s
+    <span>%(generated_label)s %(generated)s</span>
   </footer>
 </div>
 <div id="sla-tip" role="tooltip"></div>
@@ -765,41 +941,45 @@ def render_sla_html(report, meta):
 """ % {
         'lang': lang,
         'title': title,
+        'accent': primary_color,
         'css': _CSS,
-        'logo_svg': _LOGO_SVG,
-        'edition_badge': edition_badge,
-        'logo_subtitle': logo_subtitle,
+        'logo_html': ent_logo_html,
+        'plat_logo_html': plat_logo_html,
+        'ent_name_html': ent_name_html,
+        'plat_name_html': plat_name_html,
+        'slogan_html': slogan_html,
+        'header_text_html': header_text_html,
         'report_title': report_title,
         'report_sub_en': report_sub_en,
-        'range_label': _esc(labels.get('range_label', '统计起止时间')),
-        'range_text': range_text,
-        'generated_label': _esc(labels.get('generated', '生成时间')),
-        'generated': generated,
-        'scope_label_txt': _esc(labels.get('scope_label', '统计分组')),
-        'scope_label': scope_label,
-        'version_span': version_span,
+        'conf_html': conf_html,
+        'rpt_meta_html': rpt_meta_html,
+        'sec_overview': _esc(labels.get('sec_overview', '一、数据库运行情况概览')),
+        'sec_env': _esc(labels.get('sec_env', '二、各环境可用性统计')),
+        'sec_downtime': _esc(labels.get('sec_downtime', '三、数据库异常事件分析')),
+        'sec_instance': _esc(labels.get('sec_instance', '四、数据库实例运行明细')),
+        'sec_method': _esc(labels.get('sec_method', '五、统计口径及数据质量说明')),
         'kpi_cards': kpi_cards,
         'tip_html': tip_html,
+        'cols_env': ''.join('<th>%s</th>' % _esc(c) for c in cols_env),
+        'env_rows': env_rows,
+        'chart_rows': chart_rows,
         'search_ph': _esc(labels.get('search_ph', '搜索实例名称…')),
         'filter_group': _esc(labels.get('filter_group', '全部分组')),
         'sort_asc': _esc(labels.get('sort_asc', '↑ 低 → 高')),
         'sort_desc': _esc(labels.get('sort_desc', '↓ 高 → 低')),
         'print_btn': _esc(labels.get('print_btn', '打印 / 另存为 PDF')),
-        'chart_title': _esc(labels.get('chart_title', '各实例在线率')),
-        'chart_rows': chart_rows,
-        'table_instance': _esc(labels.get('table_instance', '实例明细')),
-        'cols_inst': ''.join('<th>%s</th>' % _esc(c) for c in cols_inst),
-        'tbody_rows': tbody_rows,
-        'table_downtime': _esc(labels.get('table_downtime', '宕机记录')),
         'down_table_cls': down_table_cls,
         'cols_down': ''.join('<th>%s</th>' % _esc(c) for c in cols_down),
         'down_rows': down_rows,
-        'method_title': _esc(labels.get('method_title', '统计口径说明')),
+        'cols_inst': ''.join('<th>%s</th>' % _esc(c) for c in cols_inst),
+        'tbody_rows': tbody_rows,
         'method_note': _esc(labels.get('method_note', '')),
         'gap_note': _esc(labels.get('gap_note', '')),
-        'version_suffix': (' v%s%s' % (version, ('（%s）' % edition) if edition else ''))
-        if version else '',
-        'footer_static': _esc(labels.get('footer_static', '')),
+        'foot_items': ''.join(foot_items),
+        'staff_html': staff_html,
+        'generated_label': _esc(labels.get('generated', '生成时间')),
+        'generated': generated,
         'data_json': data_json,
         'js': _JS,
     }
+    return _body.replace('@@PAGE@@', _page_css)

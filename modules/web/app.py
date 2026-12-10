@@ -7027,6 +7027,9 @@ def report_sla_page():
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         ctx = _sla_html_context(report, request.args.get('group'))
         from modules.monitor.sla_html_report import render_sla_html
+        from modules.monitor.report_template import build_render_meta
+        tpl_meta = build_render_meta(
+            report, from_ts, to_ts, group_label=ctx['scope_label'])
         html_body = render_sla_html(report, {
             'from_ts': from_ts, 'to_ts': to_ts,
             'generated': generated,
@@ -7035,6 +7038,10 @@ def report_sla_page():
             'version': __version__, 'edition': EDITION,
             'lang': ctx['lang'],
             'labels': ctx['labels'],
+            'mode': tpl_meta['mode'],
+            'brand': tpl_meta['brand'],
+            'enterprise': tpl_meta['enterprise'],
+            'logo_data_uri': tpl_meta['logo_data_uri'],
         })
         resp = Response(html_body.encode('utf-8'), mimetype='text/html')
         resp.headers['Cache-Control'] = 'no-store'
@@ -7117,7 +7124,11 @@ def api_dashboard_sla_export():
             # xlsx/csv 数据一致；渲染为自包含单文件（内嵌 CSS/JS/数据）。
             # 文案/分组/范围与 /report/sla 报告页共用 _sla_html_context。
             from modules.monitor.sla_html_report import render_sla_html
+            from modules.monitor.report_template import (
+                build_render_meta, build_file_name, DEFAULT_FILE_NAME_PREFIX)
             ctx = _sla_html_context(report, request.args.get('group'))
+            tpl_meta = build_render_meta(
+                report, from_ts, to_ts, group_label=ctx['scope_label'])
             html_body = render_sla_html(report, {
                 'from_ts': from_ts, 'to_ts': to_ts,
                 'generated': generated,
@@ -7126,14 +7137,19 @@ def api_dashboard_sla_export():
                 'version': __version__, 'edition': EDITION,
                 'lang': ctx['lang'],
                 'labels': ctx['labels'],
+                'mode': tpl_meta['mode'],
+                'brand': tpl_meta['brand'],
+                'enterprise': tpl_meta['enterprise'],
+                'logo_data_uri': tpl_meta['logo_data_uri'],
             })
-            try:
-                d_from = datetime.datetime.fromtimestamp(from_ts).strftime('%Y%m%d')
-                d_to = datetime.datetime.fromtimestamp(to_ts).strftime('%Y%m%d')
-            except (OSError, OverflowError, ValueError):
-                d_from = d_to = datetime.datetime.now().strftime('%Y%m%d')
-            fname = 'RaccoonX_SLA_%s_%s_%s.html' % (
-                _sla_file_group_code(request.args.get('group')), d_from, d_to)
+            # 文件名：数据库运行可用性分析报告_统计分组_开始_结束（标准模式
+            # 不含 RaccoonX 前缀；企业定制模式用自定义标题前缀）。
+            prefix = (tpl_meta['enterprise'].get('report_title')
+                      or DEFAULT_FILE_NAME_PREFIX)
+            group_code = _sla_file_group_code(request.args.get('group'))
+            fname = '%s_%s_%s.html' % (
+                build_file_name(prefix, group_code, from_ts, to_ts),
+            )
             resp = Response(html_body.encode('utf-8'), mimetype='text/html')
             resp.headers['Content-Disposition'] = 'attachment; filename="%s"' % fname
             return resp
