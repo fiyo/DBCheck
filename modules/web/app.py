@@ -6651,6 +6651,10 @@ def monitor_screen_page():
                               default='webui.home_dashboard_collapse')
     S['panel_expand'] = _t('webui.screen_panel_expand',
                             default='webui.home_dashboard_expand')
+    # 数据源维护模式：矩阵筛选芯片 + 健康矩阵徽标文案（缺键时中文兜底，同 issue #77 惯例）
+    S['f_maint'] = _t('webui.screen_maint_filter', default='维护')
+    S['maint_badge'] = _t('webui.screen_maint_badge', default='维护中')
+    S['maint_paused_badge'] = _t('webui.screen_maint_paused_badge', default='监控停用')
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])
@@ -6928,7 +6932,7 @@ def _sla_html_context(report, group_raw):
     labels = {
         'title': T('webui.sla_title', default='在线率报表（SLA）'),
         'title_report': T('sla.html.title_report',
-                          default='数据库在线率统计报告（SLA）'),
+                          default='数据库运行可用性分析报告'),
         'title_sub_en': T('sla.html.title_sub_en',
                           default='Database Availability Report'),
         'logo_subtitle': T('webui.logo_subtitle',
@@ -7004,6 +7008,21 @@ def _sla_html_context(report, group_raw):
         'search_ph': T('sla.html.search_ph', default='搜索实例名称…'),
         'footer_static': T('sla.html.footer_static',
                            default='静态数据快照 · 可离线打开 · 无需登录平台'),
+        # — 企业级报告模板：五章节标题 / 环境汇总表 / 品牌字段标签 —
+        'sec1_title': T('sla.html.sec1_title', default='一、数据库运行情况概览'),
+        'sec2_title': T('sla.html.sec2_title', default='二、各环境可用性统计'),
+        'sec3_title': T('sla.html.sec3_title', default='三、数据库异常事件分析'),
+        'sec4_title': T('sla.html.sec4_title', default='四、数据库实例运行明细'),
+        'sec5_title': T('sla.html.sec5_title', default='五、统计口径及数据质量说明'),
+        'env_col_group': T('sla.html.env_col_group', default='环境/分组'),
+        'env_col_instances': T('sla.html.env_col_instances', default='实例数'),
+        'env_col_effective': T('sla.html.env_col_effective', default='有效监控时长'),
+        'env_col_down': T('sla.html.env_col_down', default='不可用时长'),
+        'env_col_sla': T('sla.html.env_col_sla', default='加权在线率'),
+        'report_no_label': T('sla.html.report_no_label', default='报告编号'),
+        'edition_label': T('sla.html.edition_label', default='版本类型'),
+        'prepared_by_label': T('sla.html.prepared_by_label', default='编制人员'),
+        'reviewed_by_label': T('sla.html.reviewed_by_label', default='审核人员'),
     }
     return {
         'labels': labels,
@@ -7031,6 +7050,10 @@ def report_sla_page():
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         ctx = _sla_html_context(report, request.args.get('group'))
         from modules.monitor.sla_html_report import render_sla_html
+        # 报告模板配置（全局公共）：模式/品牌开关/企业字段/Logo data URI
+        from modules.monitor.report_template import build_render_meta
+        tpl_meta = build_render_meta(report, from_ts, to_ts,
+                                     group_label=ctx['scope_label'])
         html_body = render_sla_html(report, {
             'from_ts': from_ts, 'to_ts': to_ts,
             'generated': generated,
@@ -7039,6 +7062,10 @@ def report_sla_page():
             'version': __version__, 'edition': EDITION,
             'lang': ctx['lang'],
             'labels': ctx['labels'],
+            'mode': tpl_meta['mode'],
+            'brand': tpl_meta['brand'],
+            'enterprise': tpl_meta['enterprise'],
+            'logo_data_uri': tpl_meta['logo_data_uri'],
         })
         resp = Response(html_body.encode('utf-8'), mimetype='text/html')
         resp.headers['Cache-Control'] = 'no-store'
@@ -7130,9 +7157,14 @@ def api_dashboard_sla_export():
         if fmt == 'html':
             # 独立 HTML 报告：复用同一次 build_sla_report 结果，保证与
             # xlsx/csv 数据一致；渲染为自包含单文件（内嵌 CSS/JS/数据）。
-            # 文案/分组/范围与 /report/sla 报告页共用 _sla_html_context。
+            # 文案/分组/范围与 /report/sla 报告页共用 _sla_html_context；
+            # 模板模式/品牌开关/企业字段来自全局报告模板配置。
             from modules.monitor.sla_html_report import render_sla_html
+            from modules.monitor.report_template import (
+                build_render_meta, build_file_name, DEFAULT_FILE_NAME_PREFIX)
             ctx = _sla_html_context(report, request.args.get('group'))
+            tpl_meta = build_render_meta(report, from_ts, to_ts,
+                                         group_label=ctx['scope_label'])
             html_body = render_sla_html(report, {
                 'from_ts': from_ts, 'to_ts': to_ts,
                 'generated': generated,
@@ -7141,14 +7173,17 @@ def api_dashboard_sla_export():
                 'version': __version__, 'edition': EDITION,
                 'lang': ctx['lang'],
                 'labels': ctx['labels'],
+                'mode': tpl_meta['mode'],
+                'brand': tpl_meta['brand'],
+                'enterprise': tpl_meta['enterprise'],
+                'logo_data_uri': tpl_meta['logo_data_uri'],
             })
-            try:
-                d_from = datetime.datetime.fromtimestamp(from_ts).strftime('%Y%m%d')
-                d_to = datetime.datetime.fromtimestamp(to_ts).strftime('%Y%m%d')
-            except (OSError, OverflowError, ValueError):
-                d_from = d_to = datetime.datetime.now().strftime('%Y%m%d')
-            fname = 'RaccoonX_SLA_%s_%s_%s.html' % (
-                _sla_file_group_code(request.args.get('group')), d_from, d_to)
+            # 默认文件名：数据库运行可用性分析报告_ALL_20261110_20261210.html
+            # （标准模式不含 RaccoonX 前缀；企业配置了报告标题则用其作前缀）
+            group_code = _sla_file_group_code(request.args.get('group'))
+            prefix = (tpl_meta['enterprise'].get('report_title') or '').strip() \
+                or DEFAULT_FILE_NAME_PREFIX
+            fname = build_file_name(prefix, group_code, from_ts, to_ts) + '.html'
             resp = Response(html_body.encode('utf-8'), mimetype='text/html')
             resp.headers['Content-Disposition'] = 'attachment; filename="%s"' % fname
             return resp
@@ -7204,6 +7239,166 @@ def api_dashboard_sla_export():
         return resp
     except ValueError as e:
         return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)[:300]}), 500
+
+
+# ── 报告模板配置 API（全局公共，企业级报告模板及品牌自定义）──────
+
+@app.route('/api/report/template', methods=['GET'])
+def api_get_report_template():
+    """获取报告模板配置（全局公共；所有登录用户可读，用于预览）。"""
+    try:
+        from modules.monitor.report_template import get_config, TEMPLATE_MODES, BRAND_TOGGLES
+        cfg = get_config()
+        return jsonify({'success': True, 'data': {
+            'config': cfg,
+            'modes': [{'key': k, 'label': v} for k, v in TEMPLATE_MODES.items()],
+            'brand_toggles': list(BRAND_TOGGLES.keys()),
+        }})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)})
+
+
+@app.route('/api/report/template', methods=['POST'])
+def api_save_report_template():
+    """保存报告模板配置（写操作仅管理员）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能修改全局报告模板配置'}), 403
+        from modules.monitor.report_template import save_config
+        d = request.json or {}
+        node = save_config(d)
+        if node is None:
+            return jsonify({'success': False, 'message': '报告模板配置保存失败'}), 400
+        return jsonify({'success': True, 'message': '报告模板配置已保存',
+                        'data': node})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/report/template/reset', methods=['POST'])
+def api_reset_report_template():
+    """恢复默认报告模板配置（写操作仅管理员）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能修改全局报告模板配置'}), 403
+        from modules.monitor.report_template import reset_config
+        cfg = reset_config()
+        return jsonify({'success': True, 'message': '已恢复默认报告模板配置',
+                        'data': cfg})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/report/template/logo', methods=['POST'])
+def api_upload_report_logo():
+    """上传企业 Logo（写操作仅管理员；类型/大小校验 + SVG 净化）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能上传企业 Logo'}), 403
+        from modules.monitor.report_template import save_logo, load_logo_data_uri
+        f = request.files.get('logo') or request.files.get('file')
+        if f is None or not f.filename:
+            return jsonify({'success': False, 'message': '未选择 Logo 文件'})
+        content = f.read()
+        ok, msg = save_logo(content, f.mimetype)
+        if not ok:
+            return jsonify({'success': False, 'message': msg}), 400
+        return jsonify({'success': True, 'message': msg,
+                        'data': {'logo_data_uri': load_logo_data_uri()}})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/report/template/logo', methods=['DELETE'])
+def api_delete_report_logo():
+    """删除企业 Logo（写操作仅管理员）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能删除企业 Logo'}), 403
+        from modules.monitor.report_template import delete_logo
+        delete_logo()
+        return jsonify({'success': True, 'message': '企业 Logo 已删除'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/report/template/logo/file', methods=['GET'])
+def api_get_report_logo_file():
+    """读取已存企业 Logo 原始文件（用于界面预览；内嵌报告时转 data URI）。"""
+    try:
+        from modules.monitor.report_template import load_logo_data_uri
+        uri = load_logo_data_uri()
+        if not uri:
+            return jsonify({'success': False, 'message': '尚未上传企业 Logo'})
+        return jsonify({'success': True, 'data': {'logo_data_uri': uri}})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)})
+
+
+@app.route('/api/report/template/preview', methods=['GET'])
+def api_preview_report_template():
+    """报告模板实时预览：按当前配置渲染一份示例 HTML 报告。
+
+    预览使用示例数据（不读取真实监控数据），只反映模板/品牌样式效果；
+    真实导出走 /report/sla 或 /api/dashboard/sla/export?format=html。
+    """
+    try:
+        from modules.monitor.report_template import get_config, build_render_meta
+        from modules.monitor.sla_html_report import render_sla_html
+        cfg = get_config()
+        # 示例数据：与真实导出同构，保证预览即所得
+        report = {
+            'overall': {'sla_pct': 99.95, 'instance_count': 2, 'insufficient_count': 0,
+                        'downtime_count': 1, 'down_minutes': 12,
+                        'effective_minutes': 43200, 'monitor_minutes': 30,
+                        'unknown_minutes': 60},
+            'instances': [
+                {'iid': 'demo-prod', 'name': '生产实例-示例', 'group': 'production',
+                 'db_type': 'MySQL', 'sla_pct': 99.98, 'effective_minutes': 43200,
+                 'down_minutes': 5, 'monitor_minutes': 10, 'unknown_minutes': 0,
+                 'downtime_count': 1, 'insufficient': False},
+                {'iid': 'demo-test', 'name': '测试实例-示例', 'group': 'test',
+                 'db_type': 'PostgreSQL', 'sla_pct': 99.90, 'effective_minutes': 43200,
+                 'down_minutes': 7, 'monitor_minutes': 20, 'unknown_minutes': 60,
+                 'downtime_count': 0, 'insufficient': False},
+            ],
+            'downtimes': [
+                {'iid': 'demo-prod', 'name': '生产实例-示例', 'group': 'production',
+                 'down_ts': 1765324800.0, 'recover_ts': 1765325100.0,
+                 'duration_minutes': 5, 'reason_code': 'DOWN', 'ongoing': False},
+            ],
+        }
+        import time as _time
+        now = _time.time()
+        tpl_meta = build_render_meta(report, now - 30 * 86400, now,
+                                     group_label='全部分组')
+        from i18n import get_lang
+        labels = _sla_html_context(report, '')['labels']
+        body = render_sla_html(report, {
+            'from_ts': now - 30 * 86400, 'to_ts': now,
+            'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'scope_label': '全部分组',
+            'group_labels': {'production': '生产', 'test': '测试',
+                             'development': '开发'},
+            'version': __version__, 'edition': EDITION,
+            'lang': get_lang(),
+            'labels': labels,
+            'mode': tpl_meta['mode'],
+            'brand': tpl_meta['brand'],
+            'enterprise': tpl_meta['enterprise'],
+            'logo_data_uri': tpl_meta['logo_data_uri'],
+        })
+        resp = Response(body.encode('utf-8'), mimetype='text/html')
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
     except Exception as e:
         import traceback
         traceback.print_exc()

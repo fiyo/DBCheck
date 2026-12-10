@@ -1,0 +1,393 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
+# Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
+
+"""
+企业级报告模板配置模块（全局公共，不绑定 SLA 单一报表）。
+
+设计要点
+--------
+- **全局公共**：本模块只描述「报告长什么样」（模板模式、品牌字段、排版），
+  不依赖 SLA 统计逻辑；未来巡检报告、容量报告等可复用同一套配置与渲染元数据。
+- **持久化策略**：
+  - 结构化配置存入主配置文件 ``dbc_config.json`` 的 ``report_template`` 节点
+    （路径锚定 ``DATA_DIR``，与 instances.db 同域；Docker 重建/打包升级不丢失），
+    读写模式与 ``modules/notify`` 一致：读-改-写只替换本节点、原子写回。
+  - 企业 Logo 二进制单独存 ``data/report_logo/logo.bin``（图片属二进制资产，
+    不混入 JSON；独立文件便于替换且不污染配置结构）。内嵌报告时转 data URI。
+- **三种模板模式**：standard（标准报告，默认：正式简洁、不含平台品牌）/
+  enterprise（企业定制：企业 Logo+名称+标题+主色调）/ original（原始品牌：
+  保留 RaccoonX 平台品牌展示）。模式之外还有 9 项独立品牌显示开关，
+  可单独控制任一品牌元素。
+- **安全**：Logo 上传校验文件类型/大小，SVG 做安全净化（剥离脚本、事件属性、
+  危险协议与容器元素），杜绝嵌入可执行内容；配置字段白名单过滤，未知键忽略。
+- **口径忠实**：本模块只提供渲染元数据（模式/品牌/企业字段），不触碰任何
+  统计计算；报告中的数字始终来自 ``build_sla_report`` 等统计模块。
+"""
+
+import base64
+import datetime
+import json
+import os
+import re
+from pathlib import Path
+
+from modules.core.paths import DBC_CONFIG_PATH, DATA_DIR
+
+# ── 常量 ────────────────────────────────────────────────────────────────────
+
+#: 三种报告模板模式（key → 中文名）
+TEMPLATE_MODES = {
+    'standard': '标准报告模式',
+    'enterprise': '企业定制模式',
+    'original': '原始品牌模式',
+}
+
+#: 9 项独立品牌显示开关（key → 默认值；全部默认关闭 = 标准无品牌报告模式）。
+#: 开启原始品牌展示能力时，须保留原项目许可证及署名（AGENTS.md 约束）。
+BRAND_TOGGLES = {
+    'show_enterprise_logo': False,   # 企业 Logo
+    'show_enterprise_name': False,   # 企业名称
+    'show_platform_logo': False,     # 平台 Logo（RaccoonX 浣熊 SVG）
+    'show_platform_name': False,     # 平台品牌名（RaccoonX）
+    'show_version': False,           # 平台版本号
+    'show_edition': False,           # community 社区版标识
+    'show_slogan': False,            # 平台宣传语
+    'show_staff_info': False,        # 编制及审核信息
+    'show_custom_footer': False,     # 自定义页脚文本
+}
+
+#: 默认配置（所有可选项都有默认值，不硬编码任何企业信息）
+DEFAULT_CONFIG = {
+    'mode': 'standard',
+    'brand': dict(BRAND_TOGGLES),
+    'enterprise': {
+        'logo_data': '',                 # 仅存 data URI 或空；二进制在 logo.bin
+        'enterprise_name': '',
+        'department': '',
+        'report_title': '',              # 中文报告标题（空 → 用默认「数据库运行可用性分析报告」）
+        'report_title_en': '',           # 英文报告副标题
+        'report_no': '',                 # 报告编号
+        'prepared_by': '',               # 编制人员
+        'reviewed_by': '',               # 审核人员
+        'primary_color': '#0A2A6E',      # 报告主色调（默认深蓝）
+        'header_text': '',               # 自定义页眉文本
+        'footer_text': '',               # 自定义页脚文本
+        'confidentiality': '',           # 报告密级（空 → 不显示密级徽章）
+        'page_orientation': 'landscape',  # A4 横纵向：landscape / portrait
+    },
+}
+
+#: 保存时允许的顶层键（白名单）
+_CONFIG_KEYS = ('mode', 'brand', 'enterprise')
+
+#: Logo 上传限制
+MAX_LOGO_BYTES = 1024 * 1024  # 1 MB
+ALLOWED_LOGO_TYPES = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/svg+xml': 'svg',
+}
+
+#: 默认导出文件名前缀（标准模式不含任何品牌前缀）
+DEFAULT_FILE_NAME_PREFIX = '数据库运行可用性分析报告'
+
+#: Logo 存储路径（独立二进制文件，不进 git）
+LOGO_DIR = DATA_DIR / 'report_logo'
+LOGO_FILE = LOGO_DIR / 'logo.bin'
+
+#: 合法主色调（hex #RGB 或 #RRGGBB）
+_COLOR_RE = re.compile(r'^#[0-9A-Fa-f]{6}$|^#[0-9A-Fa-f]{3}$')
+
+#: 允许的页面方向
+_ORIENTATIONS = ('landscape', 'portrait')
+
+
+# ── 底层读写（与 modules/notify 相同的健壮模式）──────────────────────────────
+
+def _read_config_file():
+    """读 dbc_config.json；瞬时损坏时重试一次；文件持续不可读返回 None。
+
+    返回 None 表示「不要写入」（调用方应放弃保存而不是覆盖坏文件）。
+    """
+    for attempt in (0, 1):
+        try:
+            with open(DBC_CONFIG_PATH, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except FileNotFoundError:
+            return {}
+        except (json.JSONDecodeError, OSError, ValueError):
+            if attempt == 1:
+                return None
+            # 瞬时损坏：短暂等待后重试一次（可能被并发写占用）
+            import time
+            time.sleep(0.2)
+
+
+def _atomic_write_json(path, data):
+    """临时文件 + os.replace 原子写，避免写一半崩溃导致配置损坏。"""
+    tmp = Path(str(path) + '.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+    os.replace(str(tmp), str(path))
+
+
+def _load_raw():
+    """读配置文件的 report_template 节点原始 dict（不做默认值合并）。"""
+    data = _read_config_file()
+    if data is None:
+        return None
+    node = data.get('report_template')
+    return node if isinstance(node, dict) else {}
+
+
+def _merge_defaults(node):
+    """把节点与默认配置深度合并（未知键丢弃，缺失键取默认）。"""
+    node = node or {}
+    mode = node.get('mode')
+    if mode not in TEMPLATE_MODES:
+        mode = DEFAULT_CONFIG['mode']
+    brand_in = node.get('brand') or {}
+    brand = {}
+    for k, default in BRAND_TOGGLES.items():
+        brand[k] = bool(brand_in.get(k, default))
+    ent_in = node.get('enterprise') or {}
+    ent = {}
+    ent['enterprise_name'] = _text(ent_in.get('enterprise_name'), 100)
+    ent['department'] = _text(ent_in.get('department'), 100)
+    ent['report_title'] = _text(ent_in.get('report_title'), 120)
+    ent['report_title_en'] = _text(ent_in.get('report_title_en'), 160)
+    ent['report_no'] = _text(ent_in.get('report_no'), 60)
+    ent['prepared_by'] = _text(ent_in.get('prepared_by'), 60)
+    ent['reviewed_by'] = _text(ent_in.get('reviewed_by'), 60)
+    ent['header_text'] = _text(ent_in.get('header_text'), 160)
+    ent['footer_text'] = _text(ent_in.get('footer_text'), 160)
+    ent['confidentiality'] = _text(ent_in.get('confidentiality'), 30)
+    color = ent_in.get('primary_color')
+    if not (isinstance(color, str) and _COLOR_RE.match(color)):
+        color = DEFAULT_CONFIG['enterprise']['primary_color']
+    ent['primary_color'] = color
+    orient = ent_in.get('page_orientation')
+    ent['page_orientation'] = orient if orient in _ORIENTATIONS else 'landscape'
+    return {'mode': mode, 'brand': brand, 'enterprise': ent}
+
+
+def _text(v, maxlen):
+    """字符串字段清洗：非 str → 空串；strip + 截断。"""
+    if not isinstance(v, str):
+        return ''
+    return v.strip()[:maxlen]
+
+
+# ── 对外 API ─────────────────────────────────────────────────────────────────
+
+def get_config():
+    """返回合并默认值后的完整配置（含 Logo 存在性信息，供前端回显）。"""
+    cfg = _merge_defaults(_load_raw() or {})
+    logo_info = {'exists': False, 'type': '', 'data_uri': ''}
+    if LOGO_FILE.exists():
+        try:
+            st = LOGO_FILE.stat()
+            logo_info['exists'] = True
+            logo_info['size'] = st.st_size
+            mime = _sniff_logo_type(_read_logo_bytes())
+            logo_info['type'] = mime.split('/')[-1] if mime else ''
+            uri = load_logo_data_uri()
+            if uri:
+                logo_info['data_uri'] = uri
+        except OSError:
+            pass
+    cfg['logo'] = logo_info
+    return cfg
+
+
+def save_config(cfg):
+    """保存配置（白名单字段；只替换 report_template 节点）。
+
+    成功返回合并默认值后的完整配置 dict，失败返回 None（含日志）。
+    配置文件持续不可读时放弃保存，不覆盖原文件。
+    """
+    if not isinstance(cfg, dict):
+        return None
+    merged = {}
+    for k in _CONFIG_KEYS:
+        if k in cfg:
+            merged[k] = cfg[k]
+    if not merged:
+        return None
+    data = _read_config_file()
+    if data is None:
+        return None
+    node = _merge_defaults({**(data.get('report_template') or {}), **merged})
+    data['report_template'] = node
+    try:
+        _atomic_write_json(DBC_CONFIG_PATH, data)
+    except OSError:
+        return None
+    return node
+
+
+def reset_config():
+    """恢复默认配置并删除已存 Logo；返回恢复后的配置。"""
+    data = _read_config_file()
+    if data is None:
+        data = {}
+    data['report_template'] = _merge_defaults({})
+    try:
+        _atomic_write_json(DBC_CONFIG_PATH, data)
+    except OSError:
+        pass  # 恢复默认失败不阻断（下次读取仍按默认合并）
+    delete_logo()
+    return get_config()
+
+
+# ── Logo 存储 ─────────────────────────────────────────────────────────────────
+
+def _read_logo_bytes():
+    try:
+        with open(LOGO_FILE, 'rb') as f:
+            return f.read()
+    except OSError:
+        return b''
+
+
+def _sniff_logo_type(raw):
+    """按文件头魔数二次校验（不信任浏览器上报的 mimetype）。"""
+    if not raw:
+        return ''
+    if raw[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'image/png'
+    if raw[:3] == b'\xff\xd8\xff':
+        return 'image/jpeg'
+    try:
+        text = raw[:512].decode('utf-8')
+    except UnicodeDecodeError:
+        return ''
+    if '<svg' in text.lower():
+        return 'image/svg+xml'
+    return ''
+
+
+def _sanitize_svg(text):
+    """SVG 安全净化：剥离脚本、事件属性、危险协议与容器元素。
+
+    规则（按序应用）：
+    1. 删除 <script>…</script> 整段；
+    2. 删除 on* 事件属性（onclick=… 等）；
+    3. 把 javascript: / vbscript: / data:text/html 等危险协议替换为空；
+    4. 删除可携带脚本的容器元素：foreignObject / use / iframe / embed / object /
+       animate / set / handler；
+    5. 删除 CSS expression()（旧式 IE 动态求值）。
+    """
+    text = re.sub(r'<script\b[^>]*>.*?</script\s*>', '', text,
+                  flags=re.I | re.S)
+    text = re.sub(r'\son\w+\s*=\s*"[^"]*"', '', text)
+    text = re.sub(r"\son\w+\s*=\s*'[^']*'", '', text)
+    text = re.sub(r'\son\w+\s*=\s*[^\s>]+', '', text)
+    text = re.sub(r'(javascript|vbscript)\s*:', '', text, flags=re.I)
+    text = re.sub(r'data\s*:\s*text/html', 'data:', text, flags=re.I)
+    for tag in ('foreignobject', 'use', 'iframe', 'embed', 'object',
+                'animate', 'set', 'handler'):
+        text = re.sub(r'<%s\b[^>]*>.*?</%s\s*>' % (tag, tag), '', text,
+                      flags=re.I | re.S)
+        text = re.sub(r'<%s\b[^>]*/>' % tag, '', text, flags=re.I)
+    text = re.sub(r'expression\s*\([^)]*\)', '', text, flags=re.I)
+    return text
+
+
+def save_logo(content, mimetype):
+    """校验并保存企业 Logo。返回 (True, 消息) 或 (False, 消息)。
+
+    校验链：mimetype 白名单 → 大小上限 → 文件头魔数二次校验 →
+    SVG 安全净化 → 原子落盘。
+    """
+    if not content:
+        return False, 'Logo 文件内容为空'
+    mime = (mimetype or '').split(';')[0].strip().lower()
+    if mime not in ALLOWED_LOGO_TYPES:
+        return False, ('不支持的 Logo 文件类型：%s（仅支持 PNG / JPG / SVG）'
+                       % (mimetype or '未知'))
+    if len(content) > MAX_LOGO_BYTES:
+        return False, 'Logo 文件过大（上限 %d KB），请压缩后重试' % (
+            MAX_LOGO_BYTES // 1024)
+    sniffed = _sniff_logo_type(content)
+    if not sniffed:
+        return False, 'Logo 文件内容无法识别（文件头校验失败），请重新导出后再上传'
+    if sniffed == 'image/svg+xml':
+        try:
+            text = content.decode('utf-8')
+        except UnicodeDecodeError:
+            return False, 'SVG Logo 必须为 UTF-8 文本编码'
+        content = _sanitize_svg(text).encode('utf-8')
+    try:
+        LOGO_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(LOGO_FILE) + '.tmp')
+        with open(tmp, 'wb') as f:
+            f.write(content)
+        os.replace(str(tmp), str(LOGO_FILE))
+    except OSError as e:
+        return False, 'Logo 写入失败：%s' % e
+    ext = ALLOWED_LOGO_TYPES[sniffed]
+    return True, '企业 Logo 已上传（%s，%d KB）' % (ext.upper(), len(content) // 1024 + 1)
+
+
+def load_logo_data_uri():
+    """读取 Logo 并转 data URI（供内嵌报告与界面预览）；无 Logo 返回 ''。"""
+    raw = _read_logo_bytes()
+    if not raw:
+        return ''
+    mime = _sniff_logo_type(raw) or 'image/png'
+    if mime == 'image/svg+xml':
+        try:
+            raw = _sanitize_svg(raw.decode('utf-8')).encode('utf-8')
+        except UnicodeDecodeError:
+            return ''
+    b64 = base64.b64encode(raw).decode('ascii')
+    return 'data:%s;base64,%s' % (mime, b64)
+
+
+def delete_logo():
+    """删除已存企业 Logo（幂等）。"""
+    try:
+        if LOGO_FILE.exists():
+            os.remove(str(LOGO_FILE))
+    except OSError:
+        pass
+
+
+# ── 渲染元数据组装（供 app.py 导出/报告页调用）───────────────────────────────
+
+def build_render_meta(report, from_ts, to_ts, group_label=''):
+    """组装 render_sla_html 所需的模板渲染元数据。
+
+    返回 dict：mode / brand（9 开关）/ enterprise（品牌字段）/
+    logo_data_uri（内嵌 data URI，无 Logo 为 ''）。
+    不修改 report 中的任何统计数字。
+    """
+    cfg = get_config()
+    ent = dict(cfg['enterprise'])
+    meta = {
+        'mode': cfg['mode'],
+        'brand': dict(cfg['brand']),
+        'enterprise': ent,
+        'logo_data_uri': load_logo_data_uri() if cfg['brand'].get(
+            'show_enterprise_logo') else '',
+    }
+    return meta
+
+
+def build_file_name(prefix, group_code, from_ts, to_ts):
+    """拼接默认导出文件名：数据库运行可用性分析报告_ALL_20261110_20261210。
+
+    prefix 为空时用 DEFAULT_FILE_NAME_PREFIX；日期段为 YYYYMMDD。
+    """
+    prefix = (prefix or '').strip() or DEFAULT_FILE_NAME_PREFIX
+    try:
+        d_from = datetime.datetime.fromtimestamp(float(from_ts)).strftime('%Y%m%d')
+        d_to = datetime.datetime.fromtimestamp(float(to_ts)).strftime('%Y%m%d')
+    except (TypeError, ValueError, OSError, OverflowError):
+        today = datetime.datetime.now().strftime('%Y%m%d')
+        d_from = d_to = today
+    return '%s_%s_%s_%s' % (prefix, (group_code or 'ALL').upper(), d_from, d_to)

@@ -25,7 +25,9 @@
 维护窗口（maintenance_window）字段
 ---------------------------------
 - mode            'immediate' 立即维护 / 'scheduled' 预约维护
-- start_ts/end_ts 计划起止（epoch 秒）；immediate 时 start_ts=创建时刻
+- start_ts/end_ts 计划起止（epoch 秒）；immediate 时 start_ts=创建时刻，
+  end_ts 可为空；手动/自动结束时 end_ts 为空则回填实际结束时刻
+  （end_ts=COALESCE(end_ts, actual_end_ts)），保证 SLA 排除区间有界
 - reason          维护原因（文本）
 - operator        操作人（登录用户名，审计用）
 - continue_collect 维护期间是否继续采集（默认 True）
@@ -239,10 +241,20 @@ class MaintenanceStore:
                     actual_start = w.get('actual_start_ts') or w.get('start_ts') or now
                     actual_end = now
                     final_status = STATUS_ENDED
+                # end_ts=COALESCE(end_ts, ?)：手动结束时回填计划结束时间。
+                # 立即维护窗口建窗时 end_ts 为 NULL，若不回填，SLA 排除区间
+                # 的 end 会按「未结束」处理、一直延伸到报表查询时刻，把维护
+                # 结束后的真实故障也排除掉（SLA 虚高）。已有计划 end_ts 的
+                # 窗口保留计划值（COALESCE 取首个非空）。取消未开始的窗口
+                # actual_end 为 NULL，end_ts 维持原值，且 cancelled 状态本
+                # 就不参与 SLA 排除。
                 c.execute('''UPDATE maintenance_window SET status=?, end_reason=?,
-                             actual_end_ts=?, updated_at=? WHERE id=?''',
+                             end_ts=COALESCE(end_ts, ?), actual_end_ts=?,
+                             updated_at=? WHERE id=?''',
                           (final_status, end_reason or '',
-                           float(actual_end) if actual_end else None, _iso(now), wid))
+                           float(actual_end) if actual_end else None,
+                           float(actual_end) if actual_end else None,
+                           _iso(now), wid))
                 exempt = self._exempt_minutes(w, actual_start, actual_end, now)
                 self._insert_record(c, w, actual_start, actual_end,
                                     end_reason, exempt, now)
@@ -359,11 +371,20 @@ class MaintenanceStore:
         return bool(r)
 
     def sla_excluded_ranges(self, iid):
-        """该实例需从 SLA 有效时长排除的 [start,end] 区间列表（仅 sla_exclude=1）。"""
+        """该实例需从 SLA 有效时长排除的 [start,end] 区间列表（仅 sla_exclude=1）。
+
+        end 取 COALESCE(end_ts, actual_end_ts)：手动结束的立即维护窗口建窗时
+        end_ts 为 NULL，用实际结束时刻兜底，避免 SLA 侧把「未结束」区间一直
+        延伸到报表查询时刻。生效中且未设计划结束的窗口 end 仍为 None，
+        SLA 侧按「延伸至查询时刻」处理（维护尚在进行，语义正确）。
+        """
         iid = str(iid or '')
         with self._conn() as c:
-            rows = c.execute("""SELECT start_ts, end_ts FROM maintenance_window
-                WHERE iid=? AND sla_exclude=1 AND status IN ('active','ended')""",
+            rows = c.execute("""SELECT start_ts,
+                                       COALESCE(end_ts, actual_end_ts) AS end_ts
+                                FROM maintenance_window
+                                WHERE iid=? AND sla_exclude=1
+                                  AND status IN ('active','ended')""",
                           (iid,)).fetchall()
         out = []
         for r in rows:
