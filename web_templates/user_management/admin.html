@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>window.__CTX__ = {{ ctx | tojson }};</script>
+<script src="{{ ctx }}/static/js/ctx_boot.js"></script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="um-page-title">DBCheck - 系统管理</title>
@@ -382,7 +385,7 @@
             return fetch(url, { ...options, headers, credentials: 'include' }).then(r => {
                 if (r.status === 401) {
                     localStorage.clear();
-                    window.location.href = '/um/login';
+                    window.location.href = window.__ctxUrl('/um/login');
                 }
                 return r.json();
             });
@@ -419,7 +422,7 @@
 
         function logout() {
             localStorage.clear();
-            window.location.href = '/um/login';
+            window.location.href = window.__ctxUrl('/um/login');
         }
 
         // ========== 页面初始化 ==========
@@ -434,7 +437,7 @@
                             `${res.data.user.nickname || res.data.user.username} (${res.data.user.roles.join(', ')})`;
                     }
                 } catch (e) {
-                    window.location.href = '/um/login';
+                    window.location.href = window.__ctxUrl('/um/login');
                 }
             }
             loadUsers();

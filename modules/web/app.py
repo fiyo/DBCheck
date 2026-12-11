@@ -627,6 +627,67 @@ app = Flask(__name__, template_folder=str(PROJECT_ROOT / 'web_templates'), stati
 # 会话密钥取自环境变量 DBCheck_SECRET_KEY（已在启动时为未设置的情况种入进程级随机值）。
 # 重启后旧会话 cookie 失效，需重新登录；生产可固定该环境变量保持登录态。
 app.config['SECRET_KEY'] = os.environ['DBCheck_SECRET_KEY']
+
+# ── 反向代理子路径（context path）支持 ──────────────────────────────────
+# 场景：Nginx 用 location /raccoonx/ { proxy_pass http://127.0.0.1:5003/; }
+# 带尾斜杠自动剥前缀。后端 194 个路由与 static_url_path='/' 都无需改动，
+# ctx 只用于前端拼 URL 前缀；ctx='' 时与直连部署完全一致（零回归）。
+def _resolve_context_path():
+    """解析外部访问前缀：环境变量优先，X-Forwarded-Prefix 头需显式信任。
+
+    归一化：必须以 / 开头、不以 / 结尾、禁止 .. 穿越与控制字符。
+    返回 '' 表示根路径部署。
+    """
+    raw = (os.environ.get('DBCHECK_CONTEXT_PATH')
+           or os.environ.get('APPLICATION_ROOT')
+           or os.environ.get('SCRIPT_NAME') or '').strip()
+    if not raw and os.environ.get('DBCHECK_TRUST_XFP') == '1':
+        try:
+            from flask import has_request_context, request as _req
+            if has_request_context():
+                raw = (_req.headers.get('X-Forwarded-Prefix') or '').strip()
+        except Exception:
+            raw = ''
+    if not raw or raw == '/':
+        return ''
+    if not raw.startswith('/'):
+        raw = '/' + raw
+    raw = raw.rstrip('/')
+    if '..' in raw or any(ord(ch) < 32 for ch in raw):
+        return ''
+    if not all(ch.isalnum() or ch in '/-._~' for ch in raw):
+        return ''
+    return raw
+
+
+def ctx_url(path):
+    """根相对路径加 context path 前缀；ctx 为空时原样返回（直连零回归）。"""
+    if not path or not path.startswith('/'):
+        return path
+    try:
+        ctx = _resolve_context_path()
+    except Exception:
+        ctx = ''
+    return (ctx + path) if ctx else path
+
+
+@app.context_processor
+def _inject_ctx():
+    """所有 render_template 自动获得 ctx 与 ctx_url。"""
+    try:
+        ctx = _resolve_context_path()
+    except Exception:
+        ctx = ''
+    return {'ctx': ctx, 'ctx_url': ctx_url}
+
+
+# 环境变量固定前缀时同步 session cookie path，避免同域多实例串会话
+try:
+    _boot_ctx = _resolve_context_path()
+    if _boot_ctx:
+        app.config['SESSION_COOKIE_PATH'] = _boot_ctx
+except Exception:
+    pass
 # ── 反向代理感知（双层 Nginx / LB 场景）────────────────────────────
 # 未启用时 Flask 只能看到直连 socket 的 http + 127.0.0.1，代理后的 scheme/host
 # 全部失真：X-Forwarded-Proto 不参与 cookie / 重定向判定，双层代理下极易掉登录。
@@ -3771,7 +3832,7 @@ def index():
             except Exception:
                 user_id = None
         if not user_id:
-            return redirect('/um/login')
+            return redirect(ctx_url('/um/login'))
     
     # 获取用户角色信息（直接从 session 读，登录时已写入）
     is_admin = session.get('is_admin', False)
@@ -6593,7 +6654,7 @@ def monitor_screen_page():
     """监控大屏 — 独立全屏页（脱离主框架，可新标签打开 / 投屏）。"""
     from flask import session, redirect
     if not session.get('user_id'):
-        return redirect('/um/login')
+        return redirect(ctx_url('/um/login'))
     # 大屏页文案走 i18n：一次取齐注入模板（JS 内再经 tojson 使用）
     _keys = ['probe', 'subtitle', 'k_online', 'k_warn', 'k_crit', 'k_conn', 'k_qps', 'k_tps',
              'btn_fs', 'topo_title', 'qps_top', 'conn_util_top', 'conns_top', 'trend',

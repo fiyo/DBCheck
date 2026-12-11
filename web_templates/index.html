@@ -1,6 +1,9 @@
 ﻿<!DOCTYPE html>
 <html lang="{{ lang }}" data-page-node-id="fcM7dG4gfO1ELPNtEYszv4">
 <head data-page-node-id="E92TlHYrVwgZKiKCSJHy5v">
+<script>window.__CTX__ = {{ ctx | tojson }};</script>
+<script src="{{ ctx }}/static/js/ctx_boot.js"></script>
+
 <meta charset="UTF-8" data-page-node-id="tggsINVg1tM7kmqJ9V2uB2" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="CADWKKkq5gXsagOuVXgTwb" />
 <title>{{ product_name }} · {{ product_tagline }}</title>
@@ -14397,7 +14400,7 @@ function dm8SwitchTab(tab) {
 
 function dm8OfflineDownloadReport() {
   if (!dm8OfflineTaskId) return;
-  window.location.href = '/api/dm8_offline/report/' + dm8OfflineTaskId;
+  window.location.href = window.__ctxUrl('/api/dm8_offline/report/') + dm8OfflineTaskId;
 }
 
 // ─── 合并菜单（P1）───────────────────────────────────────────────
@@ -14929,7 +14932,7 @@ async function loadSLADowntime() {
 }
 
 function exportSLA(fmt) {
-  window.location.href = '/api/dashboard/sla/export?' + slaQueryString(fmt);
+  window.location.href = window.__ctxUrl('/api/dashboard/sla/export?') + slaQueryString(fmt);
 }
 
 // 导出 PDF：走浏览器打印，把当前完整页面另存为 PDF。
@@ -25710,7 +25713,7 @@ async function checkLogin() {
     return;
   }
   // 未登录或鉴权失败，跳转 RBAC 登录页
-  window.location.href = '/um/login';
+  window.location.href = window.__ctxUrl('/um/login');
 }
 
 
@@ -25738,7 +25741,7 @@ async function doLogout() {
   // 只清除认证 token，保留主题设置（dbcheck-theme）
   localStorage.removeItem('token');
   // 跳转到 RBAC 登录页
-  window.location.href = '/um/login';
+  window.location.href = window.__ctxUrl('/um/login');
 }
 
 async function loadAccountPage() {

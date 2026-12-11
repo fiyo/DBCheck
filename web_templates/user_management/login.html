@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>window.__CTX__ = {{ ctx | tojson }};</script>
+<script src="{{ ctx }}/static/js/ctx_boot.js"></script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ product_name }} - Login</title>
@@ -1023,7 +1026,7 @@
 
                 <!-- 底部版本 -->
                 <div class="login-footer">
-                    <span id="login-version">v26.12.10.0</span> · <span data-i18n="login.copyright">{{ product_name }} © 2026</span>
+                    <span id="login-version">v26.12.11.0</span> · <span data-i18n="login.copyright">{{ product_name }} © 2026</span>
                 </div>
             </div>
         </div>
@@ -1243,7 +1246,7 @@
                     localStorage.setItem('token', data.data.token);
                     localStorage.setItem('user', JSON.stringify(data.data.user));
                     // 携带 JWT 跳转，服务端 index() 一次性建立会话（兼容 Cookie 未发送的场景）
-                    window.location.href = '/?token=' + encodeURIComponent(data.data.token);
+                    window.location.href = window.__ctxUrl('/?token=') + encodeURIComponent(data.data.token);
                 } else {
                     // 只展示登录接口自身的已知文案；反向代理/网关/SSO 若拦截本请求并返回
                     // 自定义 msg（如「用户凭证已过期」），一律降级为通用文案，避免中间层

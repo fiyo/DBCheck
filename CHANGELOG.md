@@ -1,5 +1,19 @@
 # Changelog
 
+## v26.12.11.0 (2026-12-11)
+
+### 新增：反向代理子路径部署支持（context path）
+
+- 后端统一解析部署前缀：`DBCHECK_CONTEXT_PATH` > Flask `APPLICATION_ROOT` > WSGI `SCRIPT_NAME`；`X-Forwarded-Prefix` 仅在 `DBCHECK_TRUST_XFP=1` 时信任，避免伪造前缀造成跳转越权。固定前缀下自动设置 `SESSION_COOKIE_PATH`。
+- 新增 `assets/web/static/js/ctx_boot.js` 前端引导补丁，统一为 `fetch`、`EventSource`、`XMLHttpRequest.open`、`window.open`、Socket.IO `io()` 及动态注入的 DOM 资源地址补前缀；直连部署（无前缀）零开销、零回归。
+- 登录跳转与模板内联跳转统一经 `ctx_url()` 生成，避免子路径部署下跳转到根路径后 404。
+- 新增 `docs/nginx/raccoonx-subpath.conf` 示例：`/raccoonx` 无斜杠重定向、`proxy_pass` 尾斜杠剥前缀、Socket.IO Upgrade location。
+
+### 文档：中英文 README 更新
+
+- 版本徽标统一指向最新 Release，功能一览补充监控大屏三档画布（矩阵 / 拓扑 / 数字孪生）与数字孪生 3D 园区介绍。
+- 新增「监控大屏与数字孪生」「反向代理与子路径部署」两节，中英文内容同步，并链接到完整 Nginx 示例配置。
+
 ## v26.12.10.0 (2026-12-10)
 
 ### 新增：监控大屏「数字孪生」3D 园区视图
