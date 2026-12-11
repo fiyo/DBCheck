@@ -77,7 +77,7 @@ from modules.oracle_conn_test import (
 
 
 # ── 启动 Banner（与 CLI 保持一致：仅图案 + 版权信息，不含菜单）──────
-# Web 端不需要 CLI 的菜单行，因此只复用 cli.print_banner() 的 ASCII 图案部分，
+# Web 端不需要 CLI 的菜单行，因此统一复用 modules.core.banner 的图案与品牌名，
 # 图案下方补充版本 / 版权 / 许可证信息。
 CYAN = "\033[96m"
 BOLD = "\033[1m"
@@ -97,7 +97,7 @@ def _enable_ansi() -> None:
 
 
 def _print_startup_banner() -> None:
-    """打印 Web UI 启动 Banner：DBCheck ASCII 图案 + 版权信息。
+    """打印 Web UI 启动 Banner：RaccoonX ASCII 图案 + 版权信息。
 
     必须是 main() 内的第一段控制台输出（早于下方插件加载日志），
     与 CLI 先显示 banner 的行为保持一致。
@@ -107,14 +107,10 @@ def _print_startup_banner() -> None:
     此时回退为 errors='replace' 的安全输出，绝不因此中断启动。
     """
     _enable_ansi()
+    from modules.core.banner import PRODUCT_NAME_EN, banner_art
     banner = f"""
-{CYAN}{BOLD}  ██████╗ ██████╗  ██████╗██╗  ██╗███████╗ ██████╗██╗  ██╗
-  ██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝██║  ██╔╝
-  ██║  ██║██████╔╝██║     ███████║██║     ██║     █████╔╝
-  ██║  ██║██╔══██╗██║     ██╔══██║██║     ██║     ██╔═██╗
-  ██████╔╝██████╔╝╚██████╗██║  ██║███████╗╚██████╗██║  ██╗
-  ╚═════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝{RESET}
-{CYAN}{BOLD}DBCheck {__version__} ({EDITION}){RESET}
+{CYAN}{BOLD}{banner_art()}{RESET}
+{CYAN}{BOLD}{PRODUCT_NAME_EN} {__version__} ({EDITION}){RESET}
 {DIM}Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>{RESET}
 {DIM}Licensed under Apache-2.0 · https://github.com/fiyo/DBCheck{RESET}
 """

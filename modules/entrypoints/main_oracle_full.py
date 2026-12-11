@@ -3192,6 +3192,7 @@ def build_word_report(db_info, os_data, check_results, db_version, ai_advice='',
 # ═══════════════════════════════════════════════════════════════════════════
 
 def print_banner():
+    from modules.core.banner import banner_art
     # Detect language
     try:
         from i18n import get_lang, t as _tt
@@ -3208,12 +3209,7 @@ def print_banner():
     banner_tool = _t('oracle_banner_tool')
     banner_sub  = _t('oracle_banner_subtitle')
     art = f"""
-{CYAN}{BOLD}  ██████╗ ██████╗  ██████╗██╗  ██╗███████╗ ██████╗██╗  ██╗
-  ██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝██║ ██╔╝
-  ██║  ██║██████╔╝██║     ███████║█████╗  ██║     █████╔╝
-  ██║  ██║██╔══██╗██║     ██╔══██║██╔══╝  ██║     ██╔═██╗
-  ██████╔╝██████╔╝╚██████╗██║  ██║███████╗╚██████╗██║  ██╗
-  ╚═════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝{RESET}
+{CYAN}{BOLD}{banner_art()}{RESET}
 {BOLD}      🗄️  {banner_tool}  {VER}{RESET}
 {DIM}  ──────────────────────────────────────────────────────────{RESET}
 {GREEN}  {banner_sub}{RESET}
