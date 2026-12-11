@@ -1,6 +1,6 @@
 ﻿# 🦝 RaccoonX
 
-![RaccoonX Logo](snapshot/dbcheck_logo_info.png)
+![RaccoonX Logo](assets/web/dbcheck_logo_info.png)
 
 ### Open Source Intelligent Database Inspection & Operations Platform
 

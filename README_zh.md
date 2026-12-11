@@ -1,6 +1,6 @@
 ﻿# 🦝 RaccoonX
 
-![RaccoonX Logo](snapshot/dbcheck_logo_info.png)
+![RaccoonX Logo](assets/web/dbcheck_logo_info.png)
 
 ### 开源智能数据库巡检与运维平台
 
