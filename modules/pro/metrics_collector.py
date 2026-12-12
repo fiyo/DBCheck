@@ -312,6 +312,26 @@ class MetricsStore:
             )
             return [{'ts': r[0], 'metrics': json.loads(r[1])} for r in reversed(cur.fetchall())]
 
+    def get_snapshot_at_or_before(self, instance_id: str, ts: str) -> dict:
+        """取指定时间点之前（含）的最近一帧，用于累计计数器求窗口增量。
+
+        ts 为 ISO 字符串（datetime.now().isoformat()，无时区），与写入侧
+        UnifiedStore.write_frame 的 frame['ts'] 同格式，可直接字典序比较。
+        """
+        with self.lock, sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute(
+                "SELECT payload FROM metrics_snapshot "
+                "WHERE instance_id = ? AND ts <= ? ORDER BY ts DESC LIMIT 1",
+                (instance_id, ts),
+            )
+            r = cur.fetchone()
+            if r:
+                try:
+                    return json.loads(r[0])
+                except (ValueError, TypeError):
+                    return {}
+            return {}
+
 
 # ── 采集器 ──────────────────────────────────────────────
 # ── 宿主采集（host/eBPF 子系统，自专业版合并；UXDB 分支保留不动）──

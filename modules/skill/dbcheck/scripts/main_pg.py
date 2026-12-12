@@ -3486,6 +3486,7 @@ def print_banner():
     """
     打印程序启动横幅（彩色 ASCII Art）。
     """
+    from modules.core.banner import banner_art
     try:
         from i18n import get_lang, t as _tt
         _lang = get_lang()
@@ -3520,12 +3521,7 @@ def print_banner():
         pass
 
     art = f"""
-{BLUE}{BOLD}  ██████╗ ██████╗  ██████╗██╗  ██╗███████╗ ██████╗██╗  ██╗
-  ██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝██║ ██╔╝
-  ██║  ██║██████╔╝██║     ███████║█████╗  ██║     █████╔╝
-  ██║  ██║██╔══██╗██║     ██╔══██║██╔══╝  ██║     ██╔═██╗
-  ██████╔╝██████╔╝╚██████╗██║  ██║███████╗╚██████╗██║  ██╗
-  ╚═════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝{RESET}
+{BLUE}{BOLD}{banner_art()}{RESET}
 {GREEN}{BOLD}             🐘  {_t('pg_cli_banner_title')}  {VER}{RESET}
 {DIM}  ──────────────────────────────────────────────────────────{RESET}
 {YELLOW}  {_t('pg_cli_banner_subtitle')}{RESET}

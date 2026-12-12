@@ -3403,6 +3403,7 @@ def print_banner():
     """
     打印程序启动横幅（彩色 ASCII Art）。
     """
+    from modules.core.banner import banner_art
     # ANSI 颜色代码（不支持时降级为普通文本）
     try:
         import shutil
@@ -3427,12 +3428,7 @@ def print_banner():
         pass
 
     art = f"""
-{CYAN}{BOLD}  ██████╗ ██████╗  ██████╗██╗  ██╗███████╗ ██████╗██╗  ██╗
-  ██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝██║ ██╔╝
-  ██║  ██║██████╔╝██║     ███████║█████╗  ██║     █████╔╝
-  ██║  ██║██╔══██╗██║     ██╔══██║██╔══╝  ██║     ██╔═██╗
-  ██████╔╝██████╔╝╚██████╗██║  ██║███████╗╚██████╗██║  ██╗
-  ╚═════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝{RESET}
+{CYAN}{BOLD}{banner_art()}{RESET}
 {GREEN}{BOLD}              🐬  {_t("mysql_cli_banner_title")}  {VER}{RESET}
 {DIM}  ──────────────────────────────────────────────────────────{RESET}
 {YELLOW}  {_t("mysql_cli_banner_subtitle")}{RESET}

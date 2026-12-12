@@ -247,6 +247,10 @@ class MonitorEngine:
     def get_slow_queries(self):
         return self._store().get_slow_queries()
 
+    def get_slow_queries_window(self, minutes):
+        """按时间窗口返回慢查询增量（前端「最近 N 分钟」筛选）。"""
+        return self._store().get_slow_queries_window(minutes)
+
     def get_connections(self):
         return self._store().get_connections()
 

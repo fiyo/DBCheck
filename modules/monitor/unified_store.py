@@ -38,7 +38,9 @@
 import json
 import os
 import threading
+import time
 from collections import deque
+from datetime import datetime
 
 # 与 ScreenCollector 原口径一致
 SPARK_POINTS = 60
@@ -194,6 +196,83 @@ class UnifiedStore:
         with self._lock:
             return {iid: dict((f.get('slow') or {}))
                     for iid, f in self._frames.items()}
+
+    def get_slow_queries_window(self, minutes):
+        """按时间窗口返回慢查询「增量」，而不是实例启动以来的累计值。
+
+        digest 聚合表只有累计计数器、没有单次执行时间戳。取窗口起点前最后
+        一帧作基线，用最新帧减去基线得到窗口内新增执行次数与耗时；这样
+        「最近 5/15/30 分钟 / 1 小时」才是真正不同的数据。
+        """
+        try:
+            window = max(1, min(int(minutes), 1440))
+        except (TypeError, ValueError):
+            window = 5
+        cutoff = time.time() - window * 60
+        cutoff_iso = datetime.fromtimestamp(cutoff).isoformat()
+        with self._lock:
+            frames = {
+                iid: (dict(f.get('slow') or {}), float(f.get('ts_epoch') or 0.0))
+                for iid, f in self._frames.items()
+            }
+        out = {}
+        for iid, (latest, latest_epoch) in frames.items():
+            base = {}
+            try:
+                base_frame = self.ts.get_snapshot_at_or_before(str(iid), cutoff_iso)
+                base_epoch = float(base_frame.get('ts_epoch') or 0.0)
+                # 监控刚启动、基线帧离最新帧不足 1 分钟时，累计量本就都在窗口内，
+                # 直接展示最新累计值，避免算出一个接近全零的空窗口。
+                if not (base_epoch and latest_epoch and (latest_epoch - base_epoch) < 60):
+                    base = dict(base_frame.get('slow') or {})
+            except Exception:
+                base = {}
+            out[iid] = self._slow_window_projection(latest, base, window)
+        return out
+
+    @staticmethod
+    def _slow_window_projection(latest, base, window):
+        """由 latest/base 两帧累计计数器求窗口增量，保持原有行结构。"""
+        base_rows = {}
+        for r in (base.get('data') or []):
+            if isinstance(r, dict):
+                key = r.get('digest') or r.get('sql_text') or ''
+                base_rows[key] = r
+
+        rows = []
+        for r in (latest.get('data') or []):
+            if not isinstance(r, dict):
+                continue
+            key = r.get('digest') or r.get('sql_text') or ''
+            b = base_rows.get(key) or {}
+            cnt_now = float(r.get('exec_count') or 0)
+            cnt_base = float(b.get('exec_count') or 0)
+            total_now = float(r.get('total_time_s') or 0)
+            total_base = float(b.get('total_time_s') or 0)
+            # 实例重启会让计数器归零：此时当前值就是窗口内的全部新增量。
+            if cnt_now < cnt_base or total_now < total_base:
+                cnt, total = cnt_now, total_now
+            else:
+                cnt, total = cnt_now - cnt_base, total_now - total_base
+            if cnt <= 0:
+                continue  # 窗口内没有新执行，不展示
+            row = dict(r)
+            row.update({
+                'exec_count': int(cnt) if float(cnt).is_integer() else round(cnt, 3),
+                'total_time_s': round(total, 3),
+                'avg_time_s': round(total / cnt, 3),
+                'max_time_s': round(float(r.get('max_time_s') or 0), 3),
+                'window_minutes': window,
+            })
+            rows.append(row)
+
+        rows.sort(key=lambda x: float(x.get('avg_time_s') or 0), reverse=True)
+        result = dict(latest)
+        result.update({
+            'data': rows,
+            'window_minutes': window,
+        })
+        return result
 
     def get_conn_history(self):
         with self._lock:

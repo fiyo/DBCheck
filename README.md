@@ -1,6 +1,6 @@
 ﻿# 🦝 RaccoonX
 
-![RaccoonX Logo](snapshot/dbcheck_logo_info.png)
+![RaccoonX Logo](assets/web/dbcheck_logo_info.png)
 
 ### Open Source Intelligent Database Inspection & Operations Platform
 
@@ -8,7 +8,7 @@
 >
 > Formerly known as **DBCheck**.
 
-[![Version](https://img.shields.io/badge/Version-v26.12.8.1-blue.svg)]()
+[![Version](https://img.shields.io/badge/Version-v26.12.11.1-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -39,6 +39,7 @@ A Star helps more database engineers discover the project and is one of the simp
 * **中文:** [README_zh.md](./README_zh.md)
 * **Issues:** https://github.com/fiyo/DBCheck/issues
 * **Discussions:** https://github.com/fiyo/DBCheck/discussions
+* **Changelog / Releases:** [CHANGELOG.md](./CHANGELOG.md) · [All releases](https://github.com/fiyo/DBCheck/releases)
 
 ---
 
@@ -143,11 +144,12 @@ Every Single Pull
 | 💿 DM8 Offline Storage Check | Analyze DM8 data files without a running database                                            |
 | 📝 SQL Editor                | Interactive SQL editor with syntax highlighting and execution history                        |
 | 🖥️ Remote Terminal          | SSH terminal with multi-tab and fullscreen support                                           |
-| 📊 Monitoring Dashboard      | Instance status matrix and topology views; connection/slow-query/capacity drill-down adapts per DB type |
+| 📊 Monitoring Dashboard      | Three canvas modes — instance matrix, topology and Digital Twin; connection/slow-query/capacity drill-down adapts per DB type |
+| 🏙️ Digital Twin 3D Campus    | 33 DB-type parks rendered with offline Three.js, theme-aware palette, collision-free labels and hover metrics |
 | 🧠 Intelligence Center       | Multi-expert collaborative diagnosis with iterative replanning and reviewer verification      |
 | 🧩 Workflow Orchestration    | Visually orchestrate inspection actions (DAG) with one-click built-in marketplace templates   |
 | 🛡️ Xinchuang Compliance      | Compliance scoring by DB type with replacement checklist and mapping                          |
-| 🌐 Digital Twin              | Topology snapshots, configuration drift detection, capacity and health replay                 |
+| 🌐 Digital Twin Snapshots    | Topology snapshots, configuration drift detection, capacity and health replay                 |
 | 📏 Smart Baseline            | Cross-instance configuration drift detection and capacity forecasting (Fleet view)            |
 | ✍️ SQL Audit & Write Tickets | Write-SQL audit state machine with approval gate (WriteGate): auto-read, approved-write, full audit |
 | 💾 Disaster Recovery Backup  | Scheduled database/file backups with retention and health tracking                           |
@@ -632,6 +634,30 @@ For database types without deep metrics support, RaccoonX can provide TCP-level 
 * Port unreachable
 * Circuit-breaker state
 * Unsupported deep-collection status
+
+---
+
+# 🖥️ Monitoring Dashboard and Digital Twin
+
+The full-screen dashboard is available at **`/monitor-screen`**. It offers three switchable canvas modes:
+
+| Mode | What it shows |
+| ---- | ------------- |
+| Instance matrix | Compact status grid whose column count and per-screen capacity adapt to the available width, with drill-down into connections, slow queries and capacity |
+| Topology | Database-logo cards on a single-bus backbone, status-coloured branches and flow particles |
+| Digital Twin | A 3D campus rendered by a bundled, offline **Three.js r128** build (MIT) — no external network access required |
+
+The selected canvas is remembered in the browser, so the dashboard reopens in the same mode next time. The default camera starts at 0.8× the full-scene radius for a closer first view; the mouse wheel can still zoom out to the whole campus.
+
+### Digital Twin 3D campus
+
+* **33 independent parks** — one per supported database type plus Redis and Redis Cluster; `halodb` and `highgo` each have their own park, and building shapes differ by database type.
+* **Campus layout** — orthogonal road network, ground-level nameplates, perimeter greenery and a central RaccoonX data core. Parks without instances keep a default ground plane and reserved base; active instances are grouped closer to the core.
+* **Readable labels** — screen-space DOM nameplates use real DOM rectangles for collision avoidance and density control, so labels no longer cover buildings. Hovering shows type, name, IP, port, status, QPS, active connections, tablespace usage and a QPS trend line.
+* **Theme aware** — campus, roads, text and nameplates follow the ten dashboard themes; light themes automatically switch to dark text.
+* **Responsive** — when both auxiliary panels on one side are collapsed, that rail shrinks to a 46 px icon strip and the matrix expands; the 3D canvas is repainted after the transition so it never stays at the intermediate width.
+
+The Digital Twin canvas honours the same data-source grouping and access control as the rest of the dashboard.
 
 ---
 
@@ -1194,6 +1220,66 @@ cd dist
 
 ---
 
+# 🌐 Reverse Proxy and Sub-path Deployment
+
+RaccoonX can be served under a sub-path such as `https://your.domain/raccoonx/` without changing any Flask route.
+
+Set the context path on the backend before starting it:
+
+```bash
+export DBCHECK_CONTEXT_PATH=/raccoonx
+./dbcheck.exe
+```
+
+`APPLICATION_ROOT` and `SCRIPT_NAME` are also accepted. If the prefix comes from a proxy header instead, set `DBCHECK_TRUST_XFP=1` and pass `X-Forwarded-Prefix` (the header is ignored unless this flag is on).
+
+Example Nginx configuration — the full annotated version is [`docs/nginx/raccoonx-subpath.conf`](./docs/nginx/raccoonx-subpath.conf):
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name your.domain;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 100m;
+
+    location = /raccoonx { return 301 /raccoonx/; }
+
+    # The trailing "/" strips /raccoonx before proxying, so Flask still sees /api/... and /static/...
+    location /raccoonx/ {
+        proxy_pass http://127.0.0.1:5003/;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    # Socket.IO needs its own location with Upgrade headers
+    location /raccoonx/socket.io/ {
+        proxy_pass http://127.0.0.1:5003/socket.io/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_read_timeout 3600s;
+    }
+}
+```
+
+The trailing slash on `proxy_pass` is what removes the prefix: without it the backend receives `/raccoonx/api/...` and returns 404. On the frontend, a small bootstrap adds the prefix to root-relative `fetch`, `EventSource`, `XMLHttpRequest`, `window.open` and Socket.IO URLs, and the session cookie path is set to the same prefix. Direct access at `/` stays exactly as before when no context path is configured.
+
+---
+
 # ❓ FAQ
 
 ### Some inspection sections appear empty. Why?
@@ -1471,6 +1557,7 @@ Thank you to everyone who has supported RaccoonX through donations, Stars, Issue
 | 2026-11-13 | yunlong          | No.000016 |
 | 2026-11-17 | 东西南北          | No.000017 |
 | 2026-11-18 | C*d          | No.000018 |
+| 2026-12-10 | *维          | No.000019 |
 ---
 
 # 📜 License

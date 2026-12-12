@@ -1,6 +1,6 @@
 ﻿# 🦝 RaccoonX
 
-![RaccoonX Logo](snapshot/dbcheck_logo_info.png)
+![RaccoonX Logo](assets/web/dbcheck_logo_info.png)
 
 ### 开源智能数据库巡检与运维平台
 
@@ -8,7 +8,7 @@
 >
 > 项目**原名 DBCheck**。
 
-[![Version](https://img.shields.io/badge/Version-v26.12.8.1-blue.svg)]()
+[![Version](https://img.shields.io/badge/Version-v26.12.11.1-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -39,6 +39,7 @@
 * **中文：** [README_zh.md](./README_zh.md)
 * **Issues：** https://github.com/fiyo/DBCheck/issues
 * **Discussions：** https://github.com/fiyo/DBCheck/discussions
+* **更新日志 / 版本发布：** [CHANGELOG.md](./CHANGELOG.md) · [所有版本](https://github.com/fiyo/DBCheck/releases)
 
 ---
 
@@ -143,11 +144,12 @@ Docker 镜像拉取量变动频繁，只由顶部徽标实时展示，不在此�
 | 💿 DM8 离线存储检查           | 无需启动数据库即可分析 DM8 数据文件                                   |
 | 📝 SQL 编辑器                 | 交互式 SQL 编辑器，语法高亮与执行历史                                 |
 | 🖥️ 远程终端                  | 基于 SSH 的终端，多标签页与全屏模式                                   |
-| 📊 监控大屏                   | 实例状态矩阵与拓扑视图，连接/慢查询/容量按库型自适应下钻               |
+| 📊 监控大屏                   | 实例矩阵、拓扑、数字孪生三档画布，连接/慢查询/容量按库型自适应下钻       |
+| 🏙️ 数字孪生 3D 园区          | 33 个库型园区、离线 Three.js 渲染、主题联动配色、避让标签与悬停指标       |
 | 🧠 智能诊断中心               | 多专家协同诊断、迭代重规划与 Reviewer 结论把关                         |
 | 🧩 工作流编排                 | 可视化编排巡检动作（DAG），内置市场模板一键复用                         |
 | 🛡️ 信创合规评估               | 按库型信创属性评估合规率，输出待替换清单与替代映射                       |
-| 🌐 数字孪生                   | 实例拓扑快照、配置漂移检测、容量与健康分历史回放                         |
+| 🌐 数字孪生快照               | 实例拓扑快照、配置漂移检测、容量与健康分历史回放                         |
 | 📏 智能基线                   | 跨实例配置漂移检测与容量预测（Fleet 视角）                              |
 | ✍️ SQL 审核与写操作工单       | 写 SQL 审计状态机 + 审批放行（WriteGate），读自动/写审批/全审计           |
 | 💾 容灾备份                   | 数据库/文件的定时备份，含保留清理与健康跟踪                           |
@@ -621,6 +623,30 @@ Web UI 为支持的数据库类型提供实时监控。
 * 端口不可达
 * 断路器状态
 * 不支持深采状态
+
+---
+
+# 🖥️ 监控大屏与数字孪生
+
+全屏大屏入口为 **`/monitor-screen`**，提供三档可切换画布：
+
+| 画布 | 展示内容 |
+| ---- | -------- |
+| 实例矩阵 | 紧凑状态网格，列数与每屏容量按可用宽度动态计算，支持下钻连接、慢查询与容量 |
+| 拓扑视图 | 真实数据库 Logo 卡片、单主干母线、按节点状态着色的分支与流动粒子 |
+| 数字孪生 | 内置离线 **Three.js r128**（MIT）渲染的 3D 园区，不依赖外部网络 |
+
+画布选择会保存在浏览器中，下次打开大屏仍停留在上次使用的模式。默认视角为全景基准的 0.8 倍，首屏更饱满；滚轮仍可拉远查看全景。
+
+### 数字孪生 3D 园区
+
+* **33 个独立园区** —— 每种数据库类型一个园区，外加 Redis 与 Redis Cluster；`halodb` 与 `highgo` 各自独立，建筑形态随库型区分。
+* **园区布局** —— 正交路网、贴地园区铭牌、沿墙绿化与中央 RaccoonX 数据核心；无实例的园区保留默认地面与预留基座，活跃实例向核心附近集中。
+* **清晰标签** —— 数据源标签改为屏幕空间 DOM 立牌，按真实 DOM 矩形做碰撞避让与密度控制，不再遮挡建筑；悬停信息卡展示类型、名称、IP、端口、状态、QPS、活动连接、表空间与 QPS 趋势线。
+* **主题联动** —— 园区、路网、文字与铭牌跟随大屏十套主题，浅色主题自动切换深色文字。
+* **自适应布局** —— 同侧辅助面板全部折叠时该侧栏收缩为 46px 图标栏、矩阵自动扩展；侧栏过渡结束后同步重绘 3D 画布，避免画布停在中间宽度。
+
+数字孪生画布与大屏其余部分共用同一套数据源分组与访问权限。
 
 ---
 
@@ -1180,6 +1206,66 @@ cd dist
 
 ---
 
+# 🌐 反向代理与子路径部署
+
+RaccoonX 可以部署在 `https://your.domain/raccoonx/` 这类子路径下，无需改动任何 Flask 路由。
+
+启动前先在后端设置上下文路径：
+
+```bash
+export DBCHECK_CONTEXT_PATH=/raccoonx
+./dbcheck.exe
+```
+
+同时支持 `APPLICATION_ROOT` 与 `SCRIPT_NAME`。如果前缀来自代理请求头，可设置 `DBCHECK_TRUST_XFP=1` 并传递 `X-Forwarded-Prefix`（未开启该开关时请求头会被忽略）。
+
+Nginx 配置示例（带完整注释的版本见 [`docs/nginx/raccoonx-subpath.conf`](./docs/nginx/raccoonx-subpath.conf)）：
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name your.domain;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 100m;
+
+    location = /raccoonx { return 301 /raccoonx/; }
+
+    # 结尾的 "/" 会在转发前剥掉 /raccoonx，后端仍按 /api/...、/static/... 收到请求
+    location /raccoonx/ {
+        proxy_pass http://127.0.0.1:5003/;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    # Socket.IO 必须单独配置 location 并传递 Upgrade 头
+    location /raccoonx/socket.io/ {
+        proxy_pass http://127.0.0.1:5003/socket.io/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_read_timeout 3600s;
+    }
+}
+```
+
+`proxy_pass` 结尾的斜杠是关键：没有它，后端会收到 `/raccoonx/api/...` 并返回 404。前端引导脚本会为根相对路径的 `fetch`、`EventSource`、`XMLHttpRequest`、`window.open` 与 Socket.IO 自动补上前缀，Session Cookie 的 Path 也同步设为该前缀。未配置上下文路径时，根路径 `/` 直连行为保持原样。
+
+---
+
 # ❓ FAQ
 
 ### 部分巡检章节为空？
@@ -1457,6 +1543,7 @@ RaccoonX 基于 **Apache License 2.0** 开源。
 | 2026-11-13 | yunlong          | No.000016 |
 | 2026-11-17 | 东西南北          | No.000017 |
 | 2026-11-18 | C*d          | No.000018 |
+| 2026-12-10 | *维          | No.000019 |
 ---
 
 # 📜 开源协议

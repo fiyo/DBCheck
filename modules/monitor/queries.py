@@ -17,10 +17,13 @@
 MYSQL_SLOW_QUERY_SQL = """
 SELECT
     SUBSTRING(d.digest_text, 1, 200) AS sql_text,
-    ROUND(d.avg_timer_wait / 1000000000, 3) AS avg_time_s,
-    ROUND(d.max_timer_wait / 1000000000, 3) AS max_time_s,
+    -- performance_schema 的 *_TIMER_WAIT 以皮秒计（10^-12 秒），
+    -- 换算成秒必须除以 10^12；旧口径 10^9 得到的是毫秒却当成秒，
+    -- 放大 1000 倍（MySQL 8.x 官方 profiling 文档同样用 1000000000000）。
+    ROUND(d.avg_timer_wait / 1000000000000, 3) AS avg_time_s,
+    ROUND(d.max_timer_wait / 1000000000000, 3) AS max_time_s,
     d.count_star AS exec_count,
-    ROUND(d.sum_timer_wait / 1000000000, 3) AS total_time_s,
+    ROUND(d.sum_timer_wait / 1000000000000, 3) AS total_time_s,
     d.schema_name,
     d.digest
 FROM performance_schema.events_statements_summary_by_digest d

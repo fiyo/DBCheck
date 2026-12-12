@@ -413,7 +413,7 @@ def collect_host(use_ebpf: bool = False, window: float = 0.5, ebpf_only: bool = 
 
 
 def main():
-    ap = argparse.ArgumentParser(description="DBCheck 远端宿主资源采集")
+    ap = argparse.ArgumentParser(description="RaccoonX 远端宿主资源采集")
     ap.add_argument("--window", type=float, default=0.5,
                     help="eBPF 采集窗口（秒）")
     ap.add_argument("--no-ebpf", action="store_true",

@@ -838,7 +838,7 @@ def save_notifier_config(email_cfg=None, webhook_cfg=None, report_base_url=None)
 if __name__ == '__main__':
     import argparse
 
-    parser = argparse.ArgumentParser(description='DBCheck 通知测试')
+    parser = argparse.ArgumentParser(description='RaccoonX 通知测试')
     parser.add_argument('--test-email', action='store_true', help='测试邮件发送')
     parser.add_argument('--test-webhook', action='store_true', help='测试 Webhook')
     parser.add_argument('--recipient', default='', help='测试收件人邮箱')

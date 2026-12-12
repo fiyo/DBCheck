@@ -66,7 +66,7 @@ ORANGE  = "\033[38;2;255;140;0m"  # 真橙色 RGB
 
 
 def _parse_args():
-    parser = argparse.ArgumentParser(description='DBCheck - Database Inspection Tool')
+    parser = argparse.ArgumentParser(description='RaccoonX - Database Inspection Tool')
     parser.add_argument('--lang', dest='lang', default=None,
                         help='Language: zh (Chinese, default) or en (English)')
     return parser.parse_args()
@@ -74,15 +74,11 @@ def _parse_args():
 
 def print_banner():
     from i18n import t
+    from modules.core.banner import PRODUCT_NAME_EN, banner_art
     title = t("cli.main_banner_title")
     art = f"""
-{CYAN}{BOLD}  ██████╗ ██████╗  ██████╗██╗  ██╗███████╗ ██████╗██╗  ██╗
-  ██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝██║  ██╔╝
-  ██║  ██║██████╔╝██║     ███████║██║     ██║     █████╔╝
-  ██║  ██║██╔══██╗██║     ██╔══██║██║     ██║     ██╔═██╗
-  ██████╔╝██████╔╝╚██████╗██║  ██║███████╗╚██████╗██║  ██╗
-  ╚═════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝ ╚═════╝╚═╝  ╚═╝{RESET}
-{BOLD}          [DBCheck]  {title}  {VER}  {t("cli.main_menu_title")}{RESET}
+{CYAN}{BOLD}{banner_art()}{RESET}
+{BOLD}          [{PRODUCT_NAME_EN}]  {title}  {VER}  {t("cli.main_menu_title")}{RESET}
 {DIM}  ───────────────────────────────────────────────────────{RESET}
 {CYAN}{BOLD}    {t("cli.main_menu_recommend")}{RESET}
 {WHITE}{BOLD}    {t("cli.main_menu_line1")}{RESET}

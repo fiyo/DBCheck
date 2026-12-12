@@ -911,7 +911,7 @@ def convert_to_pdf(docx_path):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="DBCheck 数据库巡检工具（无交互版）",
+        description="RaccoonX 数据库巡检工具（无交互版）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 支持三种模式：
