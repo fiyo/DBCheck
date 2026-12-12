@@ -230,15 +230,19 @@ def save_config(cfg):
 
 
 def reset_config():
-    """恢复默认配置并删除已存 Logo；返回恢复后的配置。"""
+    """恢复默认配置并删除已存 Logo；返回恢复后的配置。
+
+    读取失败保护与 save_config 同口径：配置文件持续不可读（返回 None）
+    时跳过写入，避免用仅含默认值的空配置覆盖原有其他配置节点；
+    Logo 仍被删除，返回值仍为合并默认后的配置（下次读取按默认合并）。
+    """
     data = _read_config_file()
-    if data is None:
-        data = {}
-    data['report_template'] = _merge_defaults({})
-    try:
-        _atomic_write_json(DBC_CONFIG_PATH, data)
-    except OSError:
-        pass  # 恢复默认失败不阻断（下次读取仍按默认合并）
+    if data is not None:
+        data['report_template'] = _merge_defaults({})
+        try:
+            _atomic_write_json(DBC_CONFIG_PATH, data)
+        except OSError:
+            pass  # 恢复默认失败不阻断（下次读取仍按默认合并）
     delete_logo()
     return get_config()
 
@@ -279,7 +283,10 @@ def _sanitize_svg(text):
     3. 把 javascript: / vbscript: / data:text/html 等危险协议替换为空；
     4. 删除可携带脚本的容器元素：foreignObject / use / iframe / embed / object /
        animate / set / handler；
-    5. 删除 CSS expression()（旧式 IE 动态求值）。
+    5. 删除 CSS expression()（旧式 IE 动态求值）；
+    6. 删除 @import 外部样式表引入（可携带远程样式/脚本）；
+    7. href / xlink:href 外部资源引用：仅保留 data: URI 与相对引用，
+       http(s)://、协议相对 //、mailto: 等外部协议置空（纵深防御）。
     """
     text = re.sub(r'<script\b[^>]*>.*?</script\s*>', '', text,
                   flags=re.I | re.S)
@@ -294,7 +301,34 @@ def _sanitize_svg(text):
                       flags=re.I | re.S)
         text = re.sub(r'<%s\b[^>]*/>' % tag, '', text, flags=re.I)
     text = re.sub(r'expression\s*\([^)]*\)', '', text, flags=re.I)
+    # 6. @import 外部样式表引入（纵深防御：阻断远程样式/脚本携带）
+    text = re.sub(r'@import\b[^;]*;?', '', text, flags=re.I)
+    # 7. href / xlink:href 外部资源引用（仅保留 data: 与相对引用）
+    text = re.sub(
+        r'\b(xlink:href|href)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)',
+        lambda m: m.group(0) if _safe_href_value(m.group(2))
+        else '%s=""' % m.group(1),
+        text, flags=re.I)
     return text
+
+
+def _safe_href_value(v):
+    """href/xlink:href 属性值安全判定：保留 data: 与相对引用，拦截外部协议。
+
+    放行：data: URI、#fragment、相对路径（/images/x.svg、logo.svg、?q=1）。
+    拦截：http(s)://、ftp:// 等含 ``://`` 的协议、协议相对 ``//host/path``、
+    mailto:/tel: 等其他带协议前缀的引用（Logo 场景无需外部链接）。
+    """
+    v = (v or '').strip().strip('"\'').strip().lower()
+    if not v:
+        return True
+    if v.startswith(('data:', '#')):
+        return True
+    if v.startswith('//') or '://' in v:
+        return False
+    if re.match(r'^[a-z][a-z0-9+.-]*:', v):
+        return False
+    return True
 
 
 def save_logo(content, mimetype):
