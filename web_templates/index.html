@@ -7327,6 +7327,11 @@ function formatBytes(bytes) {
       // 口径与 /api/pro/datasources 叠加字段一致：maintenance_status（维护窗口维度）
       // + collect_paused（数据源级监控启停开关）。
       let currentMonitorFilter = '';
+      // 生命周期状态筛选：''=全部 | enabled=启用 | disabled=停用。
+      // 口径与 /api/pro/datasources 的 enabled 字段一致（0/1，后端归一化为 bool）。
+      let currentStatusFilter = '';
+      // 停用数据源数量统计（供状态芯片徽标；未停用数据源不计入）
+      let _dsDisabledCount = 0;
 
       function updateDatasourceCountBadge() {
         const countEl = document.getElementById('datasources-count');
@@ -7339,9 +7344,12 @@ function formatBytes(bytes) {
       function computeDatasourceStats(all) {
         _dsTotalCount = all.length;
         _dsGroupCounts = {};
+        _dsDisabledCount = 0;
         all.forEach(ds => {
           const g = ds.group || 'development';
           _dsGroupCounts[g] = (_dsGroupCounts[g] || 0) + 1;
+          // enabled 显式判断：后端归一化为 bool，但旧 JSON 数据可能缺字段，缺省按启用
+          if (ds.enabled === false) _dsDisabledCount++;
         });
       }
 
@@ -7355,6 +7363,7 @@ function formatBytes(bytes) {
           computeDatasourceStats(_dsCache);
           updateDatasourceCountBadge();
           await loadGroupChips();
+          renderStatusChips();
           renderDataSources();
         } catch(e) { console.error('loadDataSources failed', e); }
       }
@@ -7410,6 +7419,13 @@ function formatBytes(bytes) {
               return !!ds.collect_paused;   // 'paused' = 监控已停用
             });
           }
+          // 生命周期状态筛选：enabled=false 为停用（缺字段视为启用，与后端缺省一致）
+          if (currentStatusFilter) {
+            list = list.filter(ds => {
+              if (currentStatusFilter === 'enabled') return ds.enabled !== false;
+              return ds.enabled === false;   // 'disabled' = 已停用
+            });
+          }
           // 搜索过滤：覆盖全量数据源集合，不局限于当前展示；切换分组时关键词保留
           const kw = (dsSearchKeyword || '').trim().toLowerCase();
           if (kw) list = list.filter(ds => dsMatchesSearch(ds, kw));
@@ -7418,6 +7434,7 @@ function formatBytes(bytes) {
             let emptyKey = 'webui.pro_datasource_group_empty';
             if (kw) emptyKey = 'webui.ds_search_no_result';
             else if (currentMonitorFilter) emptyKey = 'webui.maint_filter_no_result';
+            else if (currentStatusFilter) emptyKey = 'webui.ds_status_filter_no_result';
             listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="' + emptyKey + '">' +
               (i18n(emptyKey) || emptyKey) + '</div>';
             return;
@@ -7440,13 +7457,24 @@ function formatBytes(bytes) {
             const pausedBadge = ds.collect_paused
               ? '<span style="display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:normal;background:rgba(210,153,34,0.14);color:#d29922;border:1px solid rgba(210,153,34,0.35)" title="' + escHtml(i18n('webui.maint_badge_paused_tip') || '') + '">⏸ ' + escHtml(i18n('webui.maint_badge_paused')) + '</span>'
               : '';
+            // 生命周期状态徽标：enabled=false 即「已停用」（保留配置，停止采集/自动巡检/告警）
+            const isDisabled = ds.enabled === false;
+            const statusBadge = isDisabled
+              ? '<span style="display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:normal;background:rgba(139,148,158,0.16);color:var(--text-muted);border:1px solid rgba(139,148,158,0.4)" title="' + escHtml(i18n('webui.ds_status_disabled_badge_tip') || '') + '">🚫 ' + escHtml(i18n('webui.ds_status_disabled_badge')) + '</span>'
+              : '';
+            // 启用中 → 停用按钮；已停用 → 启用按钮（停用需填原因，弹窗处理）
+            const stateBtn = isDisabled
+              ? '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--accent)" onclick="setDatasourceState(\'' + ds.id + '\', true)">▶ ' + escHtml(i18n('webui.ds_state_enable_btn')) + '</button>'
+              : '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="setDatasourceState(\'' + ds.id + '\', false)">⏸ ' + escHtml(i18n('webui.ds_state_disable_btn')) + '</button>';
             return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
               '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
               '<div style="flex:1">' +
-                '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + maintBadge + pausedBadge + '</div>' +
+                '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + statusBadge + maintBadge + pausedBadge + '</div>' +
                 '<div style="font-size:11px;color:var(--text-muted)">' + escHtml(ds.host) + ':' + (ds.port||'') + (ds.database ? ' / ' + escHtml(ds.database) : '') + '</div>' +
                 '<div style="font-size:11px;color:var(--accent2);margin-top:2px">📁 ' + escHtml(groupLabel) + '</div>' +
+                (isDisabled && ds.disabled_reason ? '<div style="font-size:11px;color:var(--text-muted);margin-top:2px" title="' + escHtml(i18n('webui.ds_state_disabled_reason_title') || '') + '">📝 ' + escHtml(i18n('webui.ds_state_disabled_reason_label')) + '：' + escHtml(ds.disabled_reason) + '</div>' : '') +
               '</div>' +
+              stateBtn +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="showMaintenanceModal(\'' + ds.id + '\')">🔧 ' + i18n('webui.maint_btn') + '</button>' +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="editDatasource(\'' + ds.id + '\')">✏️ ' + i18n('webui.pro_datasource_edit') + '</button>' +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="testDatasourceConnection(\'' + ds.id + '\')">🔗 ' + i18n('webui.pro_datasource_test') + '</button>' +
@@ -7573,6 +7601,121 @@ function formatBytes(bytes) {
           el.classList.toggle('active', on);
           el.style.border = '1px solid ' + (on ? 'var(--accent)' : 'transparent');
         });
+      }
+
+      // ─── 数据源生命周期状态（启用 / 停用）───
+      // 对接后端 /api/pro/datasources/<iid>/state（POST {action: enable|disable, reason}）
+      // 与 /api/pro/datasources/<iid>/lifecycle（GET，审计历史）。
+
+      // 渲染生命周期状态芯片：全部(总数) / 启用(总数-停用) / 停用(停用数)。
+      // 启用与停用数量由完整集合计算（computeDatasourceStats 已统计），不随筛选变化。
+      function renderStatusChips() {
+        const wrap = document.getElementById('ds-status-chips-wrap');
+        const allCountEl = document.getElementById('ds-status-all-count');
+        if (allCountEl) allCountEl.textContent = '(' + _dsTotalCount + ')';
+        if (!wrap) return;
+        const enabledCount = Math.max(0, _dsTotalCount - _dsDisabledCount);
+        const chips = [
+          { key: 'enabled', label: 'webui.ds_status_enabled', count: enabledCount },
+          { key: 'disabled', label: 'webui.ds_status_disabled', count: _dsDisabledCount }
+        ];
+        wrap.innerHTML = chips.map(c => {
+          const on = currentStatusFilter === c.key;
+          return '<span class="group-chip' + (on ? ' active' : '') + '" onclick="filterByStatus(\'' + c.key + '\')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid ' + (on ? 'var(--accent)' : 'transparent') + '">' +
+            escHtml(i18n(c.label) || c.label) +
+            '<span style="margin-left:4px;opacity:.72">(' + c.count + ')</span></span>';
+        }).join('');
+        // 同步「全部」芯片高亮
+        const allChip = document.getElementById('ds-status-all-chip');
+        if (allChip) {
+          allChip.classList.toggle('active', !currentStatusFilter);
+          allChip.style.border = '1px solid ' + (!currentStatusFilter ? 'var(--accent)' : 'transparent');
+        }
+      }
+
+      // 生命周期状态筛选切换：纯客户端重渲染（列表数据已含 enabled 字段）
+      function filterByStatus(value) {
+        currentStatusFilter = value || '';
+        renderStatusChips();
+        renderDataSources();
+      }
+
+      // 停用数据源：二次确认 + 停用原因输入（必填，审计可追溯）。
+      // 确认后调 /state 接口（action=disable），成功后重拉列表刷新徽标与按钮。
+      async function setDatasourceState(iid, enable) {
+        const isEnable = !!enable;
+        const title = i18n(isEnable ? 'webui.ds_state_enable_title' : 'webui.ds_state_disable_title');
+        const confirmMsg = i18n(isEnable ? 'webui.ds_state_enable_confirm' : 'webui.ds_state_disable_confirm');
+        const confirmLabel = i18n(isEnable ? 'webui.ds_state_enable_btn' : 'webui.ds_state_disable_btn');
+        // 二次确认（启用：纯确认弹窗；停用：确认弹窗 + 原因输入框）
+        document.getElementById('ds-state-modal-backdrop')?.remove();
+        window._dsStateCallback = null;
+        const backdrop = document.createElement('div');
+        backdrop.id = 'ds-state-modal-backdrop';
+        backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999999;display:flex;align-items:center;justify-content:center';
+        const reasonHtml = isEnable ? '' :
+          '<div style="margin-bottom:14px">' +
+            '<label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px">' +
+              escHtml(i18n('webui.ds_state_reason_label') || '停用原因（必填）') +
+              '<span style="color:var(--danger)">*</span></label>' +
+            '<textarea id="ds-state-reason" rows="3" placeholder="' + escHtml(i18n('webui.ds_state_reason_ph') || '') + '" ' +
+              'style="width:100%;box-sizing:border-box;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;resize:vertical"></textarea>' +
+            '<div id="ds-state-reason-err" style="display:none;margin-top:4px;font-size:11px;color:var(--danger)">' +
+              escHtml(i18n('webui.ds_state_reason_required') || '请填写停用原因') + '</div>' +
+          '</div>';
+        backdrop.innerHTML =
+          '<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;min-width:340px;max-width:440px;z-index:999999">' +
+            '<div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px">' + title + '</div>' +
+            '<div style="font-size:13px;color:var(--text-muted);margin-bottom:16px">' + confirmMsg + '</div>' +
+            reasonHtml +
+            '<div style="display:flex;justify-content:flex-end;gap:10px">' +
+              '<button class="btn btn-ghost" onclick="closeDatasourceStateModal()">' + escHtml(i18n('webui.cancel')) + '</button>' +
+              '<button class="btn ' + (isEnable ? 'btn-primary' : 'btn-danger') + '" onclick="submitDatasourceState(\'' + iid + '\',' + isEnable + ')">' + confirmLabel + '</button>' +
+            '</div>' +
+          '</div>';
+        backdrop.addEventListener('click', e => { if (e.target === backdrop) closeDatasourceStateModal(); });
+        document.body.appendChild(backdrop);
+      }
+
+      function closeDatasourceStateModal() {
+        document.getElementById('ds-state-modal-backdrop')?.remove();
+        window._dsStateCallback = null;
+      }
+
+      // 提交启停操作：校验原因 → 调 /state → 成功后重拉列表
+      async function submitDatasourceState(iid, enable) {
+        const backdrop = document.getElementById('ds-state-modal-backdrop');
+        if (!backdrop) return;
+        let reason = '';
+        if (!enable) {
+          const ta = document.getElementById('ds-state-reason');
+          const errEl = document.getElementById('ds-state-reason-err');
+          reason = ta ? String(ta.value || '').trim() : '';
+          if (!reason) {
+            if (errEl) errEl.style.display = 'block';
+            return;
+          }
+          if (errEl) errEl.style.display = 'none';
+        }
+        try {
+          const res = await fetch('/api/pro/datasources/' + encodeURIComponent(iid) + '/state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: enable ? 'enable' : 'disable', reason: reason })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            closeDatasourceStateModal();
+            toastSuccess(i18n(enable ? 'webui.ds_state_enable_ok' : 'webui.ds_state_disable_ok'));
+            await loadDataSources();
+          } else {
+            toastError(i18n(enable ? 'webui.ds_state_enable_fail' : 'webui.ds_state_disable_fail')
+              .replace('{}', (data && data.error) || 'Unknown error'));
+          }
+        } catch(e) {
+          toastError(i18n(enable ? 'webui.ds_state_enable_fail' : 'webui.ds_state_disable_fail')
+            .replace('{}', e.message));
+        }
       }
 
       // epoch 秒 → 'MM-DD HH:MM'（维护窗口时间展示用，本地时区）
@@ -11868,6 +12011,12 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <span id="mfilter-normal-chip" class="group-chip" onclick="filterByMonitorStatus('normal')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipNorm00001"><span data-i18n="webui.maint_filter_normal">正常监控</span></span>
             <span id="mfilter-maintaining-chip" class="group-chip" onclick="filterByMonitorStatus('maintaining')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipMaint0001"><span data-i18n="webui.maint_filter_maintaining">维护中</span></span>
             <span id="mfilter-paused-chip" class="group-chip" onclick="filterByMonitorStatus('paused')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipPause0001"><span data-i18n="webui.maint_filter_paused">监控已停用</span></span>
+          </div>
+          <!-- 生命周期状态筛选：启用 / 停用（数据源级 enabled 字段，与监控状态/分组筛选联动） -->
+          <div style="margin:8px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" data-page-node-id="DsStatusFilterRow0001">
+            <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.ds_status_filter_label">生命周期状态：</span>
+            <span id="ds-status-all-chip" class="group-chip active" onclick="filterByStatus('')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-page-node-id="DsStatusChipAll00001"><span data-i18n="webui.ds_status_all">全部</span><span id="ds-status-all-count" style="margin-left:4px;opacity:.72">(0)</span></span>
+            <span id="ds-status-chips-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap" data-page-node-id="DsStatusChipsWrap0001"></span>
           </div>
           <!-- 搜索摘要：有关键词时显示匹配的数据源数量 -->
           <div id="ds-search-summary" style="display:none;margin:8px 0 0;font-size:12px;color:var(--text-muted)" data-page-node-id="DsSearchSummary0001"></div>

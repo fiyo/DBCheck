@@ -778,7 +778,8 @@ def render_sla_html(report, meta):
             _esc(labels.get('card_overall', '整体在线率')), overall_txt,
             _esc(_fmt_sub(labels.get('kpi_overall_sub', ''),
                           eff=ov.get('effective_minutes', 0),
-                          mon=ov.get('monitor_minutes', 0)))),
+                          mon=ov.get('monitor_minutes', 0),
+                          dis=ov.get('disabled_minutes', 0)))),
         '<div class="kpi"><div class="kt"><span class="ico" '
         'style="background:#0A2A6E;color:#fff">&#9635;</span>%s</div>'
         '<div class="kv">%s</div><div class="ks">%s</div></div>' % (
@@ -827,6 +828,13 @@ def render_sla_html(report, meta):
                                      m=ov.get('maintenance_minutes', 0),
                                      n=ov.get('maintenance_count', 0),
                                      total=ov.get('maintenance_total_minutes', 0))))
+    # 停用扣减提示：仅当统计范围内确实存在停用排除分钟时展示
+    if (ov.get('disabled_minutes') or 0) > 0:
+        tpl = labels.get('disabled_tip') or (
+            '数据源「停用」时段已从在线率统计中排除：排除 {dis} 分钟'
+            '（停用期间不产生宕机判定，整周期停用显示 N/A）。')
+        tip_html += ('<div class="tip-banner">%s</div>'
+                     % _esc(_fmt_sub(tpl, dis=ov.get('disabled_minutes', 0))))
 
     # — 图表与明细：默认升序（与平台页面默认排序一致），服务端先渲染首屏 —
     sorted_rows = sorted(instances, key=_sort_key)

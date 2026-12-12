@@ -6653,6 +6653,7 @@ def monitor_screen_page():
         return redirect(ctx_url('/um/login'))
     # 大屏页文案走 i18n：一次取齐注入模板（JS 内再经 tojson 使用）
     _keys = ['probe', 'subtitle', 'k_online', 'k_warn', 'k_crit', 'k_conn', 'k_qps', 'k_tps',
+             'k_disabled',
              'btn_fs', 'topo_title', 'qps_top', 'conn_util_top', 'conns_top', 'trend',
              'tbs_top', 'tbs_used_top', 'tbs_cap_top', 'tbs_analyze_hint', 'repl_top', 'repl_no_data', 'lock_top', 'slowq_top', 'health',
              'trend_global', 'trend_by_inst', 'fresh_label', 'fresh_stale',
@@ -6895,6 +6896,38 @@ def _sla_filter_iids(mapping, group):
     return [iid for iid, info in mapping.items() if info.get('group') == group]
 
 
+def _sla_disabled_intervals(mapping, from_ts, to_ts):
+    """汇总各数据源的「停用」排除区间（epoch 秒），供 build_sla_report 扣减。
+
+    只取生命周期停用区间：计划内维护（sla_exclude=1 的维护窗口）由
+    build_sla_report 自动从维护存储读取（maintenance 参数缺省时），无需在此
+    合并；两来源在统计函数内按并集处理，重叠只扣一次。停用记录未闭合（还在
+    停用中）时取窗口末端 to_ts，不取 now，避免未来时间污染统计窗口。
+
+    mapping 为当前身份可见的 {iid: 展示信息}，只返回其中出现的 iid，避免把
+    用户无权看到的数据源区间带进报表。
+    """
+    from modules.pro.instance_manager import get_instance_manager
+    im = get_instance_manager()
+    out = {}
+    try:
+        lc = im.get_disabled_intervals(
+            datetime.datetime.fromtimestamp(from_ts),
+            datetime.datetime.fromtimestamp(to_ts))
+        for iid, ivs in (lc or {}).items():
+            norm = []
+            for s, e in ivs:
+                try:
+                    norm.append((s.timestamp(), e.timestamp()))
+                except (AttributeError, OSError, OverflowError, ValueError):
+                    continue
+            if norm:
+                out.setdefault(str(iid), []).extend(norm)
+    except Exception:
+        pass  # 台账读取失败降级为无停用扣减，不影响其余统计
+    return {k: v for k, v in out.items() if k in mapping}
+
+
 @app.route('/api/dashboard/sla/summary', methods=['GET'])
 def api_dashboard_sla_summary():
     """在线率汇总：整体 + 各实例 + 数据不足清单（仅可见数据源）。"""
@@ -6903,7 +6936,9 @@ def api_dashboard_sla_summary():
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
         from modules.monitor.sla_metrics import build_sla_report
-        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping,
+                                  disabled_intervals=_sla_disabled_intervals(
+                                      mapping, from_ts, to_ts))
         report['generated_at'] = datetime.datetime.now().isoformat()
         return jsonify({'ok': True, **report})
     except ValueError as e:
@@ -6930,7 +6965,9 @@ def api_dashboard_sla_downtime():
         else:
             iids = _sla_filter_iids(mapping, request.args.get('group'))
         from modules.monitor.sla_metrics import build_sla_report
-        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping,
+                                  disabled_intervals=_sla_disabled_intervals(
+                                      mapping, from_ts, to_ts))
         return jsonify({'ok': True, 'from': from_ts, 'to': to_ts,
                         'downtimes': report['downtimes'],
                         'total': len(report['downtimes'])})
@@ -7009,7 +7046,7 @@ def _sla_html_context(report, group_raw):
         'card_unavailable': T('sla.card_unavailable', default='累计不可用时长'),
         'card_maintenance': T('sla.card_maintenance', default='计划内维护'),
         'kpi_overall_sub': T('sla.html.kpi_overall_sub',
-                             default='有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟'),
+                             default='有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟 · 停用排除 {dis} 分钟'),
         'kpi_instances_sub': T('sla.html.kpi_instances_sub',
                                default='{n} 个数据不足'),
         'kpi_downtime_sub': T('sla.html.kpi_downtime_sub',
@@ -7050,6 +7087,9 @@ def _sla_html_context(report, group_raw):
         'maint_tip': T('sla.html.maint_tip', default=(
             '计划内维护时段已从在线率统计中排除：排除 {m} 分钟 · 维护 {n} 次 · '
             '累计维护时长 {total} 分钟（维护中的宕机不计为故障）。')),
+        'disabled_tip': T('sla.html.disabled_tip', default=(
+            '数据源「停用」时段已从在线率统计中排除：排除 {dis} 分钟（停用期间'
+            '不产生宕机判定，整周期停用显示 N/A）。')),
         'sort_asc': T('sla.sort_asc', default='↑ 低 → 高'),
         'sort_desc': T('sla.sort_desc', default='↓ 高 → 低'),
         'filter_group': T('sla.filter_group', default='全部分组'),
@@ -7058,10 +7098,14 @@ def _sla_html_context(report, group_raw):
         'method_title': T('sla.html.method_title', default='统计口径说明'),
         'method_note': T('sla.html.method_note', default=(
             '统计以 1 分钟为粒度：有效监控时长 = 正常 + 不可用分钟数；监控异常'
-            '（MONITOR）与采样空洞分钟数一律排除，不进分母。单实例在线率 = '
-            '（有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − Σ不可用时长 ÷ '
-            'Σ有效时长，按累计时长加权，而非各实例百分比求平均。实例按首末心跳'
-            '截断，统计周期不代表全周期都在监控，实际覆盖以各实例有效监控时长为准。')),
+            '（MONITOR）与采样空洞分钟数一律排除，不进分母。数据源「停用」期间'
+            '（含与计划内维护重叠时段，重叠部分只扣一次）不计入有效监控时长，'
+            '也不计入宕机；停用前的真实故障记录原样保留，不追溯修改。单实例'
+            '在线率 = （有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − '
+            'Σ不可用时长 ÷ Σ有效时长，按累计时长加权，而非各实例百分比求平均。'
+            '整周期停用的实例显示 N/A（不计 0% 或 100%），且不参与整体汇总。'
+            '实例按首末心跳截断，统计周期不代表全周期都在监控，实际覆盖以各'
+            '实例有效监控时长为准。')),
         'gap_note': T('sla.html.gap_note', default=(
             '数据不足的实例（无有效分类监控数据）不计入整体在线率，也不做 100% '
             '估计；监控异常与采样空洞按排除处理，不认定为正常在线。本报告为导出'
@@ -7108,7 +7152,9 @@ def report_sla_page():
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
         from modules.monitor.sla_metrics import build_sla_report
-        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping,
+                                  disabled_intervals=_sla_disabled_intervals(
+                                      mapping, from_ts, to_ts))
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         ctx = _sla_html_context(report, request.args.get('group'))
         from modules.monitor.sla_html_report import render_sla_html
@@ -7152,7 +7198,9 @@ def api_dashboard_sla_export():
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
         from modules.monitor.sla_metrics import build_sla_report
-        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping)
+        report = build_sla_report(from_ts, to_ts, iids=iids, instances=mapping,
+                                  disabled_intervals=_sla_disabled_intervals(
+                                      mapping, from_ts, to_ts))
         ov = report['overall']
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
@@ -8682,6 +8730,90 @@ def api_pro_datasource_delete(instance_id):
             except Exception as e:
                 print('清理 history.db 失败: ' + str(e))
         return jsonify(result)
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/datasources/<instance_id>/state', methods=['POST'])
+def api_pro_datasource_state(instance_id):
+    """启用/停用数据源（生命周期管理后端入口，非纯前端状态切换）。
+
+    请求体: {"action": "disable"|"enable", "reason": "停用原因(停用时必填)"}
+    - disable: 停用。保留全部配置，停止实时监控采集/自动巡检/自动告警，
+      记录停用原因并写入审计表（操作人/时间/类型/原因）。
+    - enable:  启用。无需重填配置，恢复原有监控巡检告警配置，从启用时刻起
+      恢复 SLA 统计；停用时段不补计为宕机。
+    权限：与编辑/删除一致（拥有者或租户管理员，assert_visible）。
+
+    操作人一律取会话身份（P1-4 修正）：不接受请求体覆盖，避免客户端伪造
+    审计操作人。
+    """
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        data = request.get_json() or {}
+        action = str(data.get('action', '')).lower()
+        if action not in ('enable', 'disable'):
+            return jsonify({'ok': False, 'error': 'action 必须为 enable 或 disable'}), 400
+        # 停用必须填写原因（审计可追溯）；启用原因可选
+        reason = str(data.get('reason', '') or '').strip()
+        if action == 'disable' and not reason:
+            return jsonify({'ok': False, 'error': '停用时必须填写停用原因'}), 400
+        # 操作人：强制取会话身份（无会话/取不到时退回 system），不接受请求体覆盖
+        operator = 'system'
+        if user is not None:
+            try:
+                operator = getattr(user, 'display_name', '') or getattr(user, 'username', '') or 'system'
+            except Exception:
+                operator = 'system'
+        result = im.set_instance_state(instance_id, action == 'enable',
+                                       reason=reason, operator=operator)
+        # P1-2：启用成功后主动触发一轮连接检测（非阻塞），让实例状态立即
+        # 刷新为真实连接结果，而不是等下一个采集周期才发现已启用。停用无需
+        # 触发（实例按 enabled 过滤，采集器自然跳过）。
+        if result.get('ok') and action == 'enable':
+            try:
+                from modules.monitor.unified_collector import get_unified_collector
+                c = get_unified_collector()
+                if c.is_running:
+                    c.trigger_collect()
+            except Exception:
+                pass  # 触发失败不影响启停结果（状态由下一轮采集兜底刷新）
+        return jsonify(result)
+    except ImportError as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': 'Pro 模块加载失败: ' + str(e)})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/pro/datasources/<instance_id>/lifecycle', methods=['GET'])
+def api_pro_datasource_lifecycle(instance_id):
+    """查询单个数据源的生命周期（启停）审计历史。"""
+    try:
+        from modules.pro import get_instance_manager
+        from modules.access import principal_from_session, assert_visible
+        im = get_instance_manager()
+        user = principal_from_session()
+        ok, err = assert_visible(user, 'instance', instance_id)
+        if not ok:
+            return jsonify({'ok': False, **err}), 403
+        history = im.get_lifecycle_history(instance_id)
+        return jsonify({'ok': True, 'instance_id': instance_id, 'history': history})
     except ImportError as e:
         import traceback
         traceback.print_exc()
