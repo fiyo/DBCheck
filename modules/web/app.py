@@ -941,6 +941,13 @@ from modules.web.auth import init_default_user, register_auth_routes
 init_default_user()
 register_auth_routes(app)
 
+# ── 在线版本更新模块（#update：检测/升级/历史/离线上传/部署指引）────────
+try:
+    from modules.update.routes import update_bp
+    app.register_blueprint(update_bp)
+except Exception as _update_e:  # noqa: BLE001
+    print(f"[update] 在线更新模块注册失败（降级继续）: {_update_e}")
+
 # ── RBAC 用户管理模块注册 ──────────────────────────────────
 try:
     from modules.user_management.routes.auth_routes import auth_bp as um_auth_bp
@@ -14208,7 +14215,10 @@ def main():
 
     _verify_agreement_integrity()
 
-    port = 5003
+    # 端口可配置：默认 5003；DBCHECK_PORT 环境变量优先（升级 worker 经
+    # Popen 继承父进程环境，健康检查与重启的新实例自动使用同一端口，
+    # 避免与同机其他实例的端口冲突）。
+    port = int(os.environ.get('DBCHECK_PORT', '5003'))
     print(_t('webui.startup_msg').format(port=port))
     print("[提示] 按 Ctrl+C 停止服务\n")
     # Git Bash (mintty/MSYS2) 伪终端：Ctrl+C 的 MSYS2 模拟信号无法投递到原生

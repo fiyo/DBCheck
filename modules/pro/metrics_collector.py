@@ -449,18 +449,30 @@ _service_thresholds_cache = {'ts': 0.0, 'cfg': None}
 
 
 def _service_thresholds() -> dict:
-    """读取服务告警阈值（60s 缓存）。文件缺失/损坏时回退默认，绝不影响采集。"""
+    """读取服务告警阈值（60s 缓存）。文件缺失/损坏时回退默认，绝不影响采集。
+
+    路径优先级与 screen_metrics 一致：DATA_DIR 用户副本 → 随包出厂默认。
+    """
     now = time.time()
     cached = _service_thresholds_cache.get('cfg')
     if cached and now - _service_thresholds_cache['ts'] < 60:
         return cached
     cfg = dict(_SERVICE_THRESHOLDS_DEFAULT)
-    try:
-        p = os.path.normpath(os.path.join(
+    from modules.core import paths as _paths
+    candidates = [
+        os.path.join(str(_paths.DATA_DIR), 'monitor_thresholds.json'),
+        os.path.normpath(os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
-            '..', 'monitor', 'monitor_thresholds.json'))
-        with open(p, 'r', encoding='utf-8') as f:
-            raw = json.load(f)
+            '..', 'monitor', 'monitor_thresholds.json')),
+    ]
+    try:
+        raw = None
+        for p in candidates:
+            if not os.path.exists(p):
+                continue
+            with open(p, 'r', encoding='utf-8') as f:
+                raw = json.load(f)
+            break
         if isinstance(raw, dict):
             for key in cfg:
                 if key not in raw:

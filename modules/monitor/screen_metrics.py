@@ -30,11 +30,13 @@
 import time
 import json
 import os
+import shutil
 import threading
 from datetime import datetime
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from modules.core import paths
 from modules.monitor.queries import normalize_db_type
 from modules.monitor import history_store  # 历史回放存储层（P2-4，仅非敏感白名单字段落库）
 from modules.monitor.native_collect import NATIVE_DB_TYPES, collect_native
@@ -873,7 +875,15 @@ class ScreenCollector:
 
     @staticmethod
     def _threshold_path():
-        return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'monitor_thresholds.json')
+        # 用户可调阈值持久化到 DATA_DIR（升级不丢；frozen 下不再写进
+        # 分发包内部 <exe>/_internal/modules/monitor/，覆盖解压即丢）。
+        return os.path.join(str(paths.DATA_DIR), 'monitor_thresholds.json')
+
+    @staticmethod
+    def _threshold_factory_path():
+        # 出厂默认随包只读分发（git 跟踪），仅作 DATA_DIR 缺失时的种子。
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            'monitor_thresholds.json')
 
     @staticmethod
     def _num(v, default):
@@ -891,20 +901,25 @@ class ScreenCollector:
         # 同一份 JSON 还承载「Windows 服务告警」等扩展阈值（不属于大屏
         # THRESHOLD_MAP）。保存时原样带回，避免用户在设置页改一次大屏阈值
         # 就把扩展配置整份覆盖丢失。
-        try:
-            with open(self._threshold_path(), 'r', encoding='utf-8') as f:
-                raw = json.load(f)
-            if isinstance(raw, dict):
-                for k, v in raw.items():
-                    if k not in d:
-                        d[k] = v
-        except Exception:
-            pass
+        for cand in (self._threshold_path(), self._threshold_factory_path()):
+            try:
+                if not os.path.exists(cand):
+                    continue
+                with open(cand, 'r', encoding='utf-8') as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    for k, v in raw.items():
+                        if k not in d:
+                            d[k] = v
+                break
+            except Exception:
+                continue
         return d
 
     def _load_thresholds(self):
-        """读取 monitor_thresholds.json 覆盖默认阈值；文件缺失/损坏时回退类属性默认值。
-        首次运行（文件不存在）写入默认阈值文件。"""
+        """读取 DATA_DIR 下 monitor_thresholds.json 覆盖默认阈值；
+        文件缺失/损坏时回退类属性默认值。
+        首次运行（文件不存在）：优先以随包出厂默认为种子，缺失则写类属性默认值。"""
         p = self._threshold_path()
         try:
             if os.path.exists(p):
@@ -918,12 +933,19 @@ class ScreenCollector:
             pass  # 文件异常 → 回退类属性默认值
         if not os.path.exists(p):
             try:
-                self._save_thresholds(self._current_threshold_dict())
+                factory = self._threshold_factory_path()
+                if os.path.exists(factory):
+                    # 出厂默认（随包只读）作种子 → 用户自定义落 DATA_DIR，升级不丢
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    shutil.copyfile(factory, p)
+                else:
+                    self._save_thresholds(self._current_threshold_dict())
             except Exception:
                 pass
 
     def _save_thresholds(self, d):
         p = self._threshold_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
         tmp = p + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(d, f, ensure_ascii=False, indent=2)

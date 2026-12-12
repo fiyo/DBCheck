@@ -1,0 +1,50 @@
+{
+ "current_version": "v26.12.12.0",
+ "channel": "release",
+ "latest": {
+  "tag_name": "v26.12.12.0",
+  "name": "v26.12.12.0",
+  "published_at": "2026-12-12T04:46:51Z",
+  "html_url": "https://github.com/fiyo/DBCheck/releases/tag/v26.12.12.0",
+  "body": "## What's Changed\r\n* 新增账户安全管理功能（Account Security） by @yangyunlong8866-dotcom in https://github.com/fiyo/DBCheck/pull/83\r\n* feat(datasource): 新增数据源维护模式及监控、告警、SLA联动管理功能 by @yangyunlong8866-dotcom in https://github.com/fiyo/DBCheck/pull/90\r\n\r\n\r\n**Full Changelog**: https://github.com/fiyo/DBCheck/compare/v26.12.11.1...v26.12.12.0\r\n---\r\n\r\n## ✨ 主要更新\r\n### 新增：计划维护模式与 SLA 排除（#83）\r\n\r\n- 维护窗口与维护记录持久化，采集与告警在维护期协同避让；计划维护时长从 SLA 可用性指标与可用性报告中排除。\r\n- 数据源维护状态控制与多语言界面（#90），九语言补齐维护相关文案。\r\n\r\n### 新增：报告模板配置与自定义品牌（#90）\r\n\r\n- 新增报告模板配置页：企业 Logo / 名称 / 部门 / 标题 / 副标题 / 宣传语 / 编号 / 密级 / 编制与审核 / 自定义页眉页脚、A4 方向、主色调与 9 项品牌显示开关；POST 草稿实时预览不落盘。\r\n- 三种模板模式预设（标准报告 / 企业定制 / 原始品牌），原始品牌强制保留 RaccoonX 品牌与 Apache-2.0 最小署名。\r\n- SVG 上传加固（拒绝外部引用与 import）、读配置失败不写回；所有报告模式保留平台归属与署名（2c692d4）。\r\n\r\n### 改进：账户安全与密码策略\r\n\r\n- 管理页新增「安全策略」标签，12 项策略参数可配置并落库；强制改密页 `{n}` 占位符改为真实最小长度；未登录访问强制改密页自动回登录页。\r\n- 登录守卫、密码重置与历史库兼容加固。\r\n\r\n### 改进：菜单收敛与交互\r\n\r\n- 侧栏「用户及权限管理」改名「系统设置」，新增「告警通知配置」「巡检模板配置」；删除「巡检配置」分组与重复入口，基线 / 告警 / 巡检项 / 阈值 / 服务器阈值统一为合并标签页。\r\n- 删除用户 / 角色的 `alert/confirm` 改为页面内 div 确认弹窗。\r\n\r\n### 改进：报告模板配置九语言翻译补齐\r\n\r\n- 新增 / 补译 93 个键（27 个中文占位补译 + 66 个新键），另补 5 个菜单 / 按钮 / 标题键；九语言键集合首次完全一致（繁中缺键 61→0）。\r\n- placeholder、A4 方向、模式卡片、品牌开关、Logo 文案与 21 条交互提示全部接入 i18n，语言切换时动态区域重渲染并保留勾选态。\r\n- 预览示例数据按语言取分组名、实例名与统计范围；补齐报告五章节标题、环境汇总表头与品牌字段标签共 14 个 `sla.html.*` 键，消除预览正文的中文回退。\r\n- 企业名称输入框提示去实名；HTML 导出文件名、平台 Logo 与版本号「双 v」修正。\r\n\r\n### 其它\r\n\r\n- 捐赠名单新增支持者 *维（18→19 人），作者手记离线快照与官网文字云同步。\r\n- 版本号升级至 v26.12.12.0，中英文 README 版本徽标同步。\r\n\r\n## 🐳 Docker 镜像\r\n### 镜像一：Docker  Images\r\n```bash\r\ndocker pull jackge12345/dbcheck:latest\r\ndocker run -d -p 5003:5003 \\\r\n  -v dbcheck_data:/app/data \\\r\n  -v dbcheck_reports:/app/data/reports \\\r\n  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \\\r\n  jackge12345/dbcheck:latest\r\n```\r\n\r\n### 镜像二：GitHub Container Registry (China-friendly)\r\n```bash\r\ndocker pull ghcr.io/fiyo/dbcheck:latest\r\ndocker run -d -p 5003:5003 \\\r\n  -v dbcheck_data:/app/data \\\r\n  -v dbcheck_reports:/app/data/reports \\\r\n  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \\\r\n  ghcr.io/fiyo/dbcheck:latest\r\n```\r\n> 镜像同时支持 `linux/amd64` 与 `linux/arm64`（ARM64 信创主机）。\r\n\r\n## ⚠️ 安装注意事项\r\n- **macOS**：当前分发包**未做 Apple 公证（二进制未签名）**。首次打开若被 Gatekeeper 拦截，请右键点击 App / 可执行文件 →「打开」并在弹窗中确认即可运行；如需彻底消除提示，后续可接入 Apple 开发者证书做正式公证。\r\n- **Windows**：解压后双击 `start.bat` 启动，浏览器访问 http://localhost:5003 。\r\n- **Linux**：提供 x86_64 与 aarch64 两个原生包（`RaccoonX-Linux-x86_64-*.tar.gz` / `RaccoonX-Linux-aarch64-*.tar.gz`），均基于 manylinux_2_28 构建，需 glibc >= 2.28（RHEL 8 / 银河麒麟 V10 SP3 / 统信 UOS 等）；按 `uname -m` 选包，解压后执行 `bash start.sh`，浏览器访问 http://localhost:5003 。glibc 2.17 的旧系统请使用上方 Docker 多架构镜像。\r\n\r\n## 📦 二进制包\r\n下方 Assets 提供 Windows / Linux（x86_64 与 aarch64）/ macOS 客户端压缩包；需要源码编译的请下载 `Source code`。\r\n",
+  "prerelease": false,
+  "draft": false,
+  "assets": [
+   {
+    "name": "RaccoonX-Linux-aarch64-v26.12.12.0.tar.gz",
+    "download_url": "https://github.com/fiyo/DBCheck/releases/download/v26.12.12.0/RaccoonX-Linux-aarch64-v26.12.12.0.tar.gz",
+    "size": 223961124,
+    "digest": "sha256:eaa20535f024222457e428c640af02a13c1903175d0f2c5f86c3bb1ddb0993f3"
+   },
+   {
+    "name": "RaccoonX-Linux-x86_64-v26.12.12.0.tar.gz",
+    "download_url": "https://github.com/fiyo/DBCheck/releases/download/v26.12.12.0/RaccoonX-Linux-x86_64-v26.12.12.0.tar.gz",
+    "size": 228676318,
+    "digest": "sha256:4c0c383e4ccf1ad9bba8eefe976218a3daf0b31fbffbb9307540c3f57b150006"
+   },
+   {
+    "name": "RaccoonX-macOS-arm64-v26.12.12.0.tar.gz",
+    "download_url": "https://github.com/fiyo/DBCheck/releases/download/v26.12.12.0/RaccoonX-macOS-arm64-v26.12.12.0.tar.gz",
+    "size": 211610753,
+    "digest": "sha256:ca5fb8c5cd1a9bbcf55c4d0b41aae1694116f39da633aa6373f751c1cebff6db"
+   },
+   {
+    "name": "RaccoonX-macOS-x86_64-v26.12.12.0.tar.gz",
+    "download_url": "https://github.com/fiyo/DBCheck/releases/download/v26.12.12.0/RaccoonX-macOS-x86_64-v26.12.12.0.tar.gz",
+    "size": 219942631,
+    "digest": "sha256:320f8cbc7498aaf5b3ab7980bf86046139f588eadbbb39f8677ee06beb685a16"
+   },
+   {
+    "name": "RaccoonX-Windows-x86_64-v26.12.12.0.zip",
+    "download_url": "https://github.com/fiyo/DBCheck/releases/download/v26.12.12.0/RaccoonX-Windows-x86_64-v26.12.12.0.zip",
+    "size": 223241353,
+    "digest": "sha256:3011a35e73dcdf949370d424490b671f60548ce061a51995c0e385b848fc8dc8"
+   }
+  ]
+ },
+ "has_update": false,
+ "checked_at": "2026-12-12T15:54:25+0800",
+ "checked_ts": 1797062065.8962698,
+ "source": "github",
+ "error": null
+}

@@ -9183,6 +9183,9 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('report-template')" id="nav-report-template">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span> <span data-i18n="webui.nav_report_template">报告模板配置</span>
     </div>
+    <div class="nav-item" onclick="showPage('online-update')" id="nav-online-update">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span> <span data-i18n="webui.nav_online_update">在线更新</span>
+    </div>
     <div class="nav-item" onclick="showUserManagement()" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> <span data-i18n="webui.nav_user_management">系统设置</span>
     </div>
@@ -10705,6 +10708,81 @@ function wfCloseRunDrawer() {
           <div class="card-title" data-i18n="webui.um_title" data-page-node-id="CX5LNJrrL3bCjYHETc2YfJ"><span data-page-node-id="H2iBlC18oAJ5Zkc4wiDoNp">⚙️</span> 系统管理</div>
           <div id="um-admin-content" style="font-size:13px;" data-page-node-id="WOmGJpiTSGDPQEY56Ld67x">
             <div style="color:var(--text-muted);text-align:center;padding:20px;" data-i18n="webui.account_loading" data-page-node-id="QgM8439bGAsJd0EVGUsLnl">加载中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ Page: 在线更新（Online Update）══ -->
+      <div class="page" id="page-online-update">
+        <!-- 版本状态卡片 -->
+        <div class="card">
+          <div class="card-title"><span>🔄</span> <span data-i18n="webui.update_title">在线更新</span></div>
+          <div class="card-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:14px;" data-i18n="webui.update_desc">
+            在线检测并安装新版本。升级前自动备份数据，历史监控数据（SLA、告警、巡检记录）无损保留；升级失败自动回滚。
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+            <div style="font-size:13px;">
+              <span style="color:var(--text-muted);" data-i18n="webui.update_current_version">当前版本</span>：
+              <b id="update-current-version" style="font-family:monospace;">-</b>
+            </div>
+            <div style="font-size:13px;display:flex;align-items:center;gap:6px;">
+              <span style="color:var(--text-muted);" data-i18n="webui.update_channel">更新渠道</span>
+              <select id="update-channel" onchange="doCheckUpdate(true)" style="padding:5px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);">
+                <option value="release" data-i18n="webui.update_channel_release">正式版本</option>
+                <option value="preview" data-i18n="webui.update_channel_preview">预览版本</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btn-check-update" onclick="doCheckUpdate(true)" style="font-size:12px;padding:6px 14px;">
+              <span data-i18n="webui.update_check_now">检查更新</span>
+            </button>
+          </div>
+          <div id="update-latest-info" style="font-size:13px;">
+            <div style="color:var(--text-muted);text-align:center;padding:12px;" data-i18n="webui.common_loading">加载中...</div>
+          </div>
+          <!-- 升级进度（下载/升级中轮询显示） -->
+          <div id="update-progress" style="display:none;margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;">
+            <div style="font-size:12px;margin-bottom:6px;">
+              <span id="update-progress-phase" style="font-weight:600;"></span>
+              <span id="update-progress-detail" style="color:var(--text-muted);margin-left:8px;"></span>
+            </div>
+            <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
+              <div id="update-progress-bar" style="height:100%;width:0%;background:var(--primary,#2563eb);border-radius:4px;transition:width .4s;"></div>
+            </div>
+          </div>
+          {% if user_role == 'admin' %}
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" id="btn-do-upgrade" onclick="doUpgrade()" style="display:none;font-size:12px;padding:8px 18px;">
+              ⬆️ <span data-i18n="webui.update_do_upgrade">一键升级</span>
+            </button>
+            <span style="font-size:11px;color:var(--text-muted);margin-left:10px;" data-i18n="webui.update_admin_hint">升级将短暂中断服务，系统会自动备份数据；失败时自动回滚到当前版本。</span>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- 升级历史卡片 -->
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title"><span>📜</span> <span data-i18n="webui.update_history">升级历史</span></div>
+          <div id="update-history-list" style="font-size:13px;">
+            <div style="color:var(--text-muted);text-align:center;padding:20px;" data-i18n="webui.common_loading">加载中...</div>
+          </div>
+        </div>
+
+        <!-- 离线上传 + 部署指引卡片 -->
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title"><span>💿</span> <span data-i18n="webui.update_offline_title">离线升级与部署指引</span></div>
+          <div class="card-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:12px;" data-i18n="webui.update_offline_upload_hint">
+            离线环境可手动上传官方发行包（.zip / .tar.gz）完成升级；Docker 环境按指引更新镜像并复用同一数据卷。
+          </div>
+          {% if user_role == 'admin' %}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+            <input type="file" id="update-upload-file" accept=".zip,.tar.gz,.tgz" style="font-size:12px;padding:4px;"/>
+            <button class="btn btn-ghost" onclick="uploadUpdatePackage()" style="font-size:12px;padding:6px 14px;">
+              📤 <span data-i18n="webui.update_upload_btn">上传并升级</span>
+            </button>
+          </div>
+          {% endif %}
+          <div id="update-guidance" style="font-size:13px;">
+            <div style="color:var(--text-muted);text-align:center;padding:12px;" data-i18n="webui.common_loading">加载中...</div>
           </div>
         </div>
       </div>
@@ -14317,6 +14395,7 @@ function applyI18N() {
     'dm8-offline':      [i18n('webui.nav_dm8_offline') || '达梦离线存储检查', i18n('webui.dm8_offline_desc_short') || '扫描 DM8 数据文件目录，检查存储完整性'],
     'shares':           [i18n('webui.shares_title') || '🔗 分享管理', i18n('webui.shares_desc') || '管理已生成的巡检报告分享链接'],
     'plugin-market':    [i18n('webui.plugin_market_title') || '插件市场', ''],
+    'online-update':    [i18n('webui.nav_online_update') || '在线更新', i18n('webui.update_desc') || '在线检测并安装新版本，历史数据无损升级'],
     };
     const _t = _titles[pageName];
     if (_t) {
@@ -14979,6 +15058,7 @@ function showPage(name) {
     'doc-kb': [i18n('webui.doc_kb_title') || '官方文档知识库', i18n('webui.doc_kb_desc') || '维护 AI 诊断引用的官方事实与来源（事实/来源增删改查）'],
     'dm8-offline': [i18n('webui.dm8_offline_title') || '💿 DM8 离线存储健康检查', i18n('webui.dm8_offline_desc_short') || '扫描 DM8 数据文件目录，检查存储完整性'],
     'report-template': ['📋 ' + (i18n('webui.report_template_title') || '报告模板配置'), i18n('webui.report_template_desc') || '配置企业级报告模板：品牌、Logo、主色调与排版，支持三种模板模式'],
+    'online-update': [i18n('webui.nav_online_update') || '在线更新', i18n('webui.update_desc') || '在线检测并安装新版本，历史数据无损升级'],
 
     'intelligence': [i18n('webui.nav_intelligence') || '智能诊断中心', i18n('intelligence.subtitle') || '多专业能力协同，主动发现、定位与处置数据库风险。'],
     'schema-dict': ['🗂️ 系统字典表', '维护自然语言探查专员使用的系统视图 / 字段知识库（增删改查）'],
@@ -15014,6 +15094,7 @@ function showPage(name) {
   if (name === 'donate') { loadDonors(); loadContributors(); }
   if (name === 'home') loadHomeStats();
   if (name === 'shares') loadShares();
+  if (name === 'online-update') loadUpdateCenter();
   if (name === 'data-management') loadDataManagement();
   if (name === 'disaster-recovery') loadDisasterRecovery();
   if (name === 'backup') loadBackupPage();
@@ -15891,6 +15972,307 @@ async function deleteShareItem(shareId) {
     }
   } catch(e) {
     toastError('请求失败: ' + e.message);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  在线更新中心（Online Update）— 系统管理
+//  对接后端 /api/update/*（modules/update/routes.py）
+//  设计红线：默认仅检测不自动升级；升级须管理员显式触发 + 二次确认
+// ══════════════════════════════════════════════════════════════
+var _updateCenter = { status: null, polling: null };
+
+function updateChannelVal() {
+  const sel = document.getElementById('update-channel');
+  return sel ? sel.value : 'release';
+}
+
+// 页面入口：showPage('online-update') 时调用
+function loadUpdateCenter() {
+  loadUpdateStatus(false);
+  loadUpdateHistory();
+  loadUpdateGuidance();
+}
+
+async function loadUpdateStatus(force) {
+  try {
+    const res = await fetch('/api/update/status?channel=' + encodeURIComponent(updateChannelVal()) + (force ? '&refresh=1' : ''));
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'status failed');
+    _updateCenter.status = data.status || {};
+    const verEl = document.getElementById('update-current-version');
+    if (verEl) verEl.textContent = data.status.current_version || '-';
+    renderUpdateLatest(data.status);
+    renderUpdateProgress(data.progress, data.active_upgrade);
+    refreshUpdateUpgradeBtn(data.active_upgrade);
+  } catch (e) {
+    const el = document.getElementById('update-latest-info');
+    if (el) el.innerHTML = '<div style="color:var(--error);text-align:center;padding:12px;">' +
+      escHtml((i18n('webui.update_load_fail') || '版本状态加载失败') + ': ' + e.message) + '</div>';
+  }
+}
+
+// 渲染「最新版本」信息区：更新徽标 + 版本号 + 发布时间 + 更新日志
+function renderUpdateLatest(st) {
+  const el = document.getElementById('update-latest-info');
+  if (!el) return;
+  const l = st.latest;
+  const checkedAt = st.checked_at ? escHtml(String(st.checked_at).replace('T', ' ').slice(0, 16)) : '-';
+  const srcNote = st.source === 'cache'
+    ? (i18n('webui.update_from_cache') || '本地缓存')
+    : (i18n('webui.update_from_github') || 'GitHub');
+  let html = '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">' +
+    (i18n('webui.update_checked_at') || '检测时间') + ': ' + checkedAt + ' · ' + srcNote + '</div>';
+  if (st.error) {
+    html += '<div style="font-size:11px;color:var(--warn);margin-bottom:8px;">⚠️ ' + escHtml(st.error) + '</div>';
+  }
+  if (!l) {
+    html += '<div style="color:var(--text-muted);padding:8px;">' +
+      (i18n('webui.update_no_release') || '暂无可发布的版本信息（离线环境可使用离线包上传升级）') + '</div>';
+    el.innerHTML = html;
+    return;
+  }
+  const badge = st.has_update
+    ? '<span style="background:var(--success,#16a34a);color:#fff;padding:2px 10px;border-radius:10px;font-size:11px;white-space:nowrap;">' + (i18n('webui.update_available') || '有新版本') + '</span>'
+    : '<span style="background:var(--border);color:var(--text);padding:2px 10px;border-radius:10px;font-size:11px;white-space:nowrap;">' + (i18n('webui.update_up_to_date') || '已是最新版本') + '</span>';
+  const pre = l.prerelease
+    ? '<span style="background:var(--warn);color:var(--text);padding:2px 8px;border-radius:8px;font-size:11px;margin-left:4px;white-space:nowrap;">' + (i18n('webui.update_prerelease') || '预览') + '</span>'
+    : '';
+  const pub = l.published_at ? escHtml(String(l.published_at).replace('T', ' ').slice(0, 16)) : '-';
+  html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' + badge +
+    '<b style="font-family:monospace;font-size:14px;">' + escHtml(l.tag_name || l.name || '') + '</b>' + pre +
+    '<span style="color:var(--text-muted);font-size:12px;">' + (i18n('webui.update_published_at') || '发布时间') + ': ' + pub + '</span>' +
+    (l.html_url ? '<a href="' + escHtml(l.html_url) + '" target="_blank" style="font-size:12px;color:#0A2A6E;">' + (i18n('webui.update_view_release') || '查看 Release 页') + ' ↗</a>' : '') +
+    '</div>';
+  if (l.body) {
+    html += '<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-muted);">' +
+      (i18n('webui.update_changelog') || '更新日志') + '</summary>' +
+      '<pre style="background:var(--surface2);padding:10px 12px;border-radius:6px;font-size:11.5px;line-height:1.6;overflow-x:auto;white-space:pre-wrap;margin:6px 0 0;">' +
+      escHtml(l.body) + '</pre></details>';
+  }
+  el.innerHTML = html;
+}
+
+// 升级按钮显隐：有更新且无进行中升级才显示（仅管理员可见的按钮）
+function refreshUpdateUpgradeBtn(active) {
+  const btn = document.getElementById('btn-do-upgrade');
+  if (!btn) return;
+  const show = !!(_updateCenter.status && _updateCenter.status.has_update) && !active;
+  btn.style.display = show ? '' : 'none';
+}
+
+// 渲染升级进度条（下载中显示百分比；升级阶段显示版本迁移）
+function renderUpdateProgress(progress, active) {
+  const box = document.getElementById('update-progress');
+  if (!box) return;
+  if (!progress && !active) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const phaseEl = document.getElementById('update-progress-phase');
+  const detailEl = document.getElementById('update-progress-detail');
+  const barEl = document.getElementById('update-progress-bar');
+  const phase = (progress && progress.phase) || '';
+  let label = phase;
+  if (phase === 'downloading') label = i18n('webui.update_phase_downloading') || '正在下载发行包';
+  else if (phase === 'upgrading') label = i18n('webui.update_phase_upgrading') || '正在升级（服务短暂中断）';
+  else if (active) label = i18n('webui.update_status_started') || '升级中';
+  if (phaseEl) phaseEl.textContent = label;
+  if (progress && progress.total_bytes > 0 && progress.downloaded_bytes != null) {
+    const pct = Math.min(100, Math.round(progress.downloaded_bytes * 100 / progress.total_bytes));
+    if (barEl) barEl.style.width = pct + '%';
+    if (detailEl) detailEl.textContent =
+      (progress.downloaded_bytes / 1048576).toFixed(1) + ' / ' + (progress.total_bytes / 1048576).toFixed(1) + ' MB (' + pct + '%)';
+  } else {
+    if (barEl) barEl.style.width = '45%';  // 阶段型进度：无字节数时用半程示意
+    if (detailEl) detailEl.textContent = active
+      ? ((active.from_version || '') + ' → ' + (active.to_version || ''))
+      : '';
+  }
+}
+
+// 手动「检查更新」：强制联网重查（忽略缓存周期）
+async function doCheckUpdate(force) {
+  const btn = document.getElementById('btn-check-update');
+  const oldHtml = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = escHtml(i18n('webui.update_checking') || '检测中...'); }
+  try {
+    const res = await fetch('/api/update/check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({channel: updateChannelVal()})
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'check failed');
+    _updateCenter.status = data.status || {};
+    const verEl = document.getElementById('update-current-version');
+    if (verEl) verEl.textContent = data.status.current_version || '-';
+    renderUpdateLatest(data.status);
+    refreshUpdateUpgradeBtn(null);
+    toastSuccess(data.status.has_update
+      ? (i18n('webui.update_found_new') || '发现新版本')
+      : (i18n('webui.update_no_new') || '已是最新版本'));
+  } catch (e) {
+    toastError((i18n('webui.update_check_fail') || '检查更新失败') + ': ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+  }
+}
+
+// 一键升级（管理员）：二次确认后 POST /upgrade，202 后轮询进度
+async function doUpgrade() {
+  const st = _updateCenter.status || {};
+  if (!st.has_update) { toastError(i18n('webui.update_no_update_to_upgrade') || '当前没有可升级的新版本'); return; }
+  const confirmed = await showConfirmDialog(
+    i18n('webui.update_confirm_title') || '确认升级',
+    (i18n('webui.update_upgrade_confirm') || '升级将短暂中断服务，系统会在升级前自动备份数据。是否继续？') +
+    '\n' + (st.current_version || '') + ' → ' + ((st.latest && st.latest.tag_name) || '?'));
+  if (!confirmed) return;
+  const btn = document.getElementById('btn-do-upgrade');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/update/upgrade', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({channel: updateChannelVal(), source: 'github'})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toastSuccess(data.message || (i18n('webui.update_upgrade_started') || '升级已启动，主进程即将退出，约 1-2 分钟后刷新页面'), 8000);
+      startUpdateProgressPolling();
+    } else {
+      toastError(data.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
+      if (btn) btn.disabled = false;
+    }
+  } catch (e) {
+    toastError((i18n('webui.update_upgrade_fail') || '升级启动失败') + ': ' + e.message);
+    if (btn) btn.disabled = false;
+  }
+}
+
+// 升级期间轮询 /status：主进程退出后接口短暂不可达，容忍异常继续轮询；
+// active_upgrade 消失（success/failed/rolled_back）即升级终结，提示刷新
+function startUpdateProgressPolling() {
+  if (_updateCenter.polling) return;
+  _updateCenter.polling = setInterval(async () => {
+    try {
+      const res = await fetch('/api/update/status');
+      const data = await res.json();
+      if (!data.ok) return;
+      renderUpdateProgress(data.progress, data.active_upgrade);
+      if (!data.active_upgrade) {
+        clearInterval(_updateCenter.polling);
+        _updateCenter.polling = null;
+        toastSuccess(i18n('webui.update_finished_reload') || '升级已结束，页面将在几秒后自动刷新', 6000);
+        setTimeout(function() { location.reload(); }, 4000);
+      }
+    } catch (e) { /* 主进程正在退出/重启，忽略本次轮询 */ }
+  }, 3000);
+}
+
+// 升级历史表（最新在前）
+async function loadUpdateHistory() {
+  const el = document.getElementById('update-history-list');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/update/history?limit=50');
+    const data = await res.json();
+    if (!data.ok || !data.history || data.history.length === 0) {
+      el.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:24px;">' +
+        (i18n('webui.update_history_empty') || '暂无升级记录') + '</div>';
+      return;
+    }
+    const statusBadge = s => {
+      const map = {
+        started:     [i18n('webui.update_status_started') || '升级中', 'var(--warn)'],
+        success:     [i18n('webui.update_status_success') || '成功', 'var(--success,#16a34a)'],
+        failed:      [i18n('webui.update_status_failed') || '失败', 'var(--error,#dc2626)'],
+        rolled_back: [i18n('webui.update_status_rolled_back') || '已回滚', 'var(--text-muted)'],
+      };
+      const m = map[s] || [s || '-', 'var(--text-muted)'];
+      return '<span style="background:' + m[1] + ';color:#fff;padding:2px 8px;border-radius:8px;font-size:11px;white-space:nowrap;">' + escHtml(m[0]) + '</span>';
+    };
+    el.innerHTML = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">' +
+      '<thead><tr style="border-bottom:1px solid var(--border);text-align:left;color:var(--text-muted);">' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_time') || '时间') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_version') || '版本') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_source') || '方式') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_status') || '状态') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_operator') || '操作人') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_duration') || '耗时') + '</th>' +
+      '<th style="padding:8px 10px;">' + (i18n('webui.update_history_message') || '备注') + '</th>' +
+      '</tr></thead><tbody>' +
+      data.history.map(h => '<tr style="border-bottom:1px solid var(--border);">' +
+        '<td style="padding:8px 10px;white-space:nowrap;">' + escHtml((h.started_at || '').replace('T', ' ').slice(0, 16)) + '</td>' +
+        '<td style="padding:8px 10px;font-family:monospace;white-space:nowrap;">' + escHtml((h.from_version || '?') + ' → ' + (h.to_version || '?')) + '</td>' +
+        '<td style="padding:8px 10px;">' + escHtml(h.source || '-') + '</td>' +
+        '<td style="padding:8px 10px;">' + statusBadge(h.status) + '</td>' +
+        '<td style="padding:8px 10px;">' + escHtml(h.operator || '-') + '</td>' +
+        '<td style="padding:8px 10px;white-space:nowrap;">' + (h.duration_s != null ? h.duration_s + 's' : '-') + '</td>' +
+        '<td style="padding:8px 10px;color:var(--text-muted);">' + escHtml(h.message || '-') + '</td>' +
+      '</tr>').join('') + '</tbody></table></div>';
+  } catch (e) {
+    el.innerHTML = '<div style="text-align:center;color:var(--error);padding:24px;">' +
+      escHtml((i18n('webui.update_history_load_fail') || '升级历史加载失败') + ': ' + e.message) + '</div>';
+  }
+}
+
+// Docker / 离线环境升级指引（后端 /guidance 返回结构化中文文案）
+async function loadUpdateGuidance() {
+  const el = document.getElementById('update-guidance');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/update/guidance');
+    const data = await res.json();
+    if (!data.ok || !data.guidance) throw new Error('guidance failed');
+    const g = data.guidance;
+    const block = (title, steps, note) =>
+      '<div style="margin-bottom:14px;">' +
+      '<div style="font-weight:600;font-size:13px;margin-bottom:6px;">' + escHtml(title) + '</div>' +
+      '<ol style="margin:0 0 6px 18px;padding:0;font-size:12.5px;line-height:1.9;color:var(--text);">' +
+      steps.map(s => '<li>' + escHtml(s) + '</li>').join('') + '</ol>' +
+      (note ? '<div style="font-size:11.5px;color:var(--text-muted);background:var(--surface2);border-radius:6px;padding:8px 10px;">' + escHtml(note) + '</div>' : '') +
+      '</div>';
+    el.innerHTML =
+      block(g.docker.title_zh || 'Docker', g.docker.steps_zh || [], g.docker.note_zh || '') +
+      block(g.offline.title_zh || 'Offline', g.offline.steps_zh || [], g.offline.note_zh || '');
+  } catch (e) {
+    el.innerHTML = '<div style="color:var(--error);">' +
+      escHtml((i18n('webui.update_guidance_load_fail') || '部署指引加载失败') + ': ' + e.message) + '</div>';
+  }
+}
+
+// 离线上传发行包：上传成功后二次确认立即升级（source=upload）
+async function uploadUpdatePackage() {
+  const input = document.getElementById('update-upload-file');
+  if (!input || !input.files || input.files.length === 0) {
+    toastError(i18n('webui.update_select_file') || '请先选择发行包文件（.zip / .tar.gz）');
+    return;
+  }
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  try {
+    const res = await fetch('/api/update/upload', {method: 'POST', body: fd});
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'upload failed');
+    toastSuccess((i18n('webui.update_upload_ok') || '发行包已上传') + ': ' + data.package, 6000);
+    const confirmed = await showConfirmDialog(
+      i18n('webui.update_confirm_title') || '确认升级',
+      (i18n('webui.update_offline_confirm') || '发行包已上传，是否立即开始升级？升级期间服务将短暂中断。') +
+      '\n' + data.package);
+    if (!confirmed) return;
+    const res2 = await fetch('/api/update/upgrade', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({source: 'upload', package_path: data.path})
+    });
+    const data2 = await res2.json();
+    if (data2.ok) {
+      toastSuccess(data2.message || (i18n('webui.update_upgrade_started') || '升级已启动'), 8000);
+      startUpdateProgressPolling();
+    } else {
+      toastError(data2.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
+    }
+  } catch (e) {
+    toastError((i18n('webui.update_upload_fail') || '上传失败') + ': ' + e.message);
   }
 }
 

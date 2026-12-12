@@ -16,7 +16,8 @@
 
 硬性合规约束（与 history_store 一致）
 -------------------------------------
-- 底层 SQLite 单文件 ``<repo>/data/sla_history.db``，data/ 已在 .gitignore；
+- 底层 SQLite 单文件 ``<DATA_DIR>/sla_history.db``（DATA_DIR 见 modules/core/
+  paths.py，支持 DBCHECK_DATA_DIR 环境变量），data/ 已在 .gitignore；
 - **只存分类码**：iid / 时间 / state / reason_code / source；
   host / port / label / err / 密码 / 错误信息原文一律不落库；
 - 实例展示名由 API 层按 iid 从已授权实例列表关联，不持久化名称。
@@ -38,8 +39,13 @@ import sqlite3
 import threading
 import time
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DB_PATH = os.path.join(_REPO_ROOT, 'data', 'sla_history.db')
+from modules.core import paths
+
+# SLA 库一律以 modules.core.paths.DATA_DIR 为准，禁止用 __file__ 上溯推算：
+# frozen 打包下 __file__ 上溯得到 <exe>/_internal，会把 SLA 历史写进分发包
+# 内部，覆盖解压升级即丢（在线更新需求「历史数据无损」的根因之一）。
+# DATA_DIR 支持 DBCHECK_DATA_DIR 环境变量，Docker 下即挂载卷 /app/data。
+DB_PATH = str(paths.DATA_DIR / 'sla_history.db')
 
 RETENTION_DAYS = int(os.environ.get('DBCHECK_SLA_RETENTION_DAYS', '90'))
 BUCKET_SECONDS = 60

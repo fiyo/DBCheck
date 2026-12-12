@@ -36,12 +36,13 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import sqlite3
 import statistics
 import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
+
+from modules.core import paths
 
 # ── 指标白名单（与 history_store._COLS 对齐的连续型指标）──────────────
 # direction: up=越大越危险（触顶阈值 threshold）; down=越小越危险
@@ -62,8 +63,9 @@ METRICS = {
 Z_CRITICAL = 3.0
 Z_WARNING = 2.0
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_DB_PATH = os.path.join(_REPO_ROOT, "data", "fleet_baseline.db")
+# 基线库以 modules.core.paths.DATA_DIR 为准（禁止 __file__ 上溯推算，
+# 否则 frozen 打包下会写进分发包内部 <exe>/_internal/data，升级即丢）。
+_DB_PATH = str(paths.DATA_DIR / "fleet_baseline.db")
 
 # 参与容量预测的默认指标（有明确触顶语义的）
 FORECAST_METRICS = ("conn_usage_pct", "tbs_free_pct", "cache_hit_pct", "repl_lag_s")
