@@ -3985,3 +3985,33 @@ JA.update({
   "webui.screen_maint_badge": "メンテナンス中",
   "webui.screen_maint_paused_badge": "監視停止",
 })
+
+# ── アカウントセキュリティ：強制パスワード変更/リセットページとポリシーヒント ──
+JA.update({
+  "security.force_title": "パスワード変更",
+  "security.force_sub": "初回ログイン、またはパスワードの有効期限切れを検出しました。システムご利用の前に新しいパスワードを設定してください。",
+  "security.old_password": "現在のパスワード",
+  "security.new_password": "新しいパスワード",
+  "security.confirm_password": "新しいパスワード（確認）",
+  "security.submit": "変更を確定",
+  "security.back_login": "ログインページに戻る",
+  "security.reset_title": "パスワードリセット",
+  "security.reset_sub": "新しいパスワードを設定してください。リセットリンクは30分間有効で、1回のみ使用できます。",
+  "security.reset_no_token": "無効なリンクです：リセットトークンがありません。「パスワードを忘れた方」から再申請する、または管理者にご連絡ください。",
+  "security.reset_hint": "新しいパスワードは現在のパスワードポリシーに準拠する必要があります（長さと複雑さは送信後のサーバー検証が基準です）。",
+  "security.reset_submit": "パスワードリセット",
+  "security.policy_min_len": "少なくとも {n} 文字",
+  "security.policy_upper": "大文字を含む",
+  "security.policy_lower": "小文字を含む",
+  "security.policy_digit": "数字を含む",
+  "security.policy_special": "特殊文字を含む",
+  "security.policy_history": "直近 {n} 回使用したパスワードと同一にできない",
+  "security.policy_hint": "パスワード要件：{reqs}。",
+  "security.policy_join": "、",
+  "security.pw_mismatch": "2回の新しいパスワード入力が一致しません",
+  "security.force_success": "パスワードを変更しました。システムに移動しています…",
+  "security.force_fail": "変更に失敗しました。もう一度お試しください",
+  "security.reset_success": "パスワードをリセットしました。ログインページに戻ります…",
+  "security.reset_fail": "リセットに失敗しました。もう一度お試しください",
+  "security.net_error": "ネットワークエラーです。もう一度お試しください",
+})

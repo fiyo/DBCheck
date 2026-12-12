@@ -3933,3 +3933,33 @@ KO.update({
   "webui.screen_maint_badge": "유지보수 중",
   "webui.screen_maint_paused_badge": "모니터링 중지",
 })
+
+# ── 계정 보안: 강제 비밀번호 변경/재설정 페이지 및 정책 힌트 ──
+KO.update({
+  "security.force_title": "비밀번호 변경",
+  "security.force_sub": "최초 로그인 또는 비밀번호 만료를 감지했습니다. 시스템 사용 전에 새 비밀번호를 설정하세요.",
+  "security.old_password": "현재 비밀번호",
+  "security.new_password": "새 비밀번호",
+  "security.confirm_password": "새 비밀번호 확인",
+  "security.submit": "변경 확정",
+  "security.back_login": "로그인 페이지로 돌아가기",
+  "security.reset_title": "비밀번호 재설정",
+  "security.reset_sub": "새 비밀번호를 설정하세요. 재설정 링크는 30분간 유효하며 1회만 사용할 수 있습니다.",
+  "security.reset_no_token": "유효하지 않은 링크입니다: 재설정 토큰이 없습니다. '비밀번호 찾기'에서 다시 신청하거나 관리자에게 문의하세요.",
+  "security.reset_hint": "새 비밀번호는 현재 비밀번호 정책을 준수해야 합니다(길이 및 복잡성 요구 사항은 제출 후 서버 검증이 기준입니다).",
+  "security.reset_submit": "비밀번호 재설정",
+  "security.policy_min_len": "최소 {n}자",
+  "security.policy_upper": "대문자 포함",
+  "security.policy_lower": "소문자 포함",
+  "security.policy_digit": "숫자 포함",
+  "security.policy_special": "특수 문자 포함",
+  "security.policy_history": "최근 {n}회 사용한 비밀번호와 동일할 수 없음",
+  "security.policy_hint": "비밀번호 요구 사항: {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "두 번 입력한 새 비밀번호가 일치하지 않습니다",
+  "security.force_success": "비밀번호가 변경되었습니다. 시스템으로 이동 중…",
+  "security.force_fail": "변경 실패, 다시 시도해 주세요",
+  "security.reset_success": "비밀번호가 재설정되었습니다. 로그인 페이지로 이동합니다…",
+  "security.reset_fail": "재설정 실패, 다시 시도해 주세요",
+  "security.net_error": "네트워크 오류, 다시 시도해 주세요",
+})

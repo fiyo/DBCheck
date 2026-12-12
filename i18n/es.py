@@ -3934,3 +3934,33 @@ ES.update({
   "webui.screen_maint_badge": "En mantenimiento",
   "webui.screen_maint_paused_badge": "Monitoreo pausado",
 })
+
+# ── Seguridad de cuentas: cambio forzado / restablecimiento de contraseña y pistas de política ──
+ES.update({
+  "security.force_title": "Cambiar contraseña",
+  "security.force_sub": "Se detectó el primer inicio de sesión o el vencimiento de la contraseña. Establezca una nueva contraseña antes de usar el sistema.",
+  "security.old_password": "Contraseña actual",
+  "security.new_password": "Nueva contraseña",
+  "security.confirm_password": "Confirmar nueva contraseña",
+  "security.submit": "Confirmar",
+  "security.back_login": "Volver al inicio de sesión",
+  "security.reset_title": "Restablecer contraseña",
+  "security.reset_sub": "Establezca una nueva contraseña. El enlace es válido durante 30 minutos y solo puede usarse una vez.",
+  "security.reset_no_token": "Enlace no válido: falta el token de restablecimiento. Solicite uno nuevo en «Olvidé mi contraseña» o contacte al administrador.",
+  "security.reset_hint": "La nueva contraseña debe cumplir la política de contraseñas actual (la longitud y la complejidad se validan en el servidor al enviar).",
+  "security.reset_submit": "Restablecer contraseña",
+  "security.policy_min_len": "Al menos {n} caracteres",
+  "security.policy_upper": "incluir una letra mayúscula",
+  "security.policy_lower": "incluir una letra minúscula",
+  "security.policy_digit": "incluir un número",
+  "security.policy_special": "incluir un carácter especial",
+  "security.policy_history": "debe ser diferente de las últimas {n} contraseñas usadas",
+  "security.policy_hint": "Requisitos de la contraseña: {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "Las dos nuevas contraseñas no coinciden",
+  "security.force_success": "Contraseña cambiada con éxito, entrando al sistema…",
+  "security.force_fail": "Error al cambiar, inténtelo de nuevo",
+  "security.reset_success": "Contraseña restablecida con éxito, volviendo al inicio de sesión…",
+  "security.reset_fail": "Error al restablecer, inténtelo de nuevo",
+  "security.net_error": "Error de red, inténtelo de nuevo",
+})

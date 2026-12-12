@@ -41,8 +41,8 @@ import os
 import re
 import sys
 
-# 本脚本位于 <repo>/tools/ 下；仓库根（含 i18n/ 包、web_templates/）是上一级目录
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 本脚本位于 <repo>/deploy/tools/ 下；仓库根（含 i18n/ 包、web_templates/）是上上级目录
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -74,6 +74,8 @@ _CJK_START, _CJK_END = 0x4E00, 0x9FFF
 TEMPLATE_FILES = [
     os.path.join('web_templates', 'index.html'),
     os.path.join('web_templates', 'user_management', 'admin.html'),
+    os.path.join('web_templates', 'user_management', 'force_change_password.html'),
+    os.path.join('web_templates', 'user_management', 'reset_password.html'),
 ]
 
 

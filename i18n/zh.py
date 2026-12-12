@@ -4347,3 +4347,33 @@ ZI.update({
   "webui.rt.reset": "恢复默认",
   "webui.rt.save": "保存配置",
 })
+
+# ── 账号安全：强制改密/重置密码页面与密码策略提示 ──
+ZI.update({
+  "security.force_title": "修改密码",
+  "security.force_sub": "检测到当前为首次登录或密码已超出有效期，请先设置新密码后再使用系统。",
+  "security.old_password": "当前密码",
+  "security.new_password": "新密码",
+  "security.confirm_password": "确认新密码",
+  "security.submit": "确认修改",
+  "security.back_login": "返回登录页",
+  "security.reset_title": "重置密码",
+  "security.reset_sub": "请设置新密码。重置链接 30 分钟内有效，且仅可使用一次。",
+  "security.reset_no_token": "链接无效：缺少重置令牌。请重新通过「忘记密码」入口申请，或联系管理员。",
+  "security.reset_hint": "新密码需符合当前密码安全策略（长度与复杂度要求以提交后的服务端校验为准）。",
+  "security.reset_submit": "重置密码",
+  "security.policy_min_len": "至少 {n} 位",
+  "security.policy_upper": "含大写字母",
+  "security.policy_lower": "含小写字母",
+  "security.policy_digit": "含数字",
+  "security.policy_special": "含特殊字符",
+  "security.policy_history": "不能与最近 {n} 次使用的密码相同",
+  "security.policy_hint": "密码要求：{reqs}。",
+  "security.policy_join": "、",
+  "security.pw_mismatch": "两次输入的新密码不一致",
+  "security.force_success": "密码修改成功，正在进入系统…",
+  "security.force_fail": "修改失败，请重试",
+  "security.reset_success": "密码重置成功，即将返回登录页…",
+  "security.reset_fail": "重置失败，请重试",
+  "security.net_error": "网络错误，请重试",
+})
