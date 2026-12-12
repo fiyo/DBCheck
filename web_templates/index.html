@@ -7323,6 +7323,10 @@ function formatBytes(bytes) {
       let dsSearchKeyword = '';   // 搜索关键词：切换分组 / 刷新列表时保留，客户端全量匹配
       let _dsCache = [];          // 数据源全量缓存（/api/pro/datasources 一次性返回，无分页）
       let _dsCacheOk = false;
+      // 监控状态筛选：''=全部 | normal=正常监控 | maintaining=维护中 | paused=监控已停用。
+      // 口径与 /api/pro/datasources 叠加字段一致：maintenance_status（维护窗口维度）
+      // + collect_paused（数据源级监控启停开关）。
+      let currentMonitorFilter = '';
 
       function updateDatasourceCountBadge() {
         const countEl = document.getElementById('datasources-count');
@@ -7396,14 +7400,26 @@ function formatBytes(bytes) {
           if (currentGroupFilter) {
             list = list.filter(ds => (ds.group || 'development') === currentGroupFilter);
           }
+          // 监控状态筛选：与后端叠加字段口径一致——维护中 = maintenance_status
+          // （maintaining / paused 都算有生效维护窗口）；监控已停用 = collect_paused。
+          if (currentMonitorFilter) {
+            list = list.filter(ds => {
+              if (currentMonitorFilter === 'normal') return !ds.maintenance_status && !ds.collect_paused;
+              if (currentMonitorFilter === 'maintaining')
+                return ds.maintenance_status === 'maintaining' || ds.maintenance_status === 'paused';
+              return !!ds.collect_paused;   // 'paused' = 监控已停用
+            });
+          }
           // 搜索过滤：覆盖全量数据源集合，不局限于当前展示；切换分组时关键词保留
           const kw = (dsSearchKeyword || '').trim().toLowerCase();
           if (kw) list = list.filter(ds => dsMatchesSearch(ds, kw));
           updateDsSearchSummary(list.length);
           if (list.length === 0) {
-            listEl.innerHTML = kw
-              ? '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.ds_search_no_result">未找到匹配的数据源</div>'
-              : '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="webui.pro_datasource_group_empty">该分组暂无数据源</div>';
+            let emptyKey = 'webui.pro_datasource_group_empty';
+            if (kw) emptyKey = 'webui.ds_search_no_result';
+            else if (currentMonitorFilter) emptyKey = 'webui.maint_filter_no_result';
+            listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);" data-i18n="' + emptyKey + '">' +
+              (i18n(emptyKey) || emptyKey) + '</div>';
             return;
           }
           listEl.innerHTML = list.map(ds => {
@@ -7416,13 +7432,22 @@ function formatBytes(bytes) {
               : icon;
             const tagClass = 'tag-' + (ds.db_type === 'oracle' || ds.db_type === 'oracle_jdbc' ? 'oracle' : ds.db_type === 'sqlserver' ? 'sqlserver' : ds.db_type);
             const groupLabel = groupLabelText(ds.group);
+            // 维护状态徽标：维护窗口（maintaining/paused）与监控停用（collect_paused）独立展示
+            const inMaint = ds.maintenance_status === 'maintaining' || ds.maintenance_status === 'paused';
+            const maintBadge = inMaint
+              ? '<span style="display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:normal;background:rgba(55,136,221,0.14);color:var(--accent);border:1px solid rgba(55,136,221,0.35)" title="' + escHtml(i18n('webui.maint_badge_tip') || '') + '">🔧 ' + escHtml(i18n('webui.maint_badge_maintaining')) + '</span>'
+              : '';
+            const pausedBadge = ds.collect_paused
+              ? '<span style="display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:normal;background:rgba(210,153,34,0.14);color:#d29922;border:1px solid rgba(210,153,34,0.35)" title="' + escHtml(i18n('webui.maint_badge_paused_tip') || '') + '">⏸ ' + escHtml(i18n('webui.maint_badge_paused')) + '</span>'
+              : '';
             return '<div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px">' +
               '<span class="tag ' + tagClass + '" style="font-size:12px">' + iconHtml + ' ' + (ds.db_type||'') + '</span>' +
               '<div style="flex:1">' +
-                '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + '</div>' +
+                '<div style="font-weight:600;font-size:13px">' + escHtml(ds.name || (ds.host + ':' + ds.port)) + maintBadge + pausedBadge + '</div>' +
                 '<div style="font-size:11px;color:var(--text-muted)">' + escHtml(ds.host) + ':' + (ds.port||'') + (ds.database ? ' / ' + escHtml(ds.database) : '') + '</div>' +
                 '<div style="font-size:11px;color:var(--accent2);margin-top:2px">📁 ' + escHtml(groupLabel) + '</div>' +
               '</div>' +
+              '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="showMaintenanceModal(\'' + ds.id + '\')">🔧 ' + i18n('webui.maint_btn') + '</button>' +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="editDatasource(\'' + ds.id + '\')">✏️ ' + i18n('webui.pro_datasource_edit') + '</button>' +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="testDatasourceConnection(\'' + ds.id + '\')">🔗 ' + i18n('webui.pro_datasource_test') + '</button>' +
               '<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--danger)" onclick="deleteDatasource(\'' + ds.id + '\')">🗑️ ' + i18n('webui.pro_datasource_delete_btn') + '</button>' +
@@ -7523,6 +7548,271 @@ function formatBytes(bytes) {
         const allChip = document.getElementById('group-all-chip');
         allChip.className = 'group-chip' + (!currentGroupFilter ? ' active' : '');
         loadDataSources(currentGroupFilter);
+      }
+
+      // ─── 数据源维护模式（计划内维护：监控启停 / 告警静默 / SLA 排除）───
+      // 弹窗对接后端 /api/pro/datasources/<iid>/maintenance 系列 API；
+      // 窗口持久化在 data/maintenance.db，到期由采集循环自动结束。
+
+      // 监控状态筛选切换：纯客户端重渲染（列表数据已含 maintenance_status/collect_paused）
+      function filterByMonitorStatus(value) {
+        currentMonitorFilter = value || '';
+        syncMonitorFilterChips();
+        renderDataSources();
+      }
+
+      function syncMonitorFilterChips() {
+        const map = {
+          '': 'mfilter-all-chip', 'normal': 'mfilter-normal-chip',
+          'maintaining': 'mfilter-maintaining-chip', 'paused': 'mfilter-paused-chip'
+        };
+        Object.keys(map).forEach(k => {
+          const el = document.getElementById(map[k]);
+          if (!el) return;
+          const on = k === currentMonitorFilter;
+          el.classList.toggle('active', on);
+          el.style.border = '1px solid ' + (on ? 'var(--accent)' : 'transparent');
+        });
+      }
+
+      // epoch 秒 → 'MM-DD HH:MM'（维护窗口时间展示用，本地时区）
+      function maintFmtTs(ts) {
+        if (!ts) return '–';
+        const d = new Date(Number(ts) * 1000);
+        const p = n => ('0' + n).slice(-2);
+        return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+
+      function closeMaintenanceModal() {
+        document.getElementById('maint-modal-backdrop')?.remove();
+      }
+
+      async function showMaintenanceModal(iid) {
+        document.getElementById('maint-modal-backdrop')?.remove();
+        const backdrop = document.createElement('div');
+        backdrop.id = 'maint-modal-backdrop';
+        backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999999;display:flex;align-items:center;justify-content:center';
+        backdrop.innerHTML =
+          '<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:660px;width:92%;max-height:86vh;overflow-y:auto;z-index:999999">' +
+            '<div style="display:flex;align-items:center;margin-bottom:14px">' +
+              '<div style="font-size:15px;font-weight:600;color:var(--text)">🔧 <span id="maint-modal-title">' + escHtml(i18n('webui.maint_modal_title') || '维护模式') + '</span></div>' +
+              '<button class="btn btn-ghost" style="margin-left:auto;padding:4px 10px;font-size:12px" onclick="closeMaintenanceModal()">✕ ' + escHtml(i18n('webui.maint_close') || '关闭') + '</button>' +
+            '</div>' +
+            '<div id="maint-modal-body" style="font-size:12px;color:var(--text-muted)">Loading...</div>' +
+          '</div>';
+        backdrop.addEventListener('click', e => { if (e.target === backdrop) closeMaintenanceModal(); });
+        document.body.appendChild(backdrop);
+        await refreshMaintenanceModalBody(iid);
+      }
+
+      // 拉取该数据源的维护状态并重绘弹窗内容（创建/结束/启停操作后复用）
+      async function refreshMaintenanceModalBody(iid) {
+        const bodyEl = document.getElementById('maint-modal-body');
+        if (!bodyEl) return;
+        let d;
+        try {
+          const res = await fetch('/api/pro/datasources/' + encodeURIComponent(iid) + '/maintenance');
+          d = await res.json();
+        } catch(e) {
+          bodyEl.innerHTML = '<div style="color:var(--danger)">加载失败：' + escHtml(e.message) + '</div>';
+          return;
+        }
+        if (!d || !d.ok) {
+          bodyEl.innerHTML = '<div style="color:var(--danger)">' + escHtml((d && d.error) || '加载失败') + '</div>';
+          return;
+        }
+        const titleEl = document.getElementById('maint-modal-title');
+        if (titleEl) titleEl.textContent = i18n('webui.maint_modal_title') + ' — ' + (d.name || iid);
+        const statusLabels = {
+          normal: 'webui.maint_status_normal',
+          maintaining: 'webui.maint_status_maintaining',
+          maintenance_paused: 'webui.maint_status_maintenance_paused',
+          monitor_paused: 'webui.maint_status_monitor_paused'
+        };
+        const statusColors = {
+          normal: 'var(--accent)', maintaining: 'var(--accent)',
+          maintenance_paused: '#d29922', monitor_paused: '#d29922'
+        };
+        const statusKey = statusLabels[d.status] || 'webui.maint_status_normal';
+        // 状态行：当前状态徽标 + 监控启停按钮（collect_paused 开关，与维护窗口解耦）
+        const monitorBtn = d.collect_paused
+          ? '<button class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="maintToggleMonitor(\'' + escHtml(iid) + '\', false)">▶ ' + escHtml(i18n('webui.maint_monitor_resume_btn')) + '</button>'
+          : '<button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" onclick="maintToggleMonitor(\'' + escHtml(iid) + '\', true)">⏸ ' + escHtml(i18n('webui.maint_monitor_pause_btn')) + '</button>';
+        let html =
+          '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px">' +
+            '<span style="font-weight:600;color:var(--text)">' + escHtml(i18n('webui.maint_status_label')) + '</span>' +
+            '<span style="padding:2px 10px;border-radius:10px;font-size:12px;background:rgba(55,136,221,0.14);color:' + (statusColors[d.status] || 'var(--accent)') + ';border:1px solid rgba(55,136,221,0.35)">' +
+              escHtml(i18n(statusKey) || statusKey) + '</span>' +
+            '<span style="margin-left:auto">' + monitorBtn + '</span>' +
+          '</div>' +
+          '<div style="font-size:11px;color:var(--text-muted);margin:-6px 0 12px 2px">' + escHtml(i18n('webui.maint_monitor_tip') || '') + '</div>';
+
+        // 生效中/预约中的维护窗口 + 结束按钮
+        html += '<div style="font-weight:600;color:var(--text);margin:10px 0 6px">' + escHtml(i18n('webui.maint_windows_title')) + '</div>';
+        const windows = (d.windows || []).filter(w => w.status === 'pending' || w.status === 'active');
+        if (!windows.length) {
+          html += '<div style="padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;color:var(--text-muted)">' +
+            escHtml(i18n('webui.maint_no_windows')) + '</div>';
+        } else {
+          html += windows.map(w => {
+            const pending = w.status === 'pending';
+            const winStatus = pending ? (i18n('webui.maint_win_pending') || '待生效') : (i18n('webui.maint_win_active') || '生效中');
+            const modeLabel = w.mode === 'scheduled' ? (i18n('webui.maint_mode_scheduled') || '预约维护') : (i18n('webui.maint_mode_immediate') || '立即维护');
+            const endBtn = pending
+              ? '<button class="btn btn-ghost" style="padding:3px 10px;font-size:12px" onclick="maintEndWindow(\'' + escHtml(iid) + '\', \'' + escHtml(w.id) + '\', true)">✕ ' + escHtml(i18n('webui.maint_cancel_btn')) + '</button>'
+              : '<button class="btn btn-ghost" style="padding:3px 10px;font-size:12px" onclick="maintEndWindow(\'' + escHtml(iid) + '\', \'' + escHtml(w.id) + '\', false)">⏹ ' + escHtml(i18n('webui.maint_end_btn')) + '</button>';
+            return '<div style="padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+              '<span style="padding:1px 8px;border-radius:10px;font-size:11px;background:rgba(55,136,221,0.14);color:var(--accent);border:1px solid rgba(55,136,221,0.35)">' + escHtml(winStatus) + '</span>' +
+              '<span style="color:var(--text)">' + escHtml(modeLabel) + '</span>' +
+              '<span>' + escHtml(maintFmtTs(w.start_ts)) + (w.end_ts ? ' ~ ' + escHtml(maintFmtTs(w.end_ts)) : ' ~ …') + '</span>' +
+              (w.reason ? '<span style="color:var(--text-muted)">📝 ' + escHtml(w.reason) + '</span>' : '') +
+              (w.operator ? '<span style="color:var(--text-muted)">👤 ' + escHtml(w.operator) + '</span>' : '') +
+              '<span style="margin-left:auto">' + endBtn + '</span>' +
+            '</div>';
+          }).join('');
+        }
+
+        // 新建维护窗口表单
+        html +=
+          '<div style="font-weight:600;color:var(--text);margin:14px 0 6px">' + escHtml(i18n('webui.maint_create_title')) + '</div>' +
+          '<div style="padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:grid;gap:10px">' +
+            '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+              '<label style="color:var(--text-muted)">' + escHtml(i18n('webui.maint_mode_label')) + '</label>' +
+              '<select id="maint-mode" onchange="onMaintModeChange()" style="padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px">' +
+                '<option value="immediate">' + escHtml(i18n('webui.maint_mode_immediate')) + '</option>' +
+                '<option value="scheduled">' + escHtml(i18n('webui.maint_mode_scheduled')) + '</option>' +
+              '</select>' +
+              '<label style="display:none;color:var(--text-muted)" id="maint-start-label">' + escHtml(i18n('webui.maint_start_label')) + '</label>' +
+              '<input id="maint-start" type="datetime-local" style="display:none;padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px">' +
+              '<label style="color:var(--text-muted)">' + escHtml(i18n('webui.maint_duration_label')) + '</label>' +
+              '<input id="maint-duration" type="number" min="1" step="1" value="60" style="width:90px;padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px">' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center">' +
+              '<label style="color:var(--text-muted);flex:none">' + escHtml(i18n('webui.maint_reason_label')) + '</label>' +
+              '<input id="maint-reason" type="text" maxlength="500" placeholder="' + escHtml(i18n('webui.maint_reason_ph') || '') + '" style="flex:1;padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px">' +
+            '</div>' +
+            '<div style="display:flex;gap:16px;flex-wrap:wrap">' +
+              '<label style="display:inline-flex;align-items:center;gap:5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" id="maint-opt-collect" checked> ' + escHtml(i18n('webui.maint_opt_collect')) + '</label>' +
+              '<label style="display:inline-flex;align-items:center;gap:5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" id="maint-opt-alert" checked> ' + escHtml(i18n('webui.maint_opt_alert')) + '</label>' +
+              '<label style="display:inline-flex;align-items:center;gap:5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" id="maint-opt-sla" checked> ' + escHtml(i18n('webui.maint_opt_sla')) + '</label>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end">' +
+              '<button class="btn btn-primary" style="padding:6px 14px;font-size:12px" onclick="maintSubmitCreate(\'' + escHtml(iid) + '\')">➕ ' + escHtml(i18n('webui.maint_create_btn')) + '</button>' +
+            '</div>' +
+          '</div>';
+
+        // 最近维护记录（归档表，最多 5 条）
+        const records = d.records || [];
+        html += '<div style="font-weight:600;color:var(--text);margin:14px 0 6px">' + escHtml(i18n('webui.maint_records_title')) + '</div>';
+        if (!records.length) {
+          html += '<div style="padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text-muted)">' +
+            escHtml(i18n('webui.maint_no_records')) + '</div>';
+        } else {
+          const reasonLabels = { auto: 'webui.maint_reason_auto', manual: 'webui.maint_reason_manual', cancel: 'webui.maint_reason_cancel' };
+          html += records.slice(0, 5).map(r => {
+            const rk = reasonLabels[r.end_reason] || r.end_reason;
+            const rl = i18n(rk) || rk;
+            const span = (r.actual_start_ts || r.planned_start_ts) + ' → ' + (r.actual_end_ts || r.planned_end_ts || '…');
+            const times = maintFmtTs(r.actual_start_ts || r.planned_start_ts) + ' ~ ' +
+                          (r.actual_end_ts ? maintFmtTs(r.actual_end_ts) : '…');
+            return '<div style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center" title="' + escHtml(span) + '">' +
+              '<span style="color:var(--text)">' + escHtml(times) + '</span>' +
+              '<span style="color:var(--text-muted)">' + escHtml(rl) + '</span>' +
+              (r.sla_exempt_minutes ? '<span style="color:var(--accent)">SLA −' + escHtml(String(Math.round(r.sla_exempt_minutes))) + ' min</span>' : '') +
+              (r.reason ? '<span style="color:var(--text-muted)">📝 ' + escHtml(r.reason) + '</span>' : '') +
+              (r.operator ? '<span style="color:var(--text-muted);margin-left:auto">👤 ' + escHtml(r.operator) + '</span>' : '') +
+            '</div>';
+          }).join('');
+        }
+        bodyEl.innerHTML = html;
+      }
+
+      // 维护方式切换：预约维护才显示开始时间输入
+      function onMaintModeChange() {
+        const sel = document.getElementById('maint-mode');
+        const start = document.getElementById('maint-start');
+        const label = document.getElementById('maint-start-label');
+        const scheduled = sel && sel.value === 'scheduled';
+        if (start) start.style.display = scheduled ? '' : 'none';
+        if (label) label.style.display = scheduled ? '' : 'none';
+      }
+
+      // 提交新建维护窗口：POST /maintenance，成功后重绘弹窗并刷新数据源列表徽标
+      async function maintSubmitCreate(iid) {
+        const mode = document.getElementById('maint-mode')?.value || 'immediate';
+        const durRaw = document.getElementById('maint-duration')?.value;
+        const dur = durRaw === '' || durRaw == null ? null : Number(durRaw);
+        if (dur != null && (!isFinite(dur) || dur <= 0)) { toastError(i18n('webui.maint_err_duration')); return; }
+        const payload = {
+          mode: mode,
+          duration_minutes: dur,
+          reason: document.getElementById('maint-reason')?.value || '',
+          continue_collect: !!document.getElementById('maint-opt-collect')?.checked,
+          pause_alert: !!document.getElementById('maint-opt-alert')?.checked,
+          sla_exclude: !!document.getElementById('maint-opt-sla')?.checked
+        };
+        if (mode === 'scheduled') {
+          const startVal = document.getElementById('maint-start')?.value;
+          if (!startVal) { toastError(i18n('webui.maint_err_start')); return; }
+          payload.start_ts = startVal;   // datetime-local 值可被后端 fromisoformat 解析
+        }
+        try {
+          const res = await fetch('/api/pro/datasources/' + encodeURIComponent(iid) + '/maintenance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const d = await res.json();
+          if (d && d.ok) {
+            toastSuccess(i18n('webui.maint_created_ok'));
+            await refreshMaintenanceModalBody(iid);
+            loadDataSources();   // 刷新列表徽标（maintenance_status 变化）
+          } else {
+            toastError((d && d.error) || '创建失败');
+          }
+        } catch(e) { toastError(e.message); }
+      }
+
+      // 结束维护 / 取消预约：POST /maintenance/end（pending 窗口按取消归档）
+      async function maintEndWindow(iid, wid, isPending) {
+        const msg = isPending ? (i18n('webui.maint_cancel_confirm') || '确定取消该预约维护？')
+                              : (i18n('webui.maint_end_confirm') || '确定结束该维护窗口？');
+        if (!await toastConfirm(msg)) return;
+        try {
+          const res = await fetch('/api/pro/datasources/' + encodeURIComponent(iid) + '/maintenance/end', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ window_id: wid })
+          });
+          const d = await res.json();
+          if (d && d.ok) {
+            toastSuccess(i18n(isPending ? 'webui.maint_cancelled_ok' : 'webui.maint_ended_ok'));
+            await refreshMaintenanceModalBody(iid);
+            loadDataSources();
+          } else {
+            toastError((d && d.error) || '操作失败');
+          }
+        } catch(e) { toastError(e.message); }
+      }
+
+      // 监控启停开关：POST /maintenance/monitor（collect_paused，与维护窗口解耦）
+      async function maintToggleMonitor(iid, paused) {
+        if (paused && !await toastConfirm(i18n('webui.maint_pause_confirm') || '确定停用该数据源的监控？')) return;
+        try {
+          const res = await fetch('/api/pro/datasources/' + encodeURIComponent(iid) + '/maintenance/monitor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paused: !!paused })
+          });
+          const d = await res.json();
+          if (d && d.ok) {
+            toastSuccess(i18n(paused ? 'webui.maint_paused_ok' : 'webui.maint_resumed_ok'));
+            await refreshMaintenanceModalBody(iid);
+            loadDataSources();
+          } else {
+            toastError((d && d.error) || '操作失败');
+          }
+        } catch(e) { toastError(e.message); }
       }
 
       async function showAddGroupModalFromDatasource() {
@@ -8890,6 +9180,9 @@ function wfCloseRunDrawer() {
 
     <!-- ── 系统管理 ── -->
     <div class="nav-section" data-i18n="webui.nav_section_system" data-page-node-id="4muZmA4E9HbsQah8QpXkHq">系统管理</div>
+    <div class="nav-item" onclick="showPage('report-template')" id="nav-report-template">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span> <span data-i18n="webui.nav_report_template">报告模板配置</span>
+    </div>
     <div class="nav-item" onclick="showUserManagement()" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> <span data-i18n="webui.nav_user_management">用户及权限管理</span>
     </div>
@@ -11365,6 +11658,130 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
       </div><!-- /page-schema-dict -->
 
+      <!-- ══ Page: Report Template（报告模板配置，全局公共）══ -->
+      <div class="page" id="page-report-template" style="display:none;">
+        <!-- 说明卡 -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">📋 <span data-i18n="webui.report_template_title">报告模板配置</span>
+            <span class="badge" style="margin-left:8px;font-size:11px" data-i18n="webui.rt.badge_global">全局公共 · 报告类功能共用</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.6" data-i18n="webui.rt.intro">
+            配置企业级报告模板：模板模式（标准 / 企业定制 / 原始品牌）、企业品牌字段（Logo、名称、主色调、页眉页脚、密级、A4 横纵向）。配置持久化保存，重启后仍生效；右侧实时预览按当前表单内容即时渲染示例报告，保存后导出（HTML/PDF）即使用该配置。
+          </div>
+        </div>
+
+        <!-- 配置表单 + 实时预览 -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+            <!-- 左列：配置表单 -->
+            <div style="flex:1.2;min-width:360px">
+              <!-- 模板模式 -->
+              <div style="margin-bottom:14px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="webui.rt.mode">模板模式</label>
+                <div id="rt-mode-group" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+              </div>
+              <!-- 企业品牌字段 -->
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.enterprise_name">企业名称</label>
+                  <input id="rt-enterprise-name" class="form-input" type="text" maxlength="100" placeholder="如：青山实业印尼分公司" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.department">编制部门</label>
+                  <input id="rt-department" class="form-input" type="text" maxlength="100" placeholder="如：数据中心" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.report_title">中文报告标题</label>
+                  <input id="rt-report-title" class="form-input" type="text" maxlength="120" placeholder="留空则用默认：数据库运行可用性分析报告" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.report_title_en">英文报告副标题</label>
+                  <input id="rt-report-title-en" class="form-input" type="text" maxlength="160" placeholder="如：Database Availability Analysis Report" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.report_no">报告编号</label>
+                  <input id="rt-report-no" class="form-input" type="text" maxlength="60" placeholder="选填，如：DB-SLA-2026-001" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.confidentiality">报告密级</label>
+                  <input id="rt-confidentiality" class="form-input" type="text" maxlength="30" placeholder="选填，如：内部公开" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.prepared_by">编制人员</label>
+                  <input id="rt-prepared-by" class="form-input" type="text" maxlength="60" placeholder="选填" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.reviewed_by">审核人员</label>
+                  <input id="rt-reviewed-by" class="form-input" type="text" maxlength="60" placeholder="选填" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.header_text">自定义页眉</label>
+                  <input id="rt-header-text" class="form-input" type="text" maxlength="160" placeholder="选填，显示在每页页眉" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.footer_text">自定义页脚</label>
+                  <input id="rt-footer-text" class="form-input" type="text" maxlength="160" placeholder="选填，显示在每页页脚" oninput="rtSchedulePreview()" />
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.primary_color">报告主色调</label>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <input id="rt-primary-color" type="color" value="#0A2A6E" oninput="rtSchedulePreview()" style="width:42px;height:32px;padding:2px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;cursor:pointer" />
+                    <input id="rt-primary-color-hex" class="form-input" type="text" value="#0A2A6E" maxlength="7" oninput="rtSyncColorHex(this.value)" style="width:96px;font-family:monospace" />
+                  </div>
+                </div>
+                <div>
+                  <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px" data-i18n="webui.rt.page_orientation">A4 排版方向</label>
+                  <select id="rt-page-orientation" class="form-input" onchange="rtSchedulePreview()">
+                    <option value="landscape">横向（landscape）</option>
+                    <option value="portrait">纵向（portrait）</option>
+                  </select>
+                </div>
+              </div>
+              <!-- 品牌显示开关（9 项独立开关） -->
+              <div style="margin-bottom:14px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="webui.rt.brand_toggles">品牌显示控制</label>
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px" data-i18n="webui.rt.brand_toggles_hint">默认全部关闭（标准无品牌报告）；开启后对应品牌元素出现在报告中。开启原始品牌展示时须保留原项目许可证与署名。</div>
+                <div id="rt-brand-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+              </div>
+              <!-- Logo 上传 -->
+              <div style="margin-bottom:6px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="webui.rt.logo">企业 Logo</label>
+                <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+                  <div id="rt-logo-box" style="width:120px;height:64px;border:1px dashed var(--border);border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden">
+                    <span style="font-size:11px;color:var(--text-muted)" data-i18n="webui.rt.no_logo">未上传 Logo</span>
+                  </div>
+                  <div style="flex:1;min-width:200px">
+                    <input id="rt-logo-file" type="file" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" onchange="rtUploadLogo()" class="form-input" style="font-size:12px;padding:6px" />
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:6px" data-i18n="webui.rt.logo_hint">支持 PNG / JPG / SVG，≤ 1MB；等比例缩放不拉伸，SVG 经安全净化（移除脚本与事件属性）。</div>
+                    <div style="margin-top:8px;display:flex;gap:8px">
+                      <button id="rt-logo-delete-btn" class="btn btn-danger" style="display:none;padding:6px 12px;font-size:12px" onclick="rtDeleteLogo()" data-i18n="webui.rt.delete_logo">删除 Logo</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- 只读提示（非管理员） -->
+              <div id="rt-perm-hint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:12px;padding:8px 10px;background:var(--surface2);border-radius:6px" data-i18n="webui.rt.readonly_hint">
+                🔒 当前角色可预览报告模板效果；修改全局配置需 admin 权限。
+              </div>
+            </div>
+            <!-- 右列：实时预览 -->
+            <div style="flex:1;min-width:340px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:13px;font-weight:600" data-i18n="webui.rt.preview_title">实时预览</span>
+                <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" onclick="rtRefreshPreview(true)" data-i18n="webui.rt.preview_refresh">↻ 刷新预览</button>
+              </div>
+              <iframe id="rt-preview-frame" title="report-template-preview" src="/api/report/template/preview" style="width:100%;height:620px;border:1px solid var(--border);border-radius:8px;background:#fff"></iframe>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:6px" data-i18n="webui.rt.preview_hint">预览使用示例数据，仅反映模板与品牌样式效果；导出时使用真实监控统计数据，数字口径保持一致。</div>
+            </div>
+          </div>
+          <!-- 底部操作栏 -->
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap" id="rt-actions">
+            <button id="rt-reset-btn" class="btn btn-ghost" onclick="rtResetConfig()" data-i18n="webui.rt.reset">恢复默认</button>
+            <button id="rt-save-btn" class="btn btn-primary" onclick="rtSaveConfig()" data-i18n="webui.rt.save">保存配置</button>
+          </div>
+        </div>
+      </div><!-- /page-report-template -->
+
       <!-- ══ Page: Plugin Market ══ -->
       <div class="page" id="page-plugin-market" style="display:none;" data-page-node-id="UJVmR5GXPi3c6jM52HylYu">
         <div class="card" style="margin-bottom:12px;" data-page-node-id="dyZsoxrsTBiowE3bdlX29V">
@@ -11443,6 +11860,14 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <input id="ds-search-input" type="text" autocomplete="off" placeholder="请输入 IP 地址或实例标签" data-i18n="webui.ds_search_placeholder" oninput="onDatasourceSearchInput(this.value)" style="flex:1;min-width:0;padding:0;border:none;outline:none;background:transparent;color:var(--text);font-size:12px" data-page-node-id="DsSearchInput00001">
               <span id="ds-search-clear" onclick="clearDatasourceSearch()" title="清空搜索" data-i18n-title="webui.ds_search_clear" style="display:none;flex:none;cursor:pointer;font-size:12px;color:var(--text-muted);line-height:1;padding:2px" data-page-node-id="DsSearchClear00001">✕</span>
             </div>
+          </div>
+          <!-- 监控状态筛选：正常监控 / 维护中 / 监控已停用（与维护窗口、collect_paused 开关联动） -->
+          <div style="margin:8px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" data-page-node-id="MaintFilterRow00001">
+            <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.maint_filter_label">监控状态：</span>
+            <span id="mfilter-all-chip" class="group-chip active" onclick="filterByMonitorStatus('')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-page-node-id="MaintChipAll000001"><span data-i18n="webui.maint_filter_all">全部</span></span>
+            <span id="mfilter-normal-chip" class="group-chip" onclick="filterByMonitorStatus('normal')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipNorm00001"><span data-i18n="webui.maint_filter_normal">正常监控</span></span>
+            <span id="mfilter-maintaining-chip" class="group-chip" onclick="filterByMonitorStatus('maintaining')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipMaint0001"><span data-i18n="webui.maint_filter_maintaining">维护中</span></span>
+            <span id="mfilter-paused-chip" class="group-chip" onclick="filterByMonitorStatus('paused')" style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid transparent" data-page-node-id="MaintChipPause0001"><span data-i18n="webui.maint_filter_paused">监控已停用</span></span>
           </div>
           <!-- 搜索摘要：有关键词时显示匹配的数据源数量 -->
           <div id="ds-search-summary" style="display:none;margin:8px 0 0;font-size:12px;color:var(--text-muted)" data-page-node-id="DsSearchSummary0001"></div>
@@ -12228,6 +12653,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
             <button class="mon-filter-btn" onclick="exportSLA('html')" data-i18n="sla.btn_export_html" data-i18n-title="sla.btn_export_html_tip" title="导出独立 HTML 可视化报告（单文件，可离线打开）">导出 HTML</button>
             <button class="mon-filter-btn sla-pdf-btn" onclick="exportSLAPDF()" data-i18n="sla.btn_export_pdf" data-i18n-title="sla.btn_export_pdf_tip" title="把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）">导出 PDF</button>
+            <button class="mon-filter-btn" onclick="showPage('report-template')" data-i18n="sla.btn_report_config" data-i18n-title="sla.btn_report_config_tip" title="配置报告模板与品牌（Logo、名称、主色调、排版）">报告配置</button>
           </div>
         </div>
 
@@ -14535,6 +14961,7 @@ function showPage(name) {
     'rag': [i18n('webui.rag_page_title') || 'RAG 知识库', ''],
     'doc-kb': [i18n('webui.doc_kb_title') || '官方文档知识库', i18n('webui.doc_kb_desc') || '维护 AI 诊断引用的官方事实与来源（事实/来源增删改查）'],
     'dm8-offline': [i18n('webui.dm8_offline_title') || '💿 DM8 离线存储健康检查', i18n('webui.dm8_offline_desc_short') || '扫描 DM8 数据文件目录，检查存储完整性'],
+    'report-template': ['📋 ' + (i18n('webui.report_template_title') || '报告模板配置'), i18n('webui.report_template_desc') || '配置企业级报告模板：品牌、Logo、主色调与排版，支持三种模板模式'],
 
     'intelligence': [i18n('webui.nav_intelligence') || '智能诊断中心', i18n('intelligence.subtitle') || '多专业能力协同，主动发现、定位与处置数据库风险。'],
     'schema-dict': ['🗂️ 系统字典表', '维护自然语言探查专员使用的系统视图 / 字段知识库（增删改查）'],
@@ -14566,6 +14993,7 @@ function showPage(name) {
   if (name === 'doc-kb') loadDocKb();
   if (name === 'bicqa') loadBicqaPage();
   if (name === 'schema-dict') loadSchemaDict();
+  if (name === 'report-template') loadReportTemplate();
   if (name === 'donate') { loadDonors(); loadContributors(); }
   if (name === 'home') loadHomeStats();
   if (name === 'shares') loadShares();
@@ -18324,6 +18752,280 @@ async function deleteSchemaDict(dbType, viewName, fieldName) {
   if (fieldName) qs.set('field', fieldName);
   const data = await sdApi('DELETE', null, qs.toString());
   if (data) loadSchemaDict();
+}
+
+// ───────────────────────────── 报告模板配置（Report Template） ─────────────────────────────
+// 全局公共功能：不绑定 SLA 单一报表，未来巡检/容量报告可复用同一套模板配置。
+// 三种模板模式：standard（标准，默认无品牌）/ enterprise（企业定制）/ original（原始品牌）。
+
+const RT_BRAND_LABELS = {
+  show_enterprise_logo: '企业 Logo',
+  show_enterprise_name: '企业名称',
+  show_platform_logo: '平台 Logo（RaccoonX）',
+  show_platform_name: '平台品牌名（RaccoonX）',
+  show_version: '平台版本号',
+  show_edition: '社区版标识',
+  show_slogan: '平台宣传语',
+  show_staff_info: '编制及审核信息',
+  show_custom_footer: '自定义页脚',
+};
+const RT_MODE_DESCS = {
+  standard: '正式简洁、不含平台品牌',
+  enterprise: '企业 Logo + 名称 + 主色调',
+  original: '保留 RaccoonX 平台品牌展示',
+};
+
+let rtConfig = null;            // 当前配置（回显用）
+let rtPreviewTimer = null;      // 实时预览防抖
+let rtDirty = false;            // 表单是否有未保存修改
+
+const isReportTemplateAdmin = () => (window.__userRole || '').toLowerCase() === 'admin';
+
+// 进入页面：加载配置回显表单 + 刷新预览
+async function loadReportTemplate() {
+  try {
+    const res = await fetch('/api/report/template');
+    if (res.status === 401) { toastError('请先登录后再操作。'); return; }
+    const data = await res.json();
+    if (!data.success) { toastError('加载报告模板配置失败：' + (data.message || '未知错误')); return; }
+    rtConfig = data.data.config || {};
+    applyReportTemplateForm(rtConfig);
+    applyReportTemplateWriterUI();
+    rtDirty = false;
+    rtRefreshPreview();
+  } catch (e) {
+    toastError('加载报告模板配置异常：' + e.message);
+  }
+}
+
+// 用配置对象回显表单
+function applyReportTemplateForm(cfg) {
+  const ent = cfg.enterprise || {};
+  const brand = cfg.brand || {};
+  // 模板模式单选
+  const modeGroup = document.getElementById('rt-mode-group');
+  if (modeGroup) {
+    const modes = [
+      {key: 'standard', label: '标准报告模式'},
+      {key: 'enterprise', label: '企业定制模式'},
+      {key: 'original', label: '原始品牌模式'},
+    ];
+    modeGroup.innerHTML = modes.map(m => `
+      <label style="flex:1;min-width:120px;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+        <input type="radio" name="rt-mode" value="${m.key}" ${cfg.mode === m.key ? 'checked' : ''} onchange="rtSchedulePreview()" style="margin-top:2px" />
+        <span><b style="display:block">${m.label}</b><span style="font-size:11px;color:var(--text-muted)">${RT_MODE_DESCS[m.key] || ''}</span></span>
+      </label>`).join('');
+  }
+  // 文本字段
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  setText('rt-enterprise-name', ent.enterprise_name);
+  setText('rt-department', ent.department);
+  setText('rt-report-title', ent.report_title);
+  setText('rt-report-title-en', ent.report_title_en);
+  setText('rt-report-no', ent.report_no);
+  setText('rt-confidentiality', ent.confidentiality);
+  setText('rt-prepared-by', ent.prepared_by);
+  setText('rt-reviewed-by', ent.reviewed_by);
+  setText('rt-header-text', ent.header_text);
+  setText('rt-footer-text', ent.footer_text);
+  // 主色调（color picker + hex 同步）
+  const color = ent.primary_color || '#0A2A6E';
+  const colorEl = document.getElementById('rt-primary-color');
+  const hexEl = document.getElementById('rt-primary-color-hex');
+  if (colorEl) colorEl.value = color;
+  if (hexEl) hexEl.value = color;
+  // A4 排版方向
+  const orientEl = document.getElementById('rt-page-orientation');
+  if (orientEl) orientEl.value = ent.page_orientation === 'portrait' ? 'portrait' : 'landscape';
+  // 品牌开关（9 项）
+  const brandGrid = document.getElementById('rt-brand-grid');
+  if (brandGrid) {
+    brandGrid.innerHTML = Object.keys(RT_BRAND_LABELS).map(k => `
+      <label style="display:flex;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+        <input type="checkbox" class="rt-brand-toggle" data-key="${k}" ${brand[k] ? 'checked' : ''} onchange="rtSchedulePreview()" />
+        <span>${escHtml(RT_BRAND_LABELS[k])}</span>
+      </label>`).join('');
+  }
+  applyReportTemplateLogoUI(cfg.logo || {});
+}
+
+// Logo 预览区显隐
+function applyReportTemplateLogoUI(logoInfo) {
+  const box = document.getElementById('rt-logo-box');
+  const delBtn = document.getElementById('rt-logo-delete-btn');
+  const fileInput = document.getElementById('rt-logo-file');
+  if (!box) return;
+  if (logoInfo.exists && logoInfo.data_uri) {
+    box.innerHTML = `<img src="${escHtml(logoInfo.data_uri)}" alt="企业 Logo" style="max-width:100%;max-height:100%;object-fit:contain" />`;
+    if (delBtn) delBtn.style.display = '';
+    if (fileInput) fileInput.title = '更换 Logo（重新上传将覆盖现有文件）';
+  } else {
+    box.innerHTML = '<span style="font-size:11px;color:var(--text-muted)">未上传 Logo</span>';
+    if (delBtn) delBtn.style.display = 'none';
+  }
+}
+
+// 写权限：非管理员隐藏写操作控件并显示只读提示
+function applyReportTemplateWriterUI() {
+  const admin = isReportTemplateAdmin();
+  const actions = document.getElementById('rt-actions');
+  if (actions) actions.style.display = admin ? '' : 'none';
+  const hint = document.getElementById('rt-perm-hint');
+  if (hint) hint.style.display = admin ? 'none' : 'block';
+  // 表单控件禁用态（预览 iframe 不受影响）
+  const formEls = document.querySelectorAll('#page-report-template input, #page-report-template select');
+  formEls.forEach(el => { if (el.id !== 'rt-preview-frame') el.disabled = !admin; });
+}
+
+// 收集表单 → 配置对象（与后端 save_config 白名单字段一致）
+function rtCollectForm() {
+  const modeEl = document.querySelector('input[name="rt-mode"]:checked');
+  const brand = {};
+  document.querySelectorAll('.rt-brand-toggle').forEach(el => { brand[el.dataset.key] = el.checked; });
+  const colorEl = document.getElementById('rt-primary-color-hex');
+  let color = (colorEl && colorEl.value.trim()) || '#0A2A6E';
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) color = '#0A2A6E';
+  const orientEl = document.getElementById('rt-page-orientation');
+  return {
+    mode: modeEl ? modeEl.value : 'standard',
+    brand: brand,
+    enterprise: {
+      enterprise_name: (document.getElementById('rt-enterprise-name').value || '').trim(),
+      department: (document.getElementById('rt-department').value || '').trim(),
+      report_title: (document.getElementById('rt-report-title').value || '').trim(),
+      report_title_en: (document.getElementById('rt-report-title-en').value || '').trim(),
+      report_no: (document.getElementById('rt-report-no').value || '').trim(),
+      confidentiality: (document.getElementById('rt-confidentiality').value || '').trim(),
+      prepared_by: (document.getElementById('rt-prepared-by').value || '').trim(),
+      reviewed_by: (document.getElementById('rt-reviewed-by').value || '').trim(),
+      header_text: (document.getElementById('rt-header-text').value || '').trim(),
+      footer_text: (document.getElementById('rt-footer-text').value || '').trim(),
+      primary_color: color,
+      page_orientation: orientEl ? orientEl.value : 'landscape',
+    },
+  };
+}
+
+// 实时预览：表单变更防抖 600ms 后刷新 iframe
+function rtSchedulePreview() {
+  rtDirty = true;
+  if (rtPreviewTimer) clearTimeout(rtPreviewTimer);
+  rtPreviewTimer = setTimeout(rtRefreshPreview, 600);
+}
+
+// 强制刷新实时预览（预览接口读服务端已保存配置；未保存时以表单临时配置为准）
+async function rtRefreshPreview(force) {
+  const frame = document.getElementById('rt-preview-frame');
+  if (!frame) return;
+  const url = force || rtDirty
+    ? '/api/report/template/preview?t=' + Date.now()
+    : '/api/report/template/preview';
+  frame.src = url;
+  rtDirty = false;
+}
+
+// 保存配置
+async function rtSaveConfig() {
+  if (!isReportTemplateAdmin()) { toastError('权限不足（需要 admin）。'); return; }
+  const payload = rtCollectForm();
+  try {
+    const res = await fetch('/api/report/template', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 403) { toastError('权限不足（需要 admin）。'); return; }
+    const data = await res.json();
+    if (!data.success) { toastError('保存失败：' + (data.message || '未知错误')); return; }
+    rtConfig = data.data || payload;
+    toastSuccess('报告模板配置已保存');
+    rtRefreshPreview(true);
+  } catch (e) {
+    toastError('保存异常：' + e.message);
+  }
+}
+
+// 恢复默认配置（含删除 Logo）
+async function rtResetConfig() {
+  if (!isReportTemplateAdmin()) { toastError('权限不足（需要 admin）。'); return; }
+  const ok = await toastConfirm('恢复默认报告模板配置？\n将清空自定义设置并删除已上传的企业 Logo，此操作不可撤销。');
+  if (!ok) return;
+  try {
+    const res = await fetch('/api/report/template/reset', {method: 'POST'});
+    if (res.status === 403) { toastError('权限不足（需要 admin）。'); return; }
+    const data = await res.json();
+    if (!data.success) { toastError('恢复默认失败：' + (data.message || '未知错误')); return; }
+    rtConfig = data.data || null;
+    applyReportTemplateForm(rtConfig || {});
+    toastSuccess('已恢复默认报告模板配置');
+    rtRefreshPreview(true);
+  } catch (e) {
+    toastError('恢复默认异常：' + e.message);
+  }
+}
+
+// 上传 Logo（FormData；返回 data URI 即时预览）
+async function rtUploadLogo() {
+  if (!isReportTemplateAdmin()) { toastError('权限不足（需要 admin）。'); return; }
+  const input = document.getElementById('rt-logo-file');
+  if (!input || !input.files || !input.files.length) return;
+  const file = input.files[0];
+  // 前端预校验（类型 / 大小）；后端再做魔数二次校验
+  const okTypes = ['image/png', 'image/jpeg', 'image/svg+xml'];
+  const nameOk = /\.(png|jpe?g|svg)$/i.test(file.name || '');
+  if (!okTypes.includes(file.type) && !nameOk) {
+    toastError('Logo 仅支持 PNG / JPG / SVG 格式');
+    input.value = '';
+    return;
+  }
+  if (file.size > 1024 * 1024) {
+    toastError('Logo 文件不能超过 1MB');
+    input.value = '';
+    return;
+  }
+  const fd = new FormData();
+  fd.append('logo', file);
+  try {
+    const res = await fetch('/api/report/template/logo', {method: 'POST', body: fd});
+    if (res.status === 403) { toastError('权限不足（需要 admin）。'); return; }
+    const data = await res.json();
+    if (!data.success) { toastError('Logo 上传失败：' + (data.message || '未知错误')); input.value = ''; return; }
+    const uri = (data.data && data.data.logo_data_uri) || '';
+    applyReportTemplateLogoUI({exists: !!uri, data_uri: uri});
+    toastSuccess('企业 Logo 已上传');
+    rtRefreshPreview(true);
+    input.value = '';
+  } catch (e) {
+    toastError('Logo 上传异常：' + e.message);
+    input.value = '';
+  }
+}
+
+// 删除 Logo
+async function rtDeleteLogo() {
+  if (!isReportTemplateAdmin()) { toastError('权限不足（需要 admin）。'); return; }
+  const ok = await toastConfirm('确定删除企业 Logo 吗？此操作不可撤销。');
+  if (!ok) return;
+  try {
+    const res = await fetch('/api/report/template/logo', {method: 'DELETE'});
+    if (res.status === 403) { toastError('权限不足（需要 admin）。'); return; }
+    const data = await res.json();
+    if (!data.success) { toastError('Logo 删除失败：' + (data.message || '未知错误')); return; }
+    applyReportTemplateLogoUI({exists: false, data_uri: ''});
+    toastSuccess('企业 Logo 已删除');
+    rtRefreshPreview(true);
+  } catch (e) {
+    toastError('Logo 删除异常：' + e.message);
+  }
+}
+
+// 主色调 color picker ↔ hex 文本框双向同步
+function rtSyncColorHex(v) {
+  const colorEl = document.getElementById('rt-primary-color');
+  if (!colorEl) return;
+  const val = (v || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(val)) colorEl.value = val;
+  rtSchedulePreview();
 }
 
 async function submitSqlAudit() {

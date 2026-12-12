@@ -2,9 +2,6 @@
 # Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
 # Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
 
-# ── 单实例守卫（必须在 import modules.web.app 之前）──
-# 避免双击 / 重复启动 / 旧进程残留时多个 dbcheck.exe 同时运行，
-# 互相抢占端口、并重复打印整段启动 banner（表现为『反复重启』）。
 import os
 import sys
 

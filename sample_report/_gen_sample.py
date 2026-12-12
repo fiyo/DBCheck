@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
 # Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
-# 临时脚本：用模拟数据生成 SLA 报告 HTML 样例（非交付物，可随时删除）。
 
 import os
 import time
@@ -120,7 +119,7 @@ report = {
 
 labels = {
     'title': '在线率报表（SLA）',
-    'title_report': '数据库在线率统计报告（SLA）',
+    'title_report': '数据库运行可用性分析报告',
     'title_sub_en': 'Database Availability Report',
     'logo_subtitle': '基于 AI 的智能数据库巡检平台',
     'version_label': '平台版本',

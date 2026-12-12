@@ -53,6 +53,7 @@ menus_data = [
     ('shares',           'menu.shares',          0, 57),
     ('intelligence',      'menu.intelligence',     0, 58),
     ('bicqa',             'menu.bicqa',            0, 582),
+    ('report-template',   'menu.report-template',  0, 583),
     ('workflow',          'menu.workflow',         0, 585),
     ('workflow-task',     'menu.workflow_task',    0, 586),
     ('schema-dict',       'menu.schema-dict',      0, 581),

@@ -847,6 +847,7 @@
         <span class="mchip c-crit" id="mf-crit" onclick="setStatusFilter('crit')"><span class="dot" style="background:var(--crit)"></span>{{ S.st_crit }} <b id="mf-n-crit">0</b></span>
         <span class="mchip c-warn" id="mf-warn" onclick="setStatusFilter('warn')"><span class="dot" style="background:var(--warn)"></span>{{ S.st_warn }} <b id="mf-n-warn">0</b></span>
         <span class="mchip c-ok" id="mf-ok" onclick="setStatusFilter('ok')"><span class="dot" style="background:var(--ok)"></span>{{ S.st_ok }} <b id="mf-n-ok">0</b></span>
+        <span class="mchip" id="mf-maint" onclick="setStatusFilter('maint')"><span class="dot" style="background:var(--accent)"></span>{{ S.f_maint }} <b id="mf-n-maint">0</b></span>
         <button class="mchip on" id="matrix-sort" onclick="toggleCritFirst()">⇅ {{ S.crit_first }}</button>
         <button class="mchip" id="matrix-auto" onclick="toggleMatrixAuto()" title="{{ S.matrix_auto_tip }}">▶ {{ S.matrix_auto }}</button>
         <span class="group-filter">
@@ -1288,7 +1289,7 @@ function renderHealthMatrix(nodes){
                S.host_col_cpu + ': ' + hmV(m.cpu, '%'), S.host_col_mem + ': ' + hmV(m.mem, '%')].join('\n');
     return '<div class="hm-row" data-iid="' + esc(n.id) + '" title="' + esc(tip) + '">' +
       '<div class="hm-name"><span class="hm-dot" style="background:' + statusColor(m.status) + '"></span>' +
-        '<span>' + esc(n.name) + '</span></div>' +
+        '<span>' + esc(n.name) + maintBadgeHtml(n) + '</span></div>' +
       '<div class="hm-v" style="color:' + C.tx + '">' + hmV(m.qps) + '</div>' +
       '<div class="hm-v" style="color:' + (m.conn == null ? C.tx2 : pctColor(m.conn)) + '">' + hmV(m.conn, '%') + '</div>' +
       '<div class="hm-v" style="color:' + (m.tbs == null ? C.tx2 : tbsColor(m.tbs)) + '">' + hmV(m.tbs, '%') + '</div>' +
@@ -1457,8 +1458,49 @@ function statusColor(s){
    拓扑连线保留为可切换视图（拓扑交互/布局逻辑不变）。 */
 var viewMode = 'matrix';           // 'matrix' | 'topo' | 'vr'
 var VIEW_KEY = 'dbcheck.screen.view';   // 记住上次选择的画布面板，下次打开默认沿用
-var statusFilter = 'all';          // 'all' | 'crit'(含 down) | 'warn' | 'ok'(含 pending)
+var statusFilter = 'all';          // 'all' | 'crit'(含 down) | 'warn' | 'ok'(含 pending) | 'maint'(维护中)
 var critFirst = true;              // 排序：异常置顶
+
+/* ══ 维护模式状态（数据源维护模式 PR）══
+   maintMap：{iid: 'maintaining'|'paused'}（GET /api/pro/maintenance/status 的 status_map，
+   paused = 窗口 continue_collect=0 的维护暂停；maintMap 键统一用字符串化 id）；
+   maintPausedIds：数据源级监控停用（collect_paused）的 iid 列表。
+   两者任一命中即视为「维护中」，供矩阵筛选芯片与健康矩阵徽标使用；
+   fetchMaintenanceStatus() 每轮 poll 后刷新，失败静默（不影响主数据渲染）。 */
+var maintMap = {};
+var maintPausedIds = [];
+
+/* 节点是否处于维护态：窗口维护（maintaining/paused）或数据源级监控停用（collect_paused）。
+   供 renderMatrix 的维护计数/筛选与卡片徽标共用，id 统一字符串化比较。 */
+function mNodeIsMaint(n){
+  var id = String(n.id);
+  return maintMap[id] === 'maintaining' || maintMap[id] === 'paused' ||
+         maintPausedIds.indexOf(id) >= 0;
+}
+/* 健康矩阵行的维护徽标：🔧 维护中（accent）/ ⏸ 监控停用（warn），两者互斥，
+   窗口维护优先于数据源级停用（窗口状态是更具体的运维动作）。 */
+function maintBadgeHtml(n){
+  var id = String(n.id), ms = maintMap[id];
+  if (ms === 'maintaining' || ms === 'paused')
+    return ' <span class="hm-tag" style="color:' + C.accent + '" title="' + esc(S.maint_badge) + '">🔧 ' + esc(S.maint_badge) + '</span>';
+  if (maintPausedIds.indexOf(id) >= 0)
+    return ' <span class="hm-tag" style="color:' + C.warn + '" title="' + esc(S.maint_paused_badge) + '">⏸ ' + esc(S.maint_paused_badge) + '</span>';
+  return '';
+}
+/* 拉取维护状态并增量重绘：不阻塞主数据流，失败静默（维护信息是叠加态，非必需）。
+   仅在拿到状态且有节点数据时重绘两个视图，避免首屏竞态空刷。 */
+function fetchMaintenanceStatus(){
+  if (historyMode) return;   // 历史回放不叠加维护态（回放帧对应历史时刻）
+  fetch('/api/pro/maintenance/status').then(function(r){ return r.json(); }).then(function(d){
+    if (!d || d.ok !== true) return;
+    maintMap = d.status_map || {};
+    maintPausedIds = d.collect_paused || [];
+    if (topoData && topoData.length){
+      renderHealthMatrix(topoData);
+      renderMatrix();
+    }
+  }).catch(function(){});
+}
 
 /* ══ 实例矩阵分页轮播（issue #77）══
    每屏容量按实测容器尺寸动态计算（列数×行数），不写死条数，适配不同分辨率；
@@ -1648,7 +1690,7 @@ function setViewMode(m){
 }
 function setStatusFilter(f){
   statusFilter = f;
-  ['all', 'crit', 'warn', 'ok'].forEach(function(k){
+  ['all', 'crit', 'warn', 'ok', 'maint'].forEach(function(k){
     var el = document.getElementById('mf-' + k);
     if (el) el.classList.toggle('on', k === f);
   });
@@ -1682,13 +1724,14 @@ function mSparkSvg(sp, col){
 function renderMatrix(){
   var track = document.getElementById('matrix-track');
   if (!track) return;
-  var all = topoData, cnt = { all: all.length, crit: 0, warn: 0, ok: 0 };
+  var all = topoData, cnt = { all: all.length, crit: 0, warn: 0, ok: 0, maint: 0 };
   all.forEach(function(n){
     if (n.status === 'down' || n.status === 'crit') cnt.crit++;
     else if (n.status === 'warn') cnt.warn++;
     else cnt.ok++;
+    if (mNodeIsMaint(n)) cnt.maint++;
   });
-  ['all', 'crit', 'warn', 'ok'].forEach(function(k){
+  ['all', 'crit', 'warn', 'ok', 'maint'].forEach(function(k){
     var el = document.getElementById('mf-n-' + k);
     if (el) el.textContent = cnt[k];
   });
@@ -1696,6 +1739,7 @@ function renderMatrix(){
     if (statusFilter === 'crit') return n.status === 'down' || n.status === 'crit';
     if (statusFilter === 'warn') return n.status === 'warn';
     if (statusFilter === 'ok') return n.status === 'ok' || n.status === 'pending';
+    if (statusFilter === 'maint') return mNodeIsMaint(n);
     return true;
   });
   arr = arr.slice().sort(function(a, b){
@@ -1736,6 +1780,12 @@ function renderMatrix(){
         (n.role || '').toUpperCase().indexOf('STANDBY') >= 0)
       r4 += ' · ' + S.node_repl + ' ' + n.repl_lag_s + 's';
     var alerts = [];
+    // 维护模式徽标：窗口进行中（maintaining/paused）或数据源级监控停用（collect_paused）
+    var _ms = maintMap[String(n.id)];
+    if (_ms === 'maintaining' || _ms === 'paused' || maintPausedIds.indexOf(String(n.id)) >= 0){
+      var _mtip = _ms === 'paused' ? S.maint_paused_badge : S.maint_badge;
+      alerts.push('<span class="al" style="color:var(--accent)" title="' + esc(_mtip) + '">🔧 ' + esc(_mtip) + '</span>');
+    }
     if (n.status === 'down' || n.status === 'crit' || n.status === 'warn') alerts.push('<span class="al" style="color:' + cssCol + '">' + stTxt + '</span>');
     if (n.err) alerts.push('<span class="al" style="color:var(--crit)">⚠</span>');
     if (alerts.length) r4 += ' · ' + alerts.join(' ');
@@ -3196,6 +3246,7 @@ async function poll(){
     if (!data || data.ok !== true) throw new Error('bad payload');
     hideError();
     refresh(data);
+    fetchMaintenanceStatus();   // 维护态叠加（失败静默，不影响主数据已渲染）
   } catch (e) {
     showError(S.fetch_error);
   }
@@ -4618,6 +4669,7 @@ var VR = (function(){
 frame();
 fetchHostSeries(true);             // 宿主折线：回填 30 分钟历史序列（首次强制，后续按需补拉）
 poll().then(scheduleNextPoll, scheduleNextPoll);
+fetchMaintenanceStatus();        // 首屏即拉一次维护态，避免等第一轮 poll 完成才显示徽标
 syncSlaLink();                      // 恢复 localStorage 分组后同步跳转链接
 refreshSLACard();
 setInterval(refreshSLACard, 300000);
