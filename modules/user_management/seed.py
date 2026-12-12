@@ -85,6 +85,7 @@ menus_data = [
     ('intelligence',      'menu.intelligence',     0, 58),
     ('bicqa',             'menu.bicqa',            0, 582),
     ('report-template',   'menu.report-template',  0, 583),
+    ('online-update',     'menu.online-update',    0, 584),
     ('workflow',          'menu.workflow',         0, 585),
     ('workflow-task',     'menu.workflow_task',    0, 586),
     ('schema-dict',       'menu.schema-dict',      0, 581),

@@ -1,0 +1,16 @@
+[
+ {
+  "id": "upg_20261212155937_2e63f4",
+  "started_at": "2026-12-12T15:59:37+0800",
+  "finished_at": null,
+  "from_version": "v26.12.12.0",
+  "to_version": "v26.12.13.0",
+  "channel": "upload",
+  "source": "upload",
+  "package": "dbcheck-v26.12.13.0-test_20261212155937.zip",
+  "status": "started",
+  "operator": "admin",
+  "message": "",
+  "duration_s": null
+ }
+]

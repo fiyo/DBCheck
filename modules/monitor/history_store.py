@@ -8,7 +8,7 @@
 
 设计约束（硬性）：只存「非敏感数据」。
 
-- 底层 SQLite 单文件：<repo>/data/monitor_history.db
+- 底层 SQLite 单文件：<DATA_DIR>/monitor_history.db（DATA_DIR 见 modules/core/paths.py）
   （data/ 为运行时目录、已在 .gitignore 忽略，绝不进版本库）
 - 表 `samples` 仅包含白名单列（见 _COLS）。任何快照里即便带了
   host / port / label / ssh / err / name / counters 等敏感字段，
@@ -32,9 +32,12 @@ import threading
 import sqlite3
 from collections import deque
 
-# 仓库根：modules/monitor → modules → repo_root
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DB_PATH = os.path.join(_REPO_ROOT, 'data', 'monitor_history.db')
+from modules.core import paths
+
+# 采样历史库一律以 modules.core.paths.DATA_DIR 为准，禁止用 __file__ 上溯推算：
+# frozen 打包下 __file__ 上溯得到 <exe>/_internal，会把监控采样写进分发包内部，
+# 覆盖解压升级即丢；DATA_DIR 支持 DBCHECK_DATA_DIR 环境变量（Docker 卷）。
+DB_PATH = str(paths.DATA_DIR / 'monitor_history.db')
 
 # 留存天数可配置：默认保持原有 30 天（SLA 考核走独立的 90 天 sla_history.db）
 RETENTION_DAYS = int(os.environ.get('DBCHECK_HISTORY_RETENTION_DAYS', '30'))

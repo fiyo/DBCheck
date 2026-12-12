@@ -10,10 +10,8 @@
 - 健康度 = 0.4 * 新鲜度 + 0.6 * 成功率；恢复验证维度暂无（占位「未验证」）。
 """
 
-import os
 import threading
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from modules.disaster_recovery.vendor.autobackup import (
@@ -31,8 +29,11 @@ from modules.disaster_recovery.vendor.autobackup import (
     format_size,
 )
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent  # D:/DBCheck
-DATA_DIR = BASE_DIR / "data" / "autobackup"
+from modules.core import paths
+
+# 容灾备份运行时数据锚定 modules.core.paths.DATA_DIR（禁止 __file__ 上溯推算：
+# frozen 下会得到 <exe>/_internal，备份配置/日志落进分发包内部，升级即丢）。
+DATA_DIR = paths.DATA_DIR / "autobackup"
 BACKUP_DIR = DATA_DIR / "backups"
 LOG_DIR = DATA_DIR / "logs"
 CONFIG_PATH = DATA_DIR / "config.yaml"

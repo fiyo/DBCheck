@@ -32,13 +32,15 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
 import time
 from typing import Any, Dict, List, Optional
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_DB_PATH = os.path.join(_REPO_ROOT, "data", "twin.db")
+from modules.core import paths
+
+# 拓扑库以 modules.core.paths.DATA_DIR 为准（禁止 __file__ 上溯推算，
+# 否则 frozen 打包下会写进分发包内部 <exe>/_internal/data，升级即丢）。
+_DB_PATH = str(paths.DATA_DIR / "twin.db")
 
 # 智能层（漂移/容量/健康分）缓存 TTL（秒）
 _SMART_TTL = 60.0

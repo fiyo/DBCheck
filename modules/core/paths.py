@@ -9,6 +9,7 @@
 入口，供 ``data_manager.py`` / ``web_ui.py`` 在导入时触发一次性旧路径迁移。
 """
 
+import os
 import sys
 import shutil
 from pathlib import Path
@@ -61,7 +62,16 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 #   PROJECT_ROOT —— 只读资源根（模板/建表脚本/前端资源），frozen 下 = _internal；
 #   DATA_ROOT    —— 可写数据根，frozen 下 = **exe 同级**（与分发包分离，升级不覆盖）。
 # 旧数据在首次启动时由 ensure_data_dir_migrated() 一次性迁到新位置（幂等）。
-if getattr(sys, "frozen", False):
+#
+# 优先级（在线更新功能 #update）：
+#   1. 环境变量 ``DBCHECK_DATA_DIR`` —— 显式指定可写数据根，跨部署形态统一
+#      （Docker 卷、自定义安装盘、离线升级、测试沙箱都可用它把数据钉在固定位置）；
+#   2. frozen 打包版 —— exe 同级 <exe>/data；
+#   3. 开发/源码运行 —— 项目根 ./data。
+_env_data_root = os.environ.get("DBCHECK_DATA_DIR", "").strip()
+if _env_data_root:
+    DATA_ROOT = Path(_env_data_root).resolve()
+elif getattr(sys, "frozen", False):
     DATA_ROOT = Path(sys.executable).resolve().parent
 else:
     DATA_ROOT = PROJECT_ROOT
@@ -143,36 +153,45 @@ DONORS_CACHE_JSON = DATA_DIR / "donors_cache.json"
 BATCH_TEMPLATE_DIR = CONFIG_DIR / "batch_templates"
 
 
+def _is_nonempty_dir(p: Path) -> bool:
+    """目录存在且非空（用于迁移决策，忽略不存在/空目录）。"""
+    try:
+        return p.is_dir() and any(p.iterdir())
+    except OSError:
+        return False
+
+
 def ensure_data_dir_migrated():
-    """frozen 环境：把运行时数据从分发包内部迁到 exe 同级（#66）。
+    """frozen 环境：把运行时数据从分发包内部迁到可写数据根（#66 / #update）。
 
-    旧位置：``<exe>/_internal/data``（随 zip 分发包被覆盖，升级即丢）
-    新位置：``<exe>/data``（与分发包分离，升级保留）
+    候选旧位置（按优先级依次探测，取第一个非空且目标为空的源）：
+      1. ``<exe>/_internal/data`` —— 最早的可写数据落点（随 zip 分发包被覆盖，升级即丢）；
+      2. ``<exe>/data``          —— #66 修复后的默认位置（仅当用户用
+         ``DBCHECK_DATA_DIR`` 显式改到别处、而这里仍有数据时才需要迁移）。
+    新位置：``DATA_DIR``（= ``DBCHECK_DATA_DIR`` 环境变量，或 exe 同级 data/）。
 
-    幂等：目标已存在且非空时不做任何事（不覆盖用户新数据）。
+    幂等：目标已存在且非空时不做任何事（不覆盖用户新数据）；
     仅打包版生效；开发版数据本来就在项目根，无需迁移。
     """
     if not getattr(sys, "frozen", False):
         return False
     try:
-        old_dir = (PROJECT_ROOT / "data").resolve()
         new_dir = DATA_DIR.resolve()
-        if old_dir == new_dir:
-            return False
-        # 目标已存在且有内容 → 视为已迁移/用户已有数据，不动它
-        try:
-            if new_dir.exists() and any(new_dir.iterdir()):
-                return False
-        except OSError:
-            pass
-        if not old_dir.exists() or not any(old_dir.iterdir()):
-            return False
-        import shutil
-        new_dir.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(old_dir), str(new_dir))
-        print("[paths] 运行时数据已从 %s 迁移到 %s（升级不再丢失用户数据）"
-              % (old_dir, new_dir))
-        return True
+        candidates = [(PROJECT_ROOT / "data").resolve()]
+        exe_sibling = (Path(sys.executable).resolve().parent / "data")
+        if exe_sibling.resolve() != new_dir:
+            candidates.append(exe_sibling.resolve())
+        for old_dir in candidates:
+            if old_dir == new_dir or not _is_nonempty_dir(old_dir):
+                continue
+            if _is_nonempty_dir(new_dir):
+                return False  # 目标已有数据 → 视为已迁移，不动它
+            new_dir.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(old_dir), str(new_dir))
+            print("[paths] 运行时数据已从 %s 迁移到 %s（升级不再丢失用户数据）"
+                  % (old_dir, new_dir))
+            return True
+        return False
     except Exception as e:
         print(f"[paths][WARN] 运行时数据目录迁移失败（不阻断启动）: {e}")
         return False

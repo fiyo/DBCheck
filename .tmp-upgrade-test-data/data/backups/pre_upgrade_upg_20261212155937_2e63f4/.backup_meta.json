@@ -1,0 +1,27 @@
+{
+  "backup_time": "2026-12-12T15:59:37.708460",
+  "backup_name": "pre_upgrade_upg_20261212155937_2e63f4",
+  "items": [
+    {
+      "path": "data/history.db",
+      "name": "巡检快照历史",
+      "size": 24576
+    },
+    {
+      "path": "data/inspection.db",
+      "name": "巡检配置数据库",
+      "size": 1036288
+    },
+    {
+      "path": ".tmp-upgrade-test-data/data/user_db/um_rbac.db",
+      "name": "RBAC权限管理数据库",
+      "size": 176128
+    },
+    {
+      "path": ".tmp-upgrade-test-data/data/pro_data",
+      "name": "Pro版数据目录",
+      "size": 49155
+    }
+  ],
+  "total_size": 1286147
+}

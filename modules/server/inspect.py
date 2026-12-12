@@ -1467,9 +1467,13 @@ def check_service_status(ssh_collector):
 # ─── 巡检历史管理 ────────────────────────────────────────────────────
 
 def _get_history_db_path():
-    """获取历史数据库路径"""
-    base_dir = str(PROJECT_ROOT)
-    data_dir = os.path.join(base_dir, 'data')
+    """获取历史数据库路径。
+
+    锚定 modules.core.paths.DATA_DIR（frozen 下 = <exe>/data，与分发包分离；
+    支持 DBCHECK_DATA_DIR 环境变量）。禁止用 PROJECT_ROOT 推导——frozen 下
+    PROJECT_ROOT=_internal，server_history.db 会落进分发包内部，升级即丢。
+    """
+    data_dir = str(paths.DATA_DIR)
     os.makedirs(data_dir, exist_ok=True)
     return os.path.join(data_dir, 'server_history.db')
 
