@@ -209,7 +209,19 @@ def register_security_gate(app):
 
     @app.route('/um/force-change-password')
     def um_force_change_password_page():
-        """强制修改密码页（首次登录 / 密码过期）。"""
+        """强制修改密码页（首次登录 / 密码过期）。
+
+        未登录时直接回登录页：本页属于认证闭环，匿名访问没有意义
+        （渲染策略提示所依赖的 /api/um/auth/security-status 也要求登录）。
+        闸门白名单仍需保留本路径，否则强制改密跳转会与之形成循环。
+        """
+        if not session.get('user_id'):
+            try:
+                from modules.web.app import ctx_url
+                login_url = ctx_url('/um/login')
+            except Exception:
+                login_url = '/um/login'
+            return redirect(login_url)
         resp = make_response(render_template(
             'user_management/force_change_password.html'))
         resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'

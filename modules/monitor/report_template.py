@@ -16,10 +16,11 @@
     读写模式与 ``modules/notify`` 一致：读-改-写只替换本节点、原子写回。
   - 企业 Logo 二进制单独存 ``data/report_logo/logo.bin``（图片属二进制资产，
     不混入 JSON；独立文件便于替换且不污染配置结构）。内嵌报告时转 data URI。
-- **三种模板模式**：standard（标准报告，默认：正式简洁、不含平台品牌）/
-  enterprise（企业定制：企业 Logo+名称+标题+主色调）/ original（原始品牌：
-  保留 RaccoonX 平台品牌展示）。模式之外还有 9 项独立品牌显示开关，
-  可单独控制任一品牌元素。
+- **三种模板模式**：standard（标准报告：关闭全部品牌开关、默认标题/主色）/
+  enterprise（企业定制：隐藏平台品牌，按已填内容展示企业 Logo/名称，保留
+  企业标题与主色）/ original（原始品牌：强制展示 RaccoonX Logo/名称/版本/
+  社区版/标语，恢复默认标题与主色）。模式是渲染预设，9 项品牌开关仍作为
+  可保存的细粒度配置存在。
 - **安全**：Logo 上传校验文件类型/大小，SVG 做安全净化（剥离脚本、事件属性、
   危险协议与容器元素），杜绝嵌入可执行内容；配置字段白名单过滤，未知键忽略。
 - **口径忠实**：本模块只提供渲染元数据（模式/品牌/企业字段），不触碰任何
@@ -49,7 +50,7 @@ TEMPLATE_MODES = {
 BRAND_TOGGLES = {
     'show_enterprise_logo': False,   # 企业 Logo
     'show_enterprise_name': False,   # 企业名称
-    'show_platform_logo': False,     # 平台 Logo（RaccoonX 浣熊 SVG）
+    'show_platform_logo': False,     # 平台 Logo（RaccoonX 品牌 PNG）
     'show_platform_name': False,     # 平台品牌名（RaccoonX）
     'show_version': False,           # 平台版本号
     'show_edition': False,           # community 社区版标识
@@ -57,6 +58,15 @@ BRAND_TOGGLES = {
     'show_staff_info': False,        # 编制及审核信息
     'show_custom_footer': False,     # 自定义页脚文本
 }
+
+#: 平台品牌开关：原始品牌模式强制展示，标准/企业模式强制隐藏。
+PLATFORM_BRAND_TOGGLES = (
+    'show_platform_logo', 'show_platform_name', 'show_version',
+    'show_edition', 'show_slogan',
+)
+
+#: 企业品牌开关：企业定制模式按已填内容自动开启。
+ENTERPRISE_BRAND_TOGGLES = ('show_enterprise_logo', 'show_enterprise_name')
 
 #: 默认配置（所有可选项都有默认值，不硬编码任何企业信息）
 DEFAULT_CONFIG = {
@@ -68,6 +78,7 @@ DEFAULT_CONFIG = {
         'department': '',
         'report_title': '',              # 中文报告标题（空 → 用默认「数据库运行可用性分析报告」）
         'report_title_en': '',           # 英文报告副标题
+        'slogan_text': '',               # 平台宣传语（空 → 用默认标语）
         'report_no': '',                 # 报告编号
         'prepared_by': '',               # 编制人员
         'reviewed_by': '',               # 审核人员
@@ -159,6 +170,7 @@ def _merge_defaults(node):
     ent['department'] = _text(ent_in.get('department'), 100)
     ent['report_title'] = _text(ent_in.get('report_title'), 120)
     ent['report_title_en'] = _text(ent_in.get('report_title_en'), 160)
+    ent['slogan_text'] = _text(ent_in.get('slogan_text'), 160)
     ent['report_no'] = _text(ent_in.get('report_no'), 60)
     ent['prepared_by'] = _text(ent_in.get('prepared_by'), 60)
     ent['reviewed_by'] = _text(ent_in.get('reviewed_by'), 60)
@@ -393,20 +405,82 @@ def delete_logo():
 
 # ── 渲染元数据组装（供 app.py 导出/报告页调用）───────────────────────────────
 
-def build_render_meta(report, from_ts, to_ts, group_label=''):
+def merge_preview_config(cfg):
+    """把表单草稿合并到已保存配置，仅用于实时预览（不落盘）。
+
+    ``get_config()`` 已包含 Logo 存在性信息；这里只覆盖 mode / brand /
+    enterprise 三个白名单节点，未知键丢弃，字段清洗沿用 ``_merge_defaults``，
+    与保存路径口径完全一致。
+    """
+    base = get_config()
+    if not isinstance(cfg, dict):
+        return base
+    merged = {}
+    for k in _CONFIG_KEYS:
+        if k in cfg:
+            merged[k] = cfg[k]
+    node = _merge_defaults({**base, **merged})
+    node['logo'] = base.get('logo') or {'exists': False, 'type': '', 'data_uri': ''}
+    return node
+
+
+def apply_mode_preset(cfg):
+    """按模板模式生成实际渲染用配置（不修改传入 cfg，不落盘）。
+
+    - standard：关闭全部品牌开关，恢复默认报告标题与主色调（真正「干净报告」）。
+    - enterprise：隐藏平台品牌；有企业 Logo/名称时自动开启对应开关，
+      保留企业自定义标题与主色调。
+    - original：强制展示 RaccoonX Logo/名称/版本/社区版/标语，并恢复默认
+      标题与主色调；企业品牌开关沿用已保存值（Apache-2.0 署名始终保留）。
+    """
+    cfg = cfg or {}
+    mode = cfg.get('mode')
+    if mode not in TEMPLATE_MODES:
+        mode = DEFAULT_CONFIG['mode']
+    raw_brand = cfg.get('brand') or {}
+    brand = {}
+    for k, default in BRAND_TOGGLES.items():
+        brand[k] = bool(raw_brand.get(k, default))
+    ent = dict(cfg.get('enterprise') or {})
+    logo_exists = bool((cfg.get('logo') or {}).get('exists')) or bool(
+        (ent.get('logo_data') or '').strip())
+
+    if mode == 'standard':
+        for k in BRAND_TOGGLES:
+            brand[k] = False
+        ent['report_title'] = ''
+        ent['report_title_en'] = ''
+        ent['primary_color'] = DEFAULT_CONFIG['enterprise']['primary_color']
+    elif mode == 'enterprise':
+        for k in PLATFORM_BRAND_TOGGLES:
+            brand[k] = False
+        brand['show_enterprise_logo'] = logo_exists
+        brand['show_enterprise_name'] = bool(
+            (ent.get('enterprise_name') or '').strip())
+    elif mode == 'original':
+        for k in PLATFORM_BRAND_TOGGLES:
+            brand[k] = True
+        ent['report_title'] = ''
+        ent['report_title_en'] = ''
+        ent['primary_color'] = DEFAULT_CONFIG['enterprise']['primary_color']
+    return mode, brand, ent
+
+
+def build_render_meta(report, from_ts, to_ts, group_label='', cfg=None):
     """组装 render_sla_html 所需的模板渲染元数据。
 
+    :param cfg: 可选，已合并好的配置（实时预览用未保存草稿）；None 时读已保存配置。
     返回 dict：mode / brand（9 开关）/ enterprise（品牌字段）/
     logo_data_uri（内嵌 data URI，无 Logo 为 ''）。
-    不修改 report 中的任何统计数字。
+    不修改 report 中的任何统计数字；三种模式通过 apply_mode_preset 产生真实差异。
     """
-    cfg = get_config()
-    ent = dict(cfg['enterprise'])
+    cfg = cfg or get_config()
+    mode, brand, ent = apply_mode_preset(cfg)
     meta = {
-        'mode': cfg['mode'],
-        'brand': dict(cfg['brand']),
+        'mode': mode,
+        'brand': brand,
         'enterprise': ent,
-        'logo_data_uri': load_logo_data_uri() if cfg['brand'].get(
+        'logo_data_uri': load_logo_data_uri() if brand.get(
             'show_enterprise_logo') else '',
     }
     return meta

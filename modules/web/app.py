@@ -7414,17 +7414,24 @@ def api_get_report_logo_file():
         return jsonify({'success': False, 'message': str(e)})
 
 
-@app.route('/api/report/template/preview', methods=['GET'])
+@app.route('/api/report/template/preview', methods=['GET', 'POST'])
 def api_preview_report_template():
     """报告模板实时预览：按当前配置渲染一份示例 HTML 报告。
 
-    预览使用示例数据（不读取真实监控数据），只反映模板/品牌样式效果；
-    真实导出走 /report/sla 或 /api/dashboard/sla/export?format=html。
+    GET 用已保存配置；POST 用请求体里的表单草稿（不落盘），让「实时预览」
+    真正跟随未保存的修改。预览使用示例数据（不读取真实监控数据），只反映
+    模板/品牌样式效果；真实导出走 /report/sla 或导出接口。
     """
     try:
-        from modules.monitor.report_template import get_config, build_render_meta
+        from modules.monitor.report_template import (
+            get_config, merge_preview_config, build_render_meta)
         from modules.monitor.sla_html_report import render_sla_html
-        cfg = get_config()
+        draft = request.get_json(silent=True) if request.method == 'POST' else None
+        cfg = merge_preview_config(draft) if draft else get_config()
+        # 示例数据中的展示名也要跟随界面语言，避免非中文界面出现中文残留
+        _demo_prod = _t('webui.rt.demo_instance_prod', default='生产实例-示例')
+        _demo_test = _t('webui.rt.demo_instance_test', default='测试实例-示例')
+        _all_groups = _t('sla.filter_group', default='全部分组')
         # 示例数据：与真实导出同构，保证预览即所得
         report = {
             'overall': {'sla_pct': 99.95, 'instance_count': 2, 'insufficient_count': 0,
@@ -7432,17 +7439,17 @@ def api_preview_report_template():
                         'effective_minutes': 43200, 'monitor_minutes': 30,
                         'unknown_minutes': 60},
             'instances': [
-                {'iid': 'demo-prod', 'name': '生产实例-示例', 'group': 'production',
+                {'iid': 'demo-prod', 'name': _demo_prod, 'group': 'production',
                  'db_type': 'MySQL', 'sla_pct': 99.98, 'effective_minutes': 43200,
                  'down_minutes': 5, 'monitor_minutes': 10, 'unknown_minutes': 0,
                  'downtime_count': 1, 'insufficient': False},
-                {'iid': 'demo-test', 'name': '测试实例-示例', 'group': 'test',
+                {'iid': 'demo-test', 'name': _demo_test, 'group': 'test',
                  'db_type': 'PostgreSQL', 'sla_pct': 99.90, 'effective_minutes': 43200,
                  'down_minutes': 7, 'monitor_minutes': 20, 'unknown_minutes': 60,
                  'downtime_count': 0, 'insufficient': False},
             ],
             'downtimes': [
-                {'iid': 'demo-prod', 'name': '生产实例-示例', 'group': 'production',
+                {'iid': 'demo-prod', 'name': _demo_prod, 'group': 'production',
                  'down_ts': 1765324800.0, 'recover_ts': 1765325100.0,
                  'duration_minutes': 5, 'reason_code': 'DOWN', 'ongoing': False},
             ],
@@ -7450,15 +7457,15 @@ def api_preview_report_template():
         import time as _time
         now = _time.time()
         tpl_meta = build_render_meta(report, now - 30 * 86400, now,
-                                     group_label='全部分组')
+                                     group_label=_all_groups, cfg=cfg)
         from i18n import get_lang
-        labels = _sla_html_context(report, '')['labels']
+        _ctx = _sla_html_context(report, '')
+        labels = _ctx['labels']
         body = render_sla_html(report, {
             'from_ts': now - 30 * 86400, 'to_ts': now,
             'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            'scope_label': '全部分组',
-            'group_labels': {'production': '生产', 'test': '测试',
-                             'development': '开发'},
+            'scope_label': _ctx['scope_label'],
+            'group_labels': _ctx['group_labels'],
             'version': __version__, 'edition': EDITION,
             'lang': get_lang(),
             'labels': labels,

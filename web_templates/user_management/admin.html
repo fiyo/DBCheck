@@ -209,6 +209,12 @@
             justify-content: flex-end;
             margin-top: 24px;
         }
+        .confirm-message {
+            margin: 4px 0 0;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text, #333);
+        }
         .msg-toast {
             position: fixed;
             top: 20px;
@@ -254,6 +260,87 @@
             padding: 40px;
             color: var(--text-muted);
         }
+        /* 密码安全策略配置区 */
+        .policy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .policy-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .policy-card h3 {
+            font-size: 15px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .policy-card .field {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 0;
+            font-size: 14px;
+        }
+        .policy-card .field .field-label {
+            flex: 1;
+            color: var(--text-secondary);
+        }
+        .policy-card .field .field-label small {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .policy-card .field input[type="number"] {
+            width: 92px;
+            padding: 7px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            text-align: center;
+        }
+        .policy-card .field input[type="number"]:focus {
+            border-color: var(--accent);
+        }
+        .switch {
+            position: relative;
+            width: 42px;
+            height: 24px;
+            flex: none;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .switch .slider {
+            position: absolute;
+            inset: 0;
+            background: #ccc;
+            border-radius: 24px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .switch .slider:before {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            left: 3px; bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        .switch input:checked + .slider { background: var(--accent); }
+        .switch input:checked + .slider:before { transform: translateX(18px); }
+        .policy-footnote {
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
 
         /* ═════ 深色主题覆盖（body.dark-theme 时生效） ═════ */
         body.dark-theme { background: #1a1a2e; color: #e0e0e0; }
@@ -282,6 +369,11 @@
         body.dark-theme .badge-info { background: rgba(67,97,238,0.15); color: #6c8cff; }
         body.dark-theme .perm-checkboxes { border-color: #444; background: #23233a; }
         body.dark-theme .perm-checkboxes select { background: #1a1a2e; border-color: #444; color: #e0e0e0; }
+        body.dark-theme .policy-card { background: #23233a; box-shadow: none; }
+        body.dark-theme .policy-card h3 { color: #e0e0e0; border-bottom-color: #333355; }
+        body.dark-theme .policy-card .field input[type="number"] {
+            background: #1a1a2e; border-color: #444; color: #e0e0e0;
+        }
     </style>
 </head>
 <body>
@@ -298,6 +390,7 @@
         <button class="active" id="um-tab-users" onclick="switchTab('users')">用户管理</button>
         <button id="um-tab-roles" onclick="switchTab('roles')">角色管理</button>
         <button id="um-tab-menus" onclick="switchTab('menus')">菜单权限</button>
+        <button id="um-tab-security" onclick="switchTab('security')">安全策略</button>
     </div>
 
     <div class="content" id="contentArea">
@@ -345,6 +438,8 @@
             if (tabRoles) tabRoles.textContent = i18n('webui.um_tab_roles','角色管理');
             const tabMenus = document.getElementById('um-tab-menus');
             if (tabMenus) tabMenus.textContent = i18n('webui.um_tab_menus','菜单权限');
+            const tabSecurity = document.getElementById('um-tab-security');
+            if (tabSecurity) tabSecurity.textContent = i18n('webui.um_tab_security','安全策略');
         }
 
         // ═══ embed 模式检测 + 主题同步 ═══
@@ -416,8 +511,40 @@
             };
         }
 
+        // 通用确认对话框：替代浏览器原生 confirm()，复用已有模态框样式
+        let _confirmResolver = null;
+
         function closeModal() {
             document.getElementById('modalOverlay').classList.remove('active');
+            // 确认框被关闭（取消 / 点遮罩）时，兑现 Promise 为 false，避免调用方挂起
+            if (_confirmResolver) {
+                const resolve = _confirmResolver;
+                _confirmResolver = null;
+                resolve(false);
+            }
+        }
+
+        function showConfirm(message, confirmText) {
+            return new Promise(resolve => {
+                const overlay = document.getElementById('modalOverlay');
+                const content = document.getElementById('modalContent');
+                content.innerHTML = `
+                    <p class="confirm-message">${message}</p>
+                    <div class="modal-actions">
+                        <button class="btn btn-sm" id="modalCancelBtn">${i18n('webui.um_cancel','取消')}</button>
+                        <button class="btn btn-danger btn-sm" id="modalConfirmBtn">${confirmText || 'OK'}</button>
+                    </div>
+                `;
+                overlay.classList.add('active');
+                _confirmResolver = resolve;
+                document.getElementById('modalCancelBtn').onclick = () => closeModal();
+                document.getElementById('modalConfirmBtn').onclick = () => {
+                    const r = _confirmResolver;
+                    _confirmResolver = null;
+                    overlay.classList.remove('active');
+                    if (r) r(true);
+                };
+            });
         }
 
         function logout() {
@@ -447,11 +574,12 @@
         function switchTab(tab) {
             document.querySelectorAll('.tab-nav button').forEach((btn, i) => {
                 btn.classList.toggle('active',
-                    ['users','roles','menus'][i] === tab);
+                    ['users','roles','menus','security'][i] === tab);
             });
             if (tab === 'users') loadUsers();
             else if (tab === 'roles') loadRoles();
             else if (tab === 'menus') loadMenus();
+            else if (tab === 'security') loadSecurityPolicy();
         }
 
         // ========== 用户管理 ==========
@@ -590,7 +718,11 @@
         }
 
         async function deleteUser(uid) {
-            if (!confirm(i18n('webui.um_delete_user_confirm','确定删除此用户？此操作不可撤销。'))) return;
+            const confirmed = await showConfirm(
+                i18n('webui.um_delete_user_confirm','确定删除此用户？此操作不可撤销。'),
+                i18n('webui.um_user_delete','删除')
+            );
+            if (!confirmed) return;
             const res = await API(`/api/um/user/${uid}`, { method: 'DELETE' });
             if (res.code === 0) {
                 showToast(i18n('webui.um_user_deleted','用户已删除'));
@@ -706,7 +838,11 @@
         }
 
         async function deleteRole(rid) {
-            if (!confirm(i18n('webui.um_delete_role_confirm','确定删除此角色？'))) return;
+            const confirmed = await showConfirm(
+                i18n('webui.um_delete_role_confirm','确定删除此角色？'),
+                i18n('webui.um_user_delete','删除')
+            );
+            if (!confirmed) return;
             const res = await API(`/api/um/role/${rid}`, { method: 'DELETE' });
             if (res.code === 0) {
                 showToast(i18n('webui.um_role_deleted','角色已删除'));
@@ -762,6 +898,108 @@
                 </div>
             `;
             document.getElementById('contentArea').innerHTML = html;
+        }
+
+        // ========== 密码安全策略 ==========
+        const POLICY_FIELDS = [
+            { key: 'min_length',         type: 'number', min: 6,   max: 64,   i18n: 'webui.um_sec_min_length',         zh: '密码最小长度',           hint: '6-64' },
+            { key: 'require_upper',      type: 'bool',   i18n: 'webui.um_sec_upper',              zh: '必须包含大写字母' },
+            { key: 'require_lower',      type: 'bool',   i18n: 'webui.um_sec_lower',              zh: '必须包含小写字母' },
+            { key: 'require_digit',      type: 'bool',   i18n: 'webui.um_sec_digit',              zh: '必须包含数字' },
+            { key: 'require_special',    type: 'bool',   i18n: 'webui.um_sec_special',            zh: '必须包含特殊字符' },
+            { key: 'forbid_username',    type: 'bool',   i18n: 'webui.um_sec_forbid_username',    zh: '不得与用户名相同' },
+            { key: 'history_count',      type: 'number', min: 0,   max: 24,   i18n: 'webui.um_sec_history_count',     zh: '禁止复用最近 N 次密码',   hint: '0-24，0=不限制' },
+            { key: 'expire_days',        type: 'number', min: 1,   max: 3650, i18n: 'webui.um_sec_expire_days',       zh: '密码有效期（天）',       hint: '1-3650' },
+            { key: 'remind_days',        type: 'number', min: 0,   max: 365,  i18n: 'webui.um_sec_remind_days',       zh: '到期提前提醒（天）',     hint: '0-365' },
+            { key: 'temp_expire_days',   type: 'number', min: 1,   max: 90,   i18n: 'webui.um_sec_temp_expire_days',  zh: '临时密码有效期（天）',   hint: '1-90' },
+            { key: 'max_failed_attempts',type: 'number', min: 3,   max: 100,  i18n: 'webui.um_sec_max_failed',        zh: '连续失败锁定阈值（次）', hint: '3-100' },
+            { key: 'lockout_minutes',    type: 'number', min: 1,   max: 1440, i18n: 'webui.um_sec_lockout_minutes',   zh: '锁定时长（分钟）',       hint: '1-1440' },
+        ];
+
+        function policyFieldHtml(f, val) {
+            const label = i18n(f.i18n, f.zh);
+            if (f.type === 'bool') {
+                return `<div class="field">
+                    <span class="field-label">${label}</span>
+                    <label class="switch"><input type="checkbox" data-policy="${f.key}" ${val ? 'checked' : ''}><span class="slider"></span></label>
+                </div>`;
+            }
+            const hint = f.hint ? `<small>${f.hint}</small>` : '';
+            return `<div class="field">
+                <span class="field-label">${label}${hint}</span>
+                <input type="number" data-policy="${f.key}" value="${val}" min="${f.min}" max="${f.max}">
+            </div>`;
+        }
+
+        async function loadSecurityPolicy() {
+            const area = document.getElementById('contentArea');
+            area.innerHTML = `<div class="empty-state">${i18n('webui.um_loading','加载中…')}</div>`;
+            let res;
+            try {
+                res = await API('/api/um/user/security-policy');
+            } catch (e) {
+                area.innerHTML = `<div class="empty-state">${i18n('webui.um_sec_load_failed','策略加载失败')}</div>`;
+                return;
+            }
+            if (res.code !== 0 || !res.data) {
+                area.innerHTML = `<div class="empty-state">${res.msg || i18n('webui.um_sec_load_failed','策略加载失败')}</div>`;
+                return;
+            }
+            const p = res.data;
+            const groups = [
+                { title: i18n('webui.um_sec_group_complexity','密码复杂度'), keys: ['min_length','require_upper','require_lower','require_digit','require_special','forbid_username'] },
+                { title: i18n('webui.um_sec_group_history','历史与有效期'), keys: ['history_count','expire_days','remind_days','temp_expire_days'] },
+                { title: i18n('webui.um_sec_group_login','登录安全'), keys: ['max_failed_attempts','lockout_minutes'] },
+            ];
+            const fieldMap = {};
+            POLICY_FIELDS.forEach(f => { fieldMap[f.key] = f; });
+            const cardsHtml = groups.map(g => `
+                <div class="policy-card">
+                    <h3>${g.title}</h3>
+                    ${g.keys.map(k => policyFieldHtml(fieldMap[k], p[k])).join('')}
+                </div>
+            `).join('');
+            area.innerHTML = `
+                <div class="toolbar"><h2>${i18n('webui.um_sec_title','密码安全策略')}</h2></div>
+                <div class="policy-grid">${cardsHtml}</div>
+                <p class="policy-footnote">${i18n('webui.um_sec_note','保存后立即生效，对所有用户的新密码校验生效；已设置的密码不受影响。')}</p>
+                <div style="margin-top:16px;">
+                    <button class="btn btn-primary" onclick="saveSecurityPolicy()">${i18n('webui.um_save','保存')}</button>
+                </div>
+            `;
+        }
+
+        async function saveSecurityPolicy() {
+            const payload = {};
+            let invalid = null;
+            POLICY_FIELDS.forEach(f => {
+                const el = document.querySelector(`[data-policy="${f.key}"]`);
+                if (!el) return;
+                if (f.type === 'bool') {
+                    payload[f.key] = el.checked ? 1 : 0;
+                } else {
+                    const v = parseInt(el.value, 10);
+                    if (isNaN(v) || v < f.min || v > f.max) {
+                        invalid = `${i18n(f.i18n, f.zh)} [${f.min}-${f.max}]`;
+                        return;
+                    }
+                    payload[f.key] = v;
+                }
+            });
+            if (invalid) {
+                showToast(i18n('webui.um_sec_invalid','数值超出范围: ') + invalid, 'error');
+                return;
+            }
+            const res = await API('/api/um/user/security-policy', {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+            if (res.code === 0) {
+                showToast(i18n('webui.um_sec_saved','策略已保存'));
+                loadSecurityPolicy();
+            } else {
+                showToast(res.msg || i18n('webui.um_sec_save_failed','保存失败'), 'error');
+            }
         }
 
         // 点击模态框外部关闭
