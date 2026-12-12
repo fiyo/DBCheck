@@ -11444,6 +11444,12 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <span id="ds-search-clear" onclick="clearDatasourceSearch()" title="清空搜索" data-i18n-title="webui.ds_search_clear" style="display:none;flex:none;cursor:pointer;font-size:12px;color:var(--text-muted);line-height:1;padding:2px" data-page-node-id="DsSearchClear00001">✕</span>
             </div>
           </div>
+          <!-- 状态筛选：与分组筛选 / 搜索联动；各状态数量实时统计（基于完整可见集合） -->
+          <div style="margin:8px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" data-page-node-id="DsStatusFilterRow001">
+            <span style="font-size:12px;color:var(--text-muted)" data-i18n="webui.ds_status_filter_label">状态筛选：</span>
+            <span id="ds-status-all-chip" class="group-chip active" onclick="filterByStatus('')" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;background:var(--surface2);border-radius:16px;font-size:12px;cursor:pointer;border:1px solid var(--accent)" data-page-node-id="DsStatusAllChip001"><span data-i18n="webui.ds_status_all">全部</span><span id="ds-status-all-count" style="opacity:.72">(0)</span></span>
+            <span id="ds-status-chips-wrap" style="display:inline-flex;gap:6px;flex-wrap:wrap" data-page-node-id="DsStatusChipsWrap001"></span>
+          </div>
           <!-- 搜索摘要：有关键词时显示匹配的数据源数量 -->
           <div id="ds-search-summary" style="display:none;margin:8px 0 0;font-size:12px;color:var(--text-muted)" data-page-node-id="DsSearchSummary0001"></div>
           <div id="datasources-list" style="margin-top:12px;" data-page-node-id="AZ5DDFCP4CD5Ua1A3i8u0s">

@@ -162,6 +162,11 @@ class AlertTracker:
                     self._state[iid] = self._mk_state(level, alerting)
                     if first and alerting:
                         startup_alerts.append(s)
+                    elif alerting:
+                        # 非首轮新出现的告警实例（如「停用→重新启用」后采集到的
+                        # 新实例，或停用期间被移除、重新启用后重新进入监控的实例）：
+                        # 按正常故障触发告警，避免重新启用的数据源立即宕机却静默无告警。
+                        events.append(('alert', iid, s, None))
                     continue
                 was_alert = prev['level'] != 'ok'
                 if was_alert and not alerting:

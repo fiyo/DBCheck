@@ -133,6 +133,9 @@
   .kpi.ok .v { color: var(--ok); } .kpi.warn .v { color: var(--warn); }
   .kpi.crit .v { color: var(--crit); } .kpi.acc .v { color: var(--accent); }
   .kpi.blue .v { color: var(--blue); }
+  /* 数据源「已停用」：灰色弱化（不参与实时监控，但仍计入台账总数） */
+  .kpi.muted .v { color: var(--tx2); }
+  .kpi.muted { background: transparent; }
   /* issue #69：整体 SLA 做成一眼可识别的行动按钮（实心主题色 + 箭头 + CTA 文案）。
      文字用 --onaccent，十套主题下与 accent 背景均保持可读。 */
   .kpi-sla-btn {
@@ -795,6 +798,7 @@
     <div class="kpi blue" title="{{ S.k_conn }}"><div class="v" id="k-conn">–</div><div class="l">{{ S.k_conn }}</div></div>
     <div class="kpi acc" title="{{ S.k_qps }}"><div class="v" id="k-qps">–</div><div class="l">{{ S.k_qps }}</div></div>
     <div class="kpi acc" title="{{ S.k_tps }}"><div class="v" id="k-tps">–</div><div class="l">{{ S.k_tps }}</div></div>
+    <div class="kpi muted" title="{{ S.k_disabled }}"><div class="v" id="k-disabled">–</div><div class="l">{{ S.k_disabled }}</div></div>
     <a class="kpi kpi-sla-btn" id="kpi-sla-link" href="/?page=sla" target="_blank" title="{{ S.k_sla_tip }}" aria-label="{{ S.k_sla_tip }}"><div class="v"><span id="k-sla">–</span><span class="sla-go">↗</span></div><div class="l">{{ S.k_sla }}<span class="sla-cta"> · {{ S.k_sla_cta }} →</span></div></a>
     <span id="hist-badge">{{ S.hist_ns }}</span>
   </div>
@@ -3055,6 +3059,7 @@ function refresh(data){
   setKpi('k-conn', k.total_conn || 0);
   setKpi('k-qps', k.total_qps || 0);
   setKpi('k-tps', k.total_tps || 0);
+  setKpi('k-disabled', k.disabled || 0);
 
   var T = data.topn || {};
   // 静态排名统一由「实例健康矩阵」呈现，不再按指标各画一张 Top10 横向条形图

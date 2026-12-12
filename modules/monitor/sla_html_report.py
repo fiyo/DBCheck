@@ -595,7 +595,8 @@ def render_sla_html(report, meta):
             _esc(labels.get('card_overall', '整体在线率')), overall_txt,
             _esc(_fmt_sub(labels.get('kpi_overall_sub', ''),
                           eff=ov.get('effective_minutes', 0),
-                          mon=ov.get('monitor_minutes', 0)))),
+                          mon=ov.get('monitor_minutes', 0),
+                          dis=ov.get('disabled_minutes', 0)))),
         '<div class="kpi"><div class="kt"><span class="ico" '
         'style="background:#0A2A6E;color:#fff">🗄️</span>%s</div>'
         '<div class="kv">%s</div><div class="ks">%s</div></div>' % (

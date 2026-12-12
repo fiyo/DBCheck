@@ -533,6 +533,13 @@ def _run_inspection_core(job_id, db_info, inspector_name, notify_on_done, handle
         except Exception as e:
             raise ValueError('获取数据源失败: ' + str(e))
 
+    # 生命周期联动：已停用的数据源不参与自动巡检（静默跳过，不算失败）。
+    # 停用只停「自动」巡检；手动触发的巡检不受影响（需求：停用数据源允许手动测试）。
+    if db_info.get('datasource_id') and not db_info.get('enabled', True):
+        logger.info('[%s] 数据源 %s 已停用，跳过本次自动巡检',
+                    job_id, db_info.get('datasource_id'))
+        return
+
     db_type = db_info.get('db_type', 'mysql')
     logger.info('[%s] 定时巡检开始: %s %s:%s', job_id, db_type,
                 db_info.get('host'), db_info.get('port'))
