@@ -4354,3 +4354,33 @@ ZH_TW.update({
     "webui.screen_vr_core_sub": "資料核心 · 全局匯聚",
     "webui.screen_vr_park_empty": "暫無實例",
 })
+
+# ── 帳號安全：強制改密/重置密碼頁面與密碼原則提示 ──
+ZH_TW.update({
+  "security.force_title": "修改密碼",
+  "security.force_sub": "檢測到當前為首次登入或密碼已超出有效期，請先設置新密碼後再使用系統。",
+  "security.old_password": "當前密碼",
+  "security.new_password": "新密碼",
+  "security.confirm_password": "確認新密碼",
+  "security.submit": "確認修改",
+  "security.back_login": "返回登入頁",
+  "security.reset_title": "重置密碼",
+  "security.reset_sub": "請設置新密碼。重置連結 30 分鐘內有效，且僅可使用一次。",
+  "security.reset_no_token": "連結無效：缺少重置權杖。請重新透過「忘記密碼」入口申請，或聯絡管理員。",
+  "security.reset_hint": "新密碼需符合當前密碼安全原則（長度與複雜度要求以提交後的伺服器端驗證為準）。",
+  "security.reset_submit": "重置密碼",
+  "security.policy_min_len": "至少 {n} 位",
+  "security.policy_upper": "含大寫字母",
+  "security.policy_lower": "含小寫字母",
+  "security.policy_digit": "含數字",
+  "security.policy_special": "含特殊字元",
+  "security.policy_history": "不能與最近 {n} 次使用的密碼相同",
+  "security.policy_hint": "密碼要求：{reqs}。",
+  "security.policy_join": "、",
+  "security.pw_mismatch": "兩次輸入的新密碼不一致",
+  "security.force_success": "密碼修改成功，正在進入系統…",
+  "security.force_fail": "修改失敗，請重試",
+  "security.reset_success": "密碼重置成功，即將返回登入頁…",
+  "security.reset_fail": "重置失敗，請重試",
+  "security.net_error": "網路錯誤，請重試",
+})

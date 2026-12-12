@@ -3861,3 +3861,33 @@ RU.update({
     "webui.screen_vr_core_sub": "ЯДРО ДАННЫХ · ЦЕНТР",
     "webui.screen_vr_park_empty": "НЕТ ЭКЗЕМПЛЯРОВ",
 })
+
+# ── issue #XX 账号安全：强制改密/重置密码页面与密码策略提示 ──
+RU.update({
+  "security.force_title": "Смена пароля",
+  "security.force_sub": "Первый вход или администратор установил временный пароль.",
+  "security.old_password": "Текущий пароль",
+  "security.new_password": "Новый пароль",
+  "security.confirm_password": "Подтверждение",
+  "security.submit": "Подтвердить",
+  "security.back_login": "Вернуться к входу",
+  "security.reset_title": "Сброс пароля",
+  "security.reset_sub": "Введите новый пароль для вашего аккаунта.",
+  "security.reset_no_token": "Отсутствует или недействительный токен сброса.",
+  "security.reset_hint": "Срок действия ссылки ограничен.",
+  "security.reset_submit": "Сбросить",
+  "security.policy_min_len": "Не менее {n} символов",
+  "security.policy_upper": "Содержит заглавные буквы",
+  "security.policy_lower": "Содержит строчные буквы",
+  "security.policy_digit": "Содержит цифры",
+  "security.policy_special": "Содержит спецсимволы",
+  "security.policy_history": "Отличается от последних {n} паролей",
+  "security.policy_hint": "Требования к паролю: {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "Пароли не совпадают",
+  "security.force_success": "Пароль успешно изменён. Вход в систему...",
+  "security.force_fail": "Ошибка смены пароля. Повторите попытку.",
+  "security.reset_success": "Пароль сброшен. Возврат к входу...",
+  "security.reset_fail": "Ошибка сброса пароля. Повторите попытку.",
+  "security.net_error": "Ошибка сети. Повторите попытку.",
+})

@@ -54,6 +54,19 @@ class DBManager:
         except Exception as e:  # 迁移失败不阻断启动，但必须显式告警
             print(f"[DBManager][WARN] 多租户 schema 迁移失败: {e}",
                   file=sys.stderr)
+        # 账号安全（登录安全与密码管理优化）：um_user 安全列、密码策略/
+        # 重置令牌/密码历史/登录限流表，以及存量账号的强制改密标记迁移。
+        # 幂等可重复执行；迁移在单一事务内原子进行（失败自动 ROLLBACK，不留
+        # 半迁移状态），且迁移前对老库做快照备份。若仍失败则进入「降级模式」：
+        # 不阻断启动，模型层靠 get_columns/PRAGMA 列探测优雅跳过安全列，
+        # 保证登录与用户列表在老库/迁移失败时仍可正常使用（不再 500）。
+        try:
+            from modules.user_management.security_schema import ensure_schema as ensure_security_schema
+            ensure_security_schema(self._db_path)
+        except Exception as e:
+            print(f"[DBManager][WARN] 账号安全 schema 迁移失败，进入降级模式"
+                  f"（安全列暂不可用，登录/用户列表将走列探测兼容路径）: {e}",
+                  file=sys.stderr)
 
     def _get_conn(self) -> sqlite3.Connection:
         """获取数据库连接"""
@@ -85,6 +98,40 @@ class DBManager:
             conn.commit()
         finally:
             conn.close()
+
+    def execute_dml(self, sql: str, params=None) -> int:
+        """执行写操作并返回受影响行数（rowcount）。
+
+        与 ``execute``（返回 None）不同，本方法用于需要「检测写入是否真正
+        生效」的场景——典型如密码重置令牌的原子消费：
+        ``UPDATE ... WHERE token=? AND used_at IS NULL AND expires_at > ?``
+        的 rowcount==1 即代表「本次调用成功抢占该令牌」，rowcount==0 代表
+        令牌已被并发请求消费或已过期，从而避免 SELECT-then-UPDATE 竞态。
+        """
+        conn = self._get_conn()
+        try:
+            cursor = conn.execute(sql, params) if params else conn.execute(sql)
+            conn.commit()
+            return cursor.rowcount
+        finally:
+            conn.close()
+
+    def get_columns(self, table: str) -> set:
+        """返回指定表的列名集合（基于 PRAGMA table_info）。
+
+        表不存在或查询异常时返回空集合。模型层用它探测账号安全新增列是否
+        存在，从而在「老库 / 迁移失败降级」时优雅跳过这些列，避免无条件
+        SELECT/UPDATE 新列导致 500（与 modules/web/auth.py 的列探测模式一致）。
+        """
+        try:
+            conn = self._get_conn()
+            try:
+                rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
+                return {r['name'] for r in rows}
+            finally:
+                conn.close()
+        except Exception:
+            return set()
 
     def query_one(self, sql: str, params=None) -> dict:
         """查询单行，返回 dict 或 None"""

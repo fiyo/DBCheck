@@ -19,6 +19,37 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from modules.user_management.models.db_manager import DBManager
 from modules.user_management.models.menu import MenuModel
 from modules.user_management.utils.password import hash_password
+from modules.user_management.security_schema import now_str
+
+
+def _resolve_admin_password():
+    """解析 admin 的初始密码来源（需求①：部署时自定义密码优先）。
+
+    返回 ``(password, source_label)``：
+    - 环境变量 ``DBCHECK_ADMIN_PASSWORD`` 非空时优先采用（部署时自定义）；
+    - 未设置时回落内置初始默认密码 ``admin123``。
+
+    无论来源如何，返回值都只作为「初始凭证」：seed 新建 admin 时一律置
+    ``must_change_password=1``，首次登录强制修改（需求②）。
+    """
+    env_pw = os.environ.get('DBCHECK_ADMIN_PASSWORD', '').strip()
+    if env_pw:
+        return env_pw, 'DBCHECK_ADMIN_PASSWORD 环境变量'
+    return 'admin123', '内置初始默认密码'
+
+
+def _um_user_has_security_cols(db) -> bool:
+    """um_user 是否已具备账号安全扩展列（由 security_schema 迁移补齐）。
+
+    DBManager 初始化通常会跑迁移使其为真；为防御迁移被跳过（如 bcrypt 缺失）
+    导致 INSERT 带安全列而失败、admin 完全建不出来的最坏情况，此处显式探测，
+    缺列时退化为不含安全列的 INSERT。
+    """
+    try:
+        cols = {r['name'] for r in db.query_all('PRAGMA table_info(um_user)')}
+    except Exception:
+        return False
+    return 'must_change_password' in cols and 'password_changed_at' in cols
 
 # 菜单清单（单一数据源）：menu_code 必须与前端 index.html 中 nav-item 的 id 对应（去掉 "nav-" 前缀）
 # init_seed_data() 与 sync_menus() 共用；新增菜单只需在此追加一行。
@@ -163,14 +194,28 @@ def init_seed_data():
                 cnt += 1
         print(f"  ✅ operator 角色已分配 {cnt} 个菜单权限: {operator_menus}")
 
-    # 7. 默认管理员账户 admin / admin123（username 唯一，INSERT OR IGNORE 幂等：
+    # 7. 默认管理员账户 admin（username 唯一，INSERT OR IGNORE 幂等：
     #    已存在则不覆盖 -> 用户改过的密码在容器重启后保留，不再被重置）
-    pw_hash = hash_password('admin123')
-    db.execute(
-        "INSERT OR IGNORE INTO um_user(username, password, nickname) VALUES('admin', ?, '系统管理员')",
-        (pw_hash,)
-    )
-    print("  ✅ 默认管理员账户已就绪: admin / admin123（若已存在则保留既有密码）")
+    #    初始密码来源：DBCHECK_ADMIN_PASSWORD 环境变量优先，未设置回落内置
+    #    初始默认密码；新建时一律置 must_change_password=1（首次登录强制改密），
+    #    密码明文不打印到启动日志。
+    init_pw, pw_source = _resolve_admin_password()
+    pw_hash = hash_password(init_pw)
+    if _um_user_has_security_cols(db):
+        db.execute(
+            "INSERT OR IGNORE INTO um_user(username, password, nickname, "
+            "must_change_password, password_changed_at) "
+            "VALUES('admin', ?, '系统管理员', 1, ?)",
+            (pw_hash, now_str())
+        )
+    else:
+        db.execute(
+            "INSERT OR IGNORE INTO um_user(username, password, nickname) "
+            "VALUES('admin', ?, '系统管理员')",
+            (pw_hash,)
+        )
+    print(f"  ✅ 默认管理员账户已就绪: admin（初始密码来源: {pw_source}；"
+          f"新建账号首次登录强制改密；已存在则保留既有密码与状态）")
 
     # 8. 绑定 admin 用户 → admin 角色（UNIQUE(user_id,role_id) 幂等）
     admin_user = db.query_one("SELECT id FROM um_user WHERE username='admin'")
@@ -182,26 +227,44 @@ def init_seed_data():
     print("  ✅ admin 用户已绑定 admin 角色")
 
     # 9. 演示用户（username 唯一，INSERT OR IGNORE 幂等；已存在则保留其密码）
-    demo_users = [
-        ('viewer',   'viewer123',   '只读用户', 'viewer'),
-        ('operator', 'operator123', '运维人员', 'operator'),
-    ]
-    for uname, upass, nick, role_code in demo_users:
-        pw_hash = hash_password(upass)
-        db.execute(
-            "INSERT OR IGNORE INTO um_user(username, password, nickname) VALUES(?,?,?)",
-            (uname, pw_hash, nick)
-        )
-        user = db.query_one("SELECT id FROM um_user WHERE username=?", (uname,))
-        role = db.query_one("SELECT id FROM um_role WHERE role_code=?", (role_code,))
-        if user and role:
-            db.execute(
-                "INSERT OR IGNORE INTO um_user_role(user_id, role_id) VALUES(?,?)",
-                (user['id'], role['id'])
-            )
-    print("  ✅ 演示用户已就绪:")
-    print("     - viewer / viewer123 (只读用户)")
-    print("     - operator / operator123 (运维人员)")
+    #    由环境变量 DEMO_ACCOUNTS 开关控制（决策：默认不创建，避免生产环境
+    #    残留弱密码演示账号）。开启方式：DEMO_ACCOUNTS=1。
+    #    新建演示账号同样置 must_change_password=1（初始凭证须首登修改）。
+    demo_enabled = os.environ.get('DEMO_ACCOUNTS', '').strip().lower() in (
+        '1', 'true', 'yes', 'on')
+    if demo_enabled:
+        demo_users = [
+            ('viewer',   'viewer123',   '只读用户', 'viewer'),
+            ('operator', 'operator123', '运维人员', 'operator'),
+        ]
+        sec_cols = _um_user_has_security_cols(db)
+        for uname, upass, nick, role_code in demo_users:
+            pw_hash = hash_password(upass)
+            if sec_cols:
+                db.execute(
+                    "INSERT OR IGNORE INTO um_user(username, password, nickname, "
+                    "must_change_password, password_changed_at) VALUES(?,?,?,1,?)",
+                    (uname, pw_hash, nick, now_str())
+                )
+            else:
+                db.execute(
+                    "INSERT OR IGNORE INTO um_user(username, password, nickname) "
+                    "VALUES(?,?,?)",
+                    (uname, pw_hash, nick)
+                )
+            user = db.query_one("SELECT id FROM um_user WHERE username=?", (uname,))
+            role = db.query_one("SELECT id FROM um_role WHERE role_code=?", (role_code,))
+            if user and role:
+                db.execute(
+                    "INSERT OR IGNORE INTO um_user_role(user_id, role_id) VALUES(?,?)",
+                    (user['id'], role['id'])
+                )
+        print("  ✅ 演示账号已就绪（DEMO_ACCOUNTS=1，首次登录强制改密）:")
+        print("     - viewer / viewer123 (只读用户)")
+        print("     - operator / operator123 (运维人员)")
+    else:
+        print("  ℹ️ 演示账号未启用（DEMO_ACCOUNTS 未开启）；"
+              "如需 viewer/operator 演示账号请设置 DEMO_ACCOUNTS=1 后重启")
 
     print("\n🎉 RBAC 种子数据初始化完成（幂等：未清除既有用户与授权，admin 密码在重启后保留）!")
 

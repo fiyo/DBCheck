@@ -3861,3 +3861,33 @@ FR.update({
     "webui.screen_vr_core_sub": "CŒUR DE DONNÉES · HUB CENTRAL",
     "webui.screen_vr_park_empty": "AUCUNE INSTANCE",
 })
+
+# ── Sécurité des comptes : changement forcé / réinitialisation du mot de passe et indications de politique ──
+FR.update({
+  "security.force_title": "Modifier le mot de passe",
+  "security.force_sub": "Première connexion ou expiration du mot de passe détectée. Veuillez définir un nouveau mot de passe avant d'utiliser le système.",
+  "security.old_password": "Mot de passe actuel",
+  "security.new_password": "Nouveau mot de passe",
+  "security.confirm_password": "Confirmer le nouveau mot de passe",
+  "security.submit": "Confirmer",
+  "security.back_login": "Retour à la page de connexion",
+  "security.reset_title": "Réinitialiser le mot de passe",
+  "security.reset_sub": "Veuillez définir un nouveau mot de passe. Le lien est valide 30 minutes et ne peut être utilisé qu'une seule fois.",
+  "security.reset_no_token": "Lien non valide : jeton de réinitialisation manquant. Veuillez en faire la demande via «Mot de passe oublié» ou contacter l'administrateur.",
+  "security.reset_hint": "Le nouveau mot de passe doit respecter la politique de mots de passe actuelle (la longueur et la complexité sont validées côté serveur à la soumission).",
+  "security.reset_submit": "Réinitialiser le mot de passe",
+  "security.policy_min_len": "Au moins {n} caractères",
+  "security.policy_upper": "inclure une lettre majuscule",
+  "security.policy_lower": "inclure une lettre minuscule",
+  "security.policy_digit": "inclure un chiffre",
+  "security.policy_special": "inclure un caractère spécial",
+  "security.policy_history": "doit être différent des {n} derniers mots de passe utilisés",
+  "security.policy_hint": "Exigences du mot de passe : {reqs}.",
+  "security.policy_join": ", ",
+  "security.pw_mismatch": "Les deux nouveaux mots de passe ne correspondent pas",
+  "security.force_success": "Mot de passe modifié avec succès, entrée dans le système…",
+  "security.force_fail": "Échec de la modification, veuillez réessayer",
+  "security.reset_success": "Mot de passe réinitialisé avec succès, retour à la page de connexion…",
+  "security.reset_fail": "Échec de la réinitialisation, veuillez réessayer",
+  "security.net_error": "Erreur réseau, veuillez réessayer",
+})
