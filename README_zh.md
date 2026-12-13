@@ -8,7 +8,7 @@
 >
 > 项目**原名 DBCheck**。
 
-[![Version](https://img.shields.io/badge/Version-v26.12.13.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v26.12.13.1-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -40,6 +40,18 @@
 * **Issues：** https://github.com/fiyo/DBCheck/issues
 * **Discussions：** https://github.com/fiyo/DBCheck/discussions
 * **更新日志 / 版本发布：** [CHANGELOG.md](./CHANGELOG.md) · [所有版本](https://github.com/fiyo/DBCheck/releases)
+
+---
+
+# 🖼️ 界面预览
+
+**首页 · 实时监控**
+
+<img src="snapshot/home-monitor.png" alt="RaccoonX 首页与实时监控" width="1000" />
+
+**监控大屏 · 数字孪生园区**
+
+<img src="snapshot/digital-twin.jpg" alt="RaccoonX 监控大屏数字孪生园区" width="1000" />
 
 ---
 

@@ -8,7 +8,7 @@
 >
 > Formerly known as **DBCheck**.
 
-[![Version](https://img.shields.io/badge/Version-v26.12.13.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v26.12.13.1-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -40,6 +40,18 @@ A Star helps more database engineers discover the project and is one of the simp
 * **Issues:** https://github.com/fiyo/DBCheck/issues
 * **Discussions:** https://github.com/fiyo/DBCheck/discussions
 * **Changelog / Releases:** [CHANGELOG.md](./CHANGELOG.md) · [All releases](https://github.com/fiyo/DBCheck/releases)
+
+---
+
+# 🖼️ Screenshots
+
+**Home — real-time monitoring overview**
+
+<img src="snapshot/home-monitor.png" alt="RaccoonX Home and Real-time Monitoring" width="1000" />
+
+**Monitoring Screen — digital twin 3D campus**
+
+<img src="snapshot/digital-twin.jpg" alt="RaccoonX Monitoring Screen Digital Twin" width="1000" />
 
 ---
 
