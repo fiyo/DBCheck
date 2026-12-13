@@ -5295,3 +5295,13 @@ KO.update({
     "ds.list_lifecycle_label": "수명 주기",
     "ds.list_monitor_label": "모니터링",
 })
+
+# 作者手记平台支持标签：补充 Linux 原生包
+KO.update({
+    "webui.donate_chip3": "Windows / macOS / Linux / Docker 멀티 아키텍처",
+})
+
+# 用户头像下拉菜单：系统管理 → 账户与安全（与侧边栏同一功能）
+KO.update({
+    "webui.user_menu_admin": "계정 및 보안",
+})

@@ -9511,7 +9511,7 @@ function wfCloseRunDrawer() {
         <div style="padding:6px 14px;font-size:11px;color:var(--text-muted);border-bottom:1px solid var(--border);margin-bottom:4px;" data-i18n="webui.user_menu_logged_in" data-page-node-id="dEQFym1RmxtxIOBLWkVJ2D">已登录</div>
         <div class="dropdown-item" onclick="showPage('account');toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_account" data-page-node-id="U7bt9hgl1qXHUi6vDup8kK">👤 用户中心</div>
         {% if user_role == 'admin' %}
-        <div class="dropdown-item" onclick="showUserManagement();toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_admin" data-page-node-id="UTv6Spd1wDmdybPeg17lha">⚙️ 系统管理</div>
+        <div class="dropdown-item" onclick="showUserManagement();toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_admin" data-page-node-id="UTv6Spd1wDmdybPeg17lha">⚙️ 账户与安全</div>
         {% endif %}
         <div class="dropdown-item" onclick="showAboutModal();toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_about" data-page-node-id="bicqaAboutX1">ℹ️ 关于</div>
         <script>window.__userRole = "{{ user_role }}";</script>
@@ -14346,7 +14346,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <div class="dn-chips">
               <span class="dn-chip" data-i18n="webui.donate_chip1">Apache 2.0 · 永久免费</span>
               <span class="dn-chip" data-i18n="webui.donate_chip2">22 种数据库 · 839 条巡检项</span>
-              <span class="dn-chip" data-i18n="webui.donate_chip3">Windows / macOS / Docker 多架构</span>
+              <span class="dn-chip" data-i18n="webui.donate_chip3">Windows / macOS / Linux / Docker 多架构</span>
               <span class="dn-chip" data-i18n="webui.donate_chip4">2025 年至今 · 持续更新</span>
             </div>
           </section>
@@ -14412,7 +14412,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                       <img class="dn-qr-img" id="dn-qr-img" src="/donate-wechat.png" alt="微信收款码 · 程序猿水果摊">
                     </div>
                     <div class="dn-qr-payee" id="dn-qr-payee" data-i18n="webui.donate_qr_payee">收款方：程序猿水果摊</div>
-                    <div class="dn-qr-note"><span class="dn-qr-badge" id="dn-qr-badge" data-i18n="webui.donate_qr_badge">微信支付</span><br><span id="dn-qr-note" data-i18n="webui.donate_qr_note">长按图片识别，或保存到相册后用微信打开。</span></div>
+                    <div class="dn-qr-note"><span class="dn-qr-badge" id="dn-qr-badge" data-i18n="webui.donate_qr_badge">微信支付</span></div>
                     <div class="dn-qr-nickname"><strong data-i18n="webui.donate_qr_nickname_title">小提示</strong><span data-i18n="webui.donate_qr_nickname">愿意的话，可在支付备注里留下昵称或姓名，我会把它写进鸣谢名单；不留也没关系，隐私第一。</span></div>
                     <div class="dn-qr-fine" data-i18n="webui.donate_qr_disclaimer">个人收款，与软件功能、服务响应无关；纯自愿支持，无任何服务或权益回报。</div>
                   </div>
@@ -14641,12 +14641,12 @@ const DONATE_PAY_CFG = {
   wechat: {
     img: '/donate-wechat.png', alt: '微信收款码 · 程序猿水果摊',
     title: 'webui.donate_qr_title', badge: 'webui.donate_qr_badge',
-    payee: 'webui.donate_qr_payee', note: 'webui.donate_qr_note'
+    payee: 'webui.donate_qr_payee'
   },
   alipay: {
     img: '/donate-alipay.png', alt: '支付宝收款码 · 程序猿水果摊',
     title: 'webui.donate_qr_title_alipay', badge: 'webui.donate_qr_badge_alipay',
-    payee: 'webui.donate_qr_payee_alipay', note: 'webui.donate_qr_note_alipay'
+    payee: 'webui.donate_qr_payee_alipay'
   }
 };
 function setDonatePay(method) {
@@ -14663,7 +14663,7 @@ function setDonatePay(method) {
   const img = document.getElementById('dn-qr-img');
   if (img) { img.src = cfg.img; img.alt = cfg.alt; }
   [['dn-qr-head', cfg.title], ['dn-qr-payee', cfg.payee],
-   ['dn-qr-badge', cfg.badge], ['dn-qr-note', cfg.note]].forEach(function(pair) {
+   ['dn-qr-badge', cfg.badge]].forEach(function(pair) {
     const el = document.getElementById(pair[0]);
     if (!el) return;
     el.setAttribute('data-i18n', pair[1]);
@@ -25865,6 +25865,22 @@ function initMonitor() {
 }
 
 async function _fetchMonitorInstances() {
+  // 数据源分组映射：实时监控下拉框按「生产/测试/开发」分组展示。
+  // metrics/summary 不带 group 字段，这里从 datasources 拿一份 id→group，注入到实例上。
+  // 请求失败不影响主流程，仅退化为「未分组」。
+  let groupMap = {};
+  try {
+    const gr = await fetch('/api/pro/datasources');
+    if (gr.ok) {
+      const gd = await gr.json();
+      if (gd.ok && Array.isArray(gd.datasources)) {
+        gd.datasources.forEach(function (ds) {
+          groupMap[ds.id || ds.instance_id] = ds.group || 'development';
+        });
+      }
+    }
+  } catch (e) { /* 分组映射获取失败：实例退化为默认分组，不影响监控 */ }
+
   // 优先用 metrics/summary（带最新指标），失败或空则回退到 datasources（纯列表）
   let errs = [];
   try {
@@ -25872,7 +25888,12 @@ async function _fetchMonitorInstances() {
     if (!r.ok) throw new Error('summary HTTP ' + r.status);
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || 'summary ok=false');
-    if ((d.instances || []).length) return { instances: d.instances || [], running: d.running, source: 'summary' };
+    if ((d.instances || []).length) {
+      const insts = (d.instances || []).map(function (i) {
+        return Object.assign({}, i, { group: groupMap[i.instance_id] || 'development' });
+      });
+      return { instances: insts, running: d.running, source: 'summary' };
+    }
     errs.push('summary empty');
   } catch (e) {
     errs.push('summary: ' + e.message);
@@ -25887,6 +25908,7 @@ async function _fetchMonitorInstances() {
         instance_id: i.id || i.instance_id,
         name: i.name,
         db_type: i.db_type,
+        group: i.group || groupMap[i.id || i.instance_id] || 'development',
         available: undefined,
         latency_ms: undefined,
         status: undefined,
@@ -25919,10 +25941,25 @@ async function loadMonitorSummary() {
     }
     if (!sel) return;
     const cur = monitorCurrentId;
-    sel.innerHTML = '<option value="">' + (i18n('webui.home_monitor_select_instance') || '请选择实例') + '</option>' +
-      monitorSummary.map(function (i) {
-        return '<option value="' + i.instance_id + '">' + (i.name || i.instance_id) + ' (' + (i.db_type || '') + ')</option>';
-      }).join('');
+    // 按数据源分组（production/test/development）用 optgroup 归类，空分组不显示
+    const groupOrder = ['production', 'test', 'development'];
+    const grouped = {};
+    monitorSummary.forEach(function (i) {
+      const g = i.group || 'development';
+      (grouped[g] = grouped[g] || []).push(i);
+    });
+    const extraGroups = Object.keys(grouped).filter(function (g) { return groupOrder.indexOf(g) === -1; });
+    const allGroups = groupOrder.concat(extraGroups.sort());
+    let opts = '<option value="">' + (i18n('webui.home_monitor_select_instance') || '请选择实例') + '</option>';
+    allGroups.forEach(function (g) {
+      const bucket = grouped[g];
+      if (!bucket || !bucket.length) return;
+      opts += '<optgroup label="' + escHtml(groupLabelText(g)) + '">' +
+        bucket.map(function (i) {
+          return '<option value="' + i.instance_id + '">' + (i.name || i.instance_id) + ' (' + (i.db_type || '') + ')</option>';
+        }).join('') + '</optgroup>';
+    });
+    sel.innerHTML = opts;
     if (cur) sel.value = cur;
     else if (monitorSummary.length) { sel.value = monitorSummary[0].instance_id; monitorCurrentId = monitorSummary[0].instance_id; }
     if (monitorCurrentId) loadMonitorHistory(monitorCurrentId);

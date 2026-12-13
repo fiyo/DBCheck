@@ -5296,3 +5296,13 @@ ES.update({
     "ds.list_lifecycle_label": "Ciclo de vida",
     "ds.list_monitor_label": "Monitor",
 })
+
+# 作者手记平台支持标签：补充 Linux 原生包
+ES.update({
+    "webui.donate_chip3": "Windows / macOS / Linux / Docker multiarquitectura",
+})
+
+# 用户头像下拉菜单：系统管理 → 账户与安全（与侧边栏同一功能）
+ES.update({
+    "webui.user_menu_admin": "Cuenta y seguridad",
+})

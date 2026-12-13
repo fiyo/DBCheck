@@ -5673,3 +5673,13 @@ ZI.update({
     "ds.list_lifecycle_label": "生命周期",
     "ds.list_monitor_label": "监控",
 })
+
+# 作者手记平台支持标签：补充 Linux 原生包
+ZI.update({
+    "webui.donate_chip3": "Windows / macOS / Linux / Docker 多架构",
+})
+
+# 用户头像下拉菜单：系统管理 → 账户与安全（与侧边栏同一功能）
+ZI.update({
+    "webui.user_menu_admin": "账户与安全",
+})

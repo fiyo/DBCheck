@@ -5800,3 +5800,13 @@ ZH_TW.update({
     "ds.list_lifecycle_label": "生命週期",
     "ds.list_monitor_label": "監控",
 })
+
+# 作者手记平台支持标签：补充 Linux 原生包
+ZH_TW.update({
+    "webui.donate_chip3": "Windows / macOS / Linux / Docker 多架構",
+})
+
+# 用户头像下拉菜单：系统管理 → 账户与安全（与侧边栏同一功能）
+ZH_TW.update({
+    "webui.user_menu_admin": "帳戶與安全",
+})
