@@ -58,6 +58,11 @@ data/donors.json
 data/donors_cache.json
 data/donors_cache.json.tmp
 data/tenants/
+# 节点身份与手机端订阅运行时文件（含 node_secret，绝不提交）
+data/node_identity.json
+data/node_identity.json.bak
+data/.upgrade_snapshot.json
+data/subscription_state.json
 drivers_bak/*
 commit_msg.txt
 docker_images/*

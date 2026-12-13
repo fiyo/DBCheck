@@ -9455,6 +9455,9 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('apikey')" id="nav-apikey" data-page-node-id="edjD2UaVRd7vn2iJAcpSUq">
       <span class="icon" data-page-node-id="IvtlWGItNrkOf5YGYxXEG9"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="ADjlrSfjZwlI7b3gcS3bn9"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" data-page-node-id="L5HQVJerSfr3MZpdF0NS71"/><path d="m21 2-9.6 9.6" data-page-node-id="S6WainzqA5lm9O0grpwDmT"/><circle cx="7.5" cy="15.5" r="5.5" data-page-node-id="1yyxzoG02t5cAabcevvFYp"/></svg></span> <span data-i18n="webui.nav_apikey" data-page-node-id="C034i1aAqbR7BA9Cpdwdal">API Key 管理</span>
     </div>
+    <div class="nav-item" onclick="showPage('subscription')" id="nav-subscription" data-page-node-id="sUbScRiPtIoN1nav">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span> <span data-i18n="menu.subscription">订阅绑定</span>
+    </div>
     <div class="nav-item" onclick="showPage('shares')" id="nav-shares" data-page-node-id="Px3726GOxyVCfjBfWAfsvk">
       <span class="icon" data-page-node-id="MclWyqKqLGuxXU1N6295yu"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xIwT1ykqxwgkPYxPkDNfEO"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" data-page-node-id="yn71KpZYGY2EC4Acc8BZPF"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" data-page-node-id="LqnylOxn1E8flMUZypbDSz"/></svg></span> <span data-i18n="webui.nav_shares" data-page-node-id="7OrFgQlS6iEjA2rol5hwJX">分享管理</span>
     </div>
@@ -14453,6 +14456,83 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
       </div>
 
+      <!-- ══ Page: 手机端订阅绑定（P0 本地侧，后端开源免费） ══ -->
+      <div class="page" id="page-subscription" style="display:none;">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span data-i18n="sub.title">订阅绑定</span></div>
+          <div style="color:var(--text-muted);font-size:13px;line-height:1.8" data-i18n="sub.free_hint">后端永久开源免费、离线全功能。开启订阅只增加「云中继 + 手机端」通道，不影响本地巡检、报告与历史数据；订阅过期也只暂停手机通道。</div>
+          <div id="sub-msg" style="display:none;margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" data-i18n="sub.card_identity">节点身份</div>
+          <div style="display:grid;grid-template-columns:150px 1fr;gap:8px 12px;font-size:13px">
+            <span style="color:var(--text-muted)" data-i18n="sub.node_id">节点标识（UUID）</span>
+            <span id="sub-node-id" style="font-family:var(--font-mono,monospace);word-break:break-all">-</span>
+            <span style="color:var(--text-muted)" data-i18n="sub.created_at">创建时间</span>
+            <span id="sub-created-at">-</span>
+            <span style="color:var(--text-muted)" data-i18n="sub.epoch">身份代次（epoch）</span>
+            <span id="sub-epoch">-</span>
+            <span style="color:var(--text-muted)" data-i18n="sub.storage">双副本存储</span>
+            <span id="sub-storage">-</span>
+          </div>
+          <div id="sub-upgrade" style="margin-top:12px;font-size:12px;color:var(--text-muted)"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" data-i18n="sub.card_switch">订阅开关</div>
+          <div class="form-group" style="background:var(--surface2);border-radius:8px;padding:12px 14px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input type="checkbox" id="sub-enabled" style="width:auto;margin:0" onchange="toggleSubscription()"/>
+              <span style="font-weight:600" data-i18n="sub.enable_label">开启手机端订阅</span>
+              <span id="sub-state-badge" style="margin-left:auto;font-size:12px;padding:2px 10px;border-radius:10px;background:var(--surface2);color:var(--text-muted)">-</span>
+            </label>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;margin-left:24px" data-i18n="sub.enable_hint">默认关闭。关闭只暂停通道并保留绑定关系，重新开启无需重新扫码绑定。</div>
+          </div>
+          <div class="form-group">
+            <label data-i18n="sub.relay_label">中继服务地址（可选）</label>
+            <input type="text" id="sub-relay-url" class="form-input" placeholder="https://relay.example.cn"/>
+            <button class="btn btn-primary" id="sub-btn-toggle" style="margin-top:10px" onclick="saveSubscriptionSettings()" data-i18n="sub.btn_enable">保存并开启</button>
+          </div>
+        </div>
+
+        <div class="card" id="sub-pair-card" style="margin-bottom:16px;display:none">
+          <div class="card-title" data-i18n="sub.card_pair">绑定手机端</div>
+          <div style="color:var(--text-muted);font-size:12.5px;margin-bottom:14px" data-i18n="sub.pair_hint">用手机扫码或输入 6 位验证码完成绑定。配对码一次性、5 分钟有效，仅含中继地址与临时令牌，不含任何密钥。</div>
+          <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+            <div id="sub-qrcode" style="background:#fff;padding:10px;border-radius:8px;min-width:170px;min-height:170px;display:flex;align-items:center;justify-content:center"></div>
+            <div style="flex:1;min-width:220px">
+              <div style="color:var(--text-muted);font-size:12px" data-i18n="sub.pair_code">数字验证码</div>
+              <div id="sub-pair-code" style="font-size:32px;letter-spacing:8px;font-family:var(--font-mono,monospace);margin:6px 0">------</div>
+              <div id="sub-pair-countdown" style="font-size:12px;color:var(--text-muted)"></div>
+              <div id="sub-pair-relay-note" style="font-size:12px;color:var(--warn);margin-top:10px"></div>
+              <button class="btn btn-ghost" style="margin-top:12px" onclick="refreshSubscriptionPairing()" data-i18n="sub.btn_refresh">刷新配对码</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="sub.card_recovery">恢复与备份</div>
+          <div style="color:var(--text-muted);font-size:12.5px;line-height:1.8;margin-bottom:14px" data-i18n="sub.recovery_hint">重装系统或换机器后可用恢复码或身份备份文件恢复同一节点标识；两者都丢失时，可在手机端自助迁移订阅权益。恢复码等同于节点身份，请抄存到密码管理器，切勿外泄。</div>
+          <div id="sub-recovery-code-box" style="display:none;background:var(--surface2);border-radius:8px;padding:12px 14px;margin-bottom:14px">
+            <div id="sub-code-text" style="font-family:var(--font-mono,monospace);font-size:18px;letter-spacing:2px;word-break:break-all"></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+            <button class="btn btn-ghost" onclick="showSubscriptionRecoveryCode()" data-i18n="sub.btn_show_code">显示恢复码</button>
+            <button class="btn btn-ghost" onclick="downloadSubscriptionBackup()" data-i18n="sub.btn_backup">导出身份备份</button>
+            <label class="btn btn-ghost" style="cursor:pointer;margin:0">
+              <span data-i18n="sub.btn_import">导入身份备份</span>
+              <input type="file" id="sub-backup-file" accept=".json,application/json" style="display:none" onchange="importSubscriptionBackup(this)"/>
+            </label>
+            <button class="btn btn-ghost" onclick="rotateSubscriptionIdentity()" data-i18n="sub.btn_rotate">轮换身份</button>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input type="text" id="sub-restore-code" class="form-input" style="max-width:340px" data-i18n="sub.restore_ph" placeholder="输入 26 位恢复码（含短横线）"/>
+            <button class="btn btn-primary" onclick="restoreSubscriptionIdentity()" data-i18n="sub.btn_restore">恢复身份</button>
+          </div>
+        </div>
+      </div>
+
     </div><!-- /content -->
   </div><!-- /main -->
 </div><!-- /app-shell -->
@@ -14583,6 +14663,7 @@ function applyI18N() {
   } else {
     // 用 showPage 中相同的 titles 映射刷新翻译
     const _titles = {
+    'subscription': [i18n('menu.subscription') || '订阅绑定', i18n('sub.subtitle') || '绑定手机端与云中继服务'],
     'inspection-config': [i18n("webui.nav_inspection_template") || '巡检模板配置', i18n("webui.nav_inspection_config_desc") || '管理数据库巡检模板、章节和 SQL 查询'],
     'baseline-config':   [i18n("baseline.management_title") || '基线配置管理',   i18n("baseline.management_desc") || '配置和管理数据库基线检查参数'],
     'server-thresholds': [i18n("server_thresholds.title") || '服务器阈值配置', i18n("server_thresholds.desc") || '配置服务器健康评分阈值'],
@@ -15274,6 +15355,7 @@ function showPage(name) {
     'workflow-task': [i18n('menu.workflow_task') || '工作流任务', ''],
     'twin': [i18n('menu.twin') || '数字孪生 · 拓扑巡检', ''],
     'donate': [i18n('webui.nav_donate') || '作者手记', i18n('webui.donate_subtitle') || '写在巡检之外'],
+    'subscription': [i18n('menu.subscription') || '订阅绑定', i18n('sub.subtitle') || '绑定手机端与云中继服务'],
   };
   const t = titles[name] || [name, ''];
   document.getElementById('topbar-title').textContent = t[0];
@@ -15290,6 +15372,7 @@ function showPage(name) {
   if (name === 'rag') showRagPage();
   if (name === 'doc-kb') loadDocKb();
   if (name === 'bicqa') loadBicqaPage();
+  if (name === 'subscription') loadSubscriptionPage();
   if (name === 'schema-dict') loadSchemaDict();
   if (name === 'report-template') loadReportTemplate();
   if (name === 'donate') { loadDonors(); loadContributors(); }
@@ -33417,6 +33500,186 @@ document.addEventListener('keydown', function(e) {
   spawnDataSourceIcons();
   loadBadgeExtras();
 })();
+</script>
+
+<script src="/static/js/qrcode.min.js"></script>
+<script>
+/* ══ 手机端订阅绑定（P0 本地侧）：身份 / 开关 / 配对码 / 恢复备份 ══ */
+var _subPairExpireAt = 0;
+var _subCountdownTimer = null;
+
+function subMsg(text, ok) {
+  var el = document.getElementById('sub-msg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.display = text ? 'block' : 'none';
+  el.style.background = ok === false ? 'rgba(226,75,74,.12)' : 'rgba(29,158,117,.12)';
+  el.style.color = 'var(--text)';
+}
+
+function subFetch(url, opts) {
+  return fetch(url, opts).then(function (r) {
+    return r.json().then(function (d) { return { status: r.status, data: d }; });
+  });
+}
+
+function subPost(url, body) {
+  return subFetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+}
+
+function loadSubscriptionPage() {
+  subMsg('');
+  return subFetch('/api/subscription/status').then(function (res) {
+    if (res.status !== 200 || !res.data.ok) {
+      subMsg((i18n('sub.msg_failed') || '加载订阅状态失败') + ' (' + res.status + ')', false);
+      return;
+    }
+    renderSubscriptionStatus(res.data);
+  }).catch(function (e) {
+    subMsg((i18n('sub.msg_failed') || '加载订阅状态失败') + ': ' + e, false);
+  });
+}
+
+function renderSubscriptionStatus(d) {
+  var id = d.identity || {}, st = d.subscription || {}, up = d.upgrade || {};
+  document.getElementById('sub-node-id').textContent = id.node_id || '-';
+  document.getElementById('sub-created-at').textContent = id.created_at || '-';
+  document.getElementById('sub-epoch').textContent = id.epoch || '-';
+  var storeOk = id.primary_ok && id.replica_ok;
+  document.getElementById('sub-storage').textContent = storeOk
+    ? (i18n('sub.msg_storage_ok') || '主存储 + 用户级副本均已就绪')
+    : (i18n('sub.msg_storage_bad') || '副本异常，请检查下方路径');
+  if (!storeOk && id.warnings && id.warnings.length) {
+    document.getElementById('sub-storage').textContent += ' · ' + id.warnings.join(' / ');
+  }
+  document.getElementById('sub-upgrade').textContent = up.ok
+    ? (i18n('sub.msg_upgrade_ok') || '升级自检：身份与快照一致')
+    : (i18n('sub.msg_upgrade_bad') || '升级自检异常：身份可能被升级程序覆盖') + (up.msg ? ' · ' + up.msg : '');
+  document.getElementById('sub-upgrade').style.color = up.ok ? 'var(--text-muted)' : 'var(--warn)';
+
+  var cb = document.getElementById('sub-enabled');
+  cb.checked = !!st.enabled;
+  document.getElementById('sub-relay-url').value = st.relay_url || '';
+  document.getElementById('sub-state-badge').textContent = st.enabled
+    ? (i18n('sub.state_on') || '已开启') : (i18n('sub.state_off') || '已关闭');
+  document.getElementById('sub-btn-toggle').textContent = st.enabled
+    ? (i18n('sub.btn_disable') || '保存并关闭') : (i18n('sub.btn_enable') || '保存并开启');
+  renderSubscriptionPairing(d.pairing || {});
+}
+
+function renderSubscriptionQR(payload) {
+  var host = document.getElementById('sub-qrcode');
+  if (!host) return;
+  try {
+    var qr = qrcode(0, 'M');
+    qr.addData(payload);
+    qr.make();
+    host.innerHTML = qr.createSvgTag(4, 2);
+  } catch (e) {
+    host.textContent = payload;
+  }
+}
+
+function startSubCountdown(seconds) {
+  _subPairExpireAt = Date.now() + (seconds || 0) * 1000;
+  if (_subCountdownTimer) clearInterval(_subCountdownTimer);
+  function tick() {
+    var left = Math.max(0, Math.floor((_subPairExpireAt - Date.now()) / 1000));
+    var el = document.getElementById('sub-pair-countdown');
+    if (el) el.textContent = (i18n('sub.pair_remaining') || '剩余有效时间') + ': ' + left + 's';
+    if (left <= 0 && _subCountdownTimer) { clearInterval(_subCountdownTimer); _subCountdownTimer = null; }
+  }
+  tick();
+  _subCountdownTimer = setInterval(tick, 1000);
+}
+
+function renderSubscriptionPairing(p) {
+  var card = document.getElementById('sub-pair-card');
+  if (!card) return;
+  card.style.display = p.active ? 'block' : 'none';
+  if (_subCountdownTimer) { clearInterval(_subCountdownTimer); _subCountdownTimer = null; }
+  if (!p.active) return;
+  document.getElementById('sub-pair-code').textContent = p.code || '------';
+  renderSubscriptionQR(p.qr_payload || '');
+  document.getElementById('sub-pair-relay-note').textContent = p.relay_configured
+    ? '' : (i18n('sub.msg_relay_pending') || '中继地址未配置，二维码待中继服务接入后生效');
+  startSubCountdown(p.expires_in || 0);
+}
+
+function toggleSubscription() {
+  var enabled = document.getElementById('sub-enabled').checked;
+  var relay = document.getElementById('sub-relay-url').value.trim();
+  return subPost('/api/subscription/toggle', { enabled: enabled, relay_url: relay }).then(function (res) {
+    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    renderSubscriptionStatus(res.data);
+    subMsg(i18n('sub.msg_saved') || '订阅设置已保存');
+  }).catch(function (e) { subMsg((i18n('sub.msg_failed') || '操作失败') + ': ' + e, false); });
+}
+
+function saveSubscriptionSettings() { return toggleSubscription(); }
+
+function refreshSubscriptionPairing() {
+  return subPost('/api/subscription/pairing/refresh', {}).then(function (res) {
+    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    renderSubscriptionPairing(res.data.pairing || {});
+  });
+}
+
+function showSubscriptionRecoveryCode() {
+  return subPost('/api/subscription/recovery-code', {}).then(function (res) {
+    if (!res.data.ok) { subMsg(i18n('sub.msg_failed') || '操作失败', false); return; }
+    document.getElementById('sub-code-text').textContent = res.data.recovery_code || '';
+    document.getElementById('sub-recovery-code-box').style.display = 'block';
+    subMsg(i18n('sub.msg_code_hint') || '恢复码等同于本节点身份，请抄存到密码管理器，切勿外泄');
+  });
+}
+
+function restoreSubscriptionIdentity() {
+  var code = document.getElementById('sub-restore-code').value.trim();
+  return subPost('/api/subscription/restore', { code: code }).then(function (res) {
+    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    renderSubscriptionStatus(res.data);
+    subMsg(i18n('sub.msg_restored') || '身份已恢复，epoch 将在中继服务接入后同步');
+  });
+}
+
+function downloadSubscriptionBackup() {
+  window.location.href = '/api/subscription/backup';
+}
+
+function importSubscriptionBackup(input) {
+  var f = input && input.files && input.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var obj = JSON.parse(reader.result);
+      subPost('/api/subscription/backup/import', { backup: obj }).then(function (res) {
+        if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+        renderSubscriptionStatus(res.data);
+        subMsg(i18n('sub.msg_import_ok') || '身份备份已导入');
+      });
+    } catch (e) {
+      subMsg((i18n('sub.msg_failed') || '操作失败') + ': ' + e, false);
+    }
+    input.value = '';
+  };
+  reader.readAsText(f);
+}
+
+function rotateSubscriptionIdentity() {
+  if (!confirm(i18n('sub.msg_rotate_confirm') || '轮换后节点标识、恢复码与手机端绑定全部失效，确认继续？')) return;
+  return subPost('/api/subscription/rotate', {}).then(function (res) {
+    if (!res.data.ok) { subMsg(i18n('sub.msg_failed') || '操作失败', false); return; }
+    renderSubscriptionStatus(res.data);
+    document.getElementById('sub-recovery-code-box').style.display = 'none';
+    subMsg(i18n('sub.msg_rotated') || '身份已轮换，请重新保存恢复码并在手机端重新绑定');
+  });
+}
 </script>
 
 </body>

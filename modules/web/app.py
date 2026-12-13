@@ -923,6 +923,17 @@ app.register_blueprint(api_v1)
 from modules.intelligence.views import intelligence_bp
 app.register_blueprint(intelligence_bp)
 
+# ── 手机端订阅 P0：节点身份与订阅绑定（本地侧，不含中继长连接）──
+from modules.web.subscription_api import subscription_bp
+app.register_blueprint(subscription_bp)
+try:
+    from modules.user_management import identity as _node_identity
+    _id_snap = _node_identity.verify_upgrade_snapshot(__version__)
+    if not _id_snap.get('ok'):
+        print('[identity][WARN] 升级前后节点身份不一致: %s' % _id_snap.get('msg'), flush=True)
+except Exception as e:
+    print(f'[identity][WARN] 节点身份自检跳过（不阻断启动）: {e}', flush=True)
+
 def get_admin_token():
     return _ADMIN_TOKEN
 

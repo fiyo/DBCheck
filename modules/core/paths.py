@@ -99,6 +99,16 @@ AWR_UPLOADS_DIR = DATA_DIR / "awr_uploads"
 DBC_CONFIG_PATH = DATA_DIR / "dbc_config.json"
 DBC_CONFIG_PATH_LEGACY = PROJECT_ROOT / "dbc_config.json"
 
+# ── 节点身份与手机端订阅（P0，见 docs/design 技术方案）────────────
+# 背景：离线安装后端需一个全局唯一、且升级/重装后稳定的 node_id，作为云中继
+# 的通道地址。L1 锚定 DATA_DIR（#66/#67 已保证 frozen 下 exe 同级、Docker 卷内，
+# 覆盖式升级不覆盖）；L2 用户级冗余目录由 modules.user_management.identity 计算，
+# 防「卸载重装 / 误删 data/」。这些文件含 node_secret，绝不进版本库。
+NODE_IDENTITY_PATH = DATA_DIR / "node_identity.json"
+NODE_IDENTITY_BAK_PATH = DATA_DIR / "node_identity.json.bak"
+UPGRADE_SNAPSHOT_PATH = DATA_DIR / ".upgrade_snapshot.json"
+SUBSCRIPTION_STATE_PATH = DATA_DIR / "subscription_state.json"
+
 # ── MCP Server 专用配置 mcp_server_config.json（#67 同类持久化，但策略不同）──
 # 与 dbc_config.json 的区别：本文件是**非敏感、随仓库分发的出厂默认**（git 跟踪），
 # 不含任何密钥；用户可在其基础上自定义。因此**不做物理移动**（移动会破坏 dev 仓库的
