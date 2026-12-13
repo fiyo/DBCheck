@@ -5729,3 +5729,20 @@ ZI.update({
     "sub.msg_import_ok": "身份备份已导入",
     "sub.msg_rotate_confirm": "轮换后节点标识、恢复码与手机端绑定全部失效，确认继续？",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+ZI.update({
+    "sub.msg_relay_connected": "已连接云中继",
+    "sub.msg_relay_disconnected": "云中继未连接",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+ZI.update({
+    "sub.relay_label": "中继服务地址",
+    "sub.relay_hint": "开启订阅时必填。已预置官方中继地址，一般无需修改；自建中继时才需要改这里。",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+ZI.update({
+    "sub.btn_save": "保存",
+})

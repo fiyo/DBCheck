@@ -5856,3 +5856,20 @@ ZH_TW.update({
     "sub.msg_import_ok": "身分備份已匯入",
     "sub.msg_rotate_confirm": "輪替後節點識別、恢復碼與手機端綁定全部失效，確認繼續？",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+ZH_TW.update({
+    "sub.msg_relay_connected": "已連接雲端中繼",
+    "sub.msg_relay_disconnected": "雲端中繼未連接",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+ZH_TW.update({
+    "sub.relay_label": "中繼服務位址",
+    "sub.relay_hint": "開啟訂閱時必填。已預置官方中繼位址，一般無需修改；自建中繼時才需要改這裡。",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+ZH_TW.update({
+    "sub.btn_save": "儲存",
+})

@@ -5351,3 +5351,20 @@ KO.update({
     "sub.msg_import_ok": "ID 백업을 가져왔습니다",
     "sub.msg_rotate_confirm": "교체하면 노드 ID, 복구 코드, 모바일 연결이 모두 무효화됩니다. 계속하시겠습니까?",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+KO.update({
+    "sub.msg_relay_connected": "클라우드 릴레이 연결됨",
+    "sub.msg_relay_disconnected": "클라우드 릴레이 미연결",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+KO.update({
+    "sub.relay_label": "릴레이 서비스 URL",
+    "sub.relay_hint": "구독을 켤 때 필수입니다. 공식 릴레이 URL이 미리 입력되어 있어 일반적으로 변경할 필요가 없으며, 자체 릴레이를 사용할 때만 수정하세요.",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+KO.update({
+    "sub.btn_save": "저장",
+})

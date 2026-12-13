@@ -923,7 +923,7 @@ app.register_blueprint(api_v1)
 from modules.intelligence.views import intelligence_bp
 app.register_blueprint(intelligence_bp)
 
-# ── 手机端订阅 P0：节点身份与订阅绑定（本地侧，不含中继长连接）──
+# ── 手机端订阅 P0：节点身份、订阅绑定页与出站 relay agent ──
 from modules.web.subscription_api import subscription_bp
 app.register_blueprint(subscription_bp)
 try:
@@ -933,6 +933,12 @@ try:
         print('[identity][WARN] 升级前后节点身份不一致: %s' % _id_snap.get('msg'), flush=True)
 except Exception as e:
     print(f'[identity][WARN] 节点身份自检跳过（不阻断启动）: {e}', flush=True)
+# relay agent 只在订阅开启且配置中继地址时主动出站；默认关闭时对本地功能零影响。
+try:
+    from modules.user_management import relay_agent as _relay_agent
+    _relay_agent.start_agent_thread()
+except Exception as e:
+    print(f'[relay-agent][WARN] 后台线程启动跳过（不阻断启动）: {e}', flush=True)
 
 def get_admin_token():
     return _ADMIN_TOKEN
@@ -3842,6 +3848,9 @@ def index():
                     session['username'] = payload.get('username', '')
                     session['user_roles'] = payload.get('roles', [])
                     session['is_admin'] = 'admin' in payload.get('roles', [])
+                    # 与 /api/um/auth/login 保持同一套会话字段（旧模块读 role）
+                    _token_roles = payload.get('roles', [])
+                    session['role'] = _token_roles[0] if _token_roles else 'user'
                     # 显式标记 session 已修改，确保本次 ?token= 兑换后 Set-Cookie 一定下发，
                     # 避免某些 Flask 版本/配置下因未检测到变更而不写入会话 Cookie。
                     session.modified = True

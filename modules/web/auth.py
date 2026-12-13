@@ -184,13 +184,49 @@ def login_required(f):
     return wrapper
 
 
+def _is_admin_session() -> bool:
+    """判断当前会话是否为管理员（兼容项目历史上的两套会话口径）。
+
+    - 旧登录页 ``/api/auth/login`` 只写 ``session['role']``（单个角色码）；
+    - 现行登录页 ``/um/login`` → ``/api/um/auth/login`` 写的是
+      ``session['user_roles']`` / ``session['is_admin']``，全站管理接口
+      （app.py、utils/auth_decorator.py）以后者为口径。
+    本装饰器此前只认 ``role``，导致用 admin 从现行登录页登录后仍被判为非管理员，
+    订阅设定页所有写操作返回 403「需要管理员权限」。
+
+    现在以 RBAC 库的实时角色为准（角色变更/回收即时生效），
+    查库异常或旧 users.db 用户（user_id 形如 ``old_1``）时回退到会话快照，
+    避免降级模式下把管理员锁死。
+    """
+    roles = session.get('user_roles') or []
+    if isinstance(roles, str):
+        roles = [roles]
+    snapshot = (session.get('role') == 'admin'
+                or bool(session.get('is_admin'))
+                or 'admin' in roles)
+    uid = session.get('user_id')
+    if isinstance(uid, str) and not uid.isdigit():
+        return snapshot
+    try:
+        from modules.user_management.models.db_manager import DBManager
+        rows = DBManager().query_all(
+            """SELECT r.role_code
+                 FROM um_user_role ur
+                 JOIN um_role r ON r.id = ur.role_id
+                WHERE ur.user_id = ? AND r.status = 1""",
+            (uid,))
+        return any(r['role_code'] == 'admin' for r in rows)
+    except Exception:
+        return snapshot
+
+
 def admin_required(f):
     """需要管理员权限"""
     @wraps(f)
     def wrapper(*args, **kwargs):
         if not session.get('user_id'):
             return jsonify({'ok': False, 'error': '未登录', 'error_code': 'NOT_LOGGED_IN'}), 401
-        if session.get('role') != 'admin':
+        if not _is_admin_session():
             return jsonify({'ok': False, 'error': '需要管理员权限', 'error_code': 'FORBIDDEN'}), 403
         return f(*args, **kwargs)
     return wrapper

@@ -5353,3 +5353,20 @@ FR.update({
     "sub.msg_import_ok": "Sauvegarde d'identité importée",
     "sub.msg_rotate_confirm": "Le renouvellement invalide l'ID, le code de récupération et les associations mobiles. Continuer ?",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+FR.update({
+    "sub.msg_relay_connected": "Connecté au relais cloud",
+    "sub.msg_relay_disconnected": "Relais cloud déconnecté",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+FR.update({
+    "sub.relay_label": "URL du service relais",
+    "sub.relay_hint": "Obligatoire pour activer l'abonnement. L'URL officielle est prédéfinie ; ne la modifiez que pour votre propre relais.",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+FR.update({
+    "sub.btn_save": "Enregistrer",
+})

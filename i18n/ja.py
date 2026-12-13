@@ -5403,3 +5403,20 @@ JA.update({
     "sub.msg_import_ok": "識別情報バックアップをインポートしました",
     "sub.msg_rotate_confirm": "ローテーションするとノード ID・復元コード・モバイル連携がすべて無効になります。続けますか？",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+JA.update({
+    "sub.msg_relay_connected": "クラウド中継に接続済み",
+    "sub.msg_relay_disconnected": "クラウド中継に未接続",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+JA.update({
+    "sub.relay_label": "中継サービス URL",
+    "sub.relay_hint": "購読を有効にする場合は必須です。公式中継 URL が入力済みなので、通常は変更不要です。自前の中継を使う場合のみ変更してください。",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+JA.update({
+    "sub.btn_save": "保存",
+})

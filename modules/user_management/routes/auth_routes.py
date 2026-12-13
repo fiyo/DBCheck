@@ -125,6 +125,10 @@ def login():
         roles = result['user'].get('roles', [])
         session['user_roles'] = roles
         session['is_admin'] = 'admin' in roles
+        # 兼容旧口径：modules/web/auth.py 等旧模块读单值 session['role']，
+        # 此处同步写入，避免两套登录入口（/api/auth/login 与 /api/um/auth/login）
+        # 因会话字段不一致导致管理员被判定为普通用户。
+        session['role'] = roles[0] if roles else 'user'
         # 会话签发时间：安全闸门据此作废「签发早于密码修改时间」的旧会话
         session['auth_time'] = now_str()
         print(f'[DEBUG] login(): session set - user_id={session["user_id"]}, is_admin={session["is_admin"]}, roles={roles}', flush=True)

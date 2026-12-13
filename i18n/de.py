@@ -5353,3 +5353,20 @@ DE.update({
     "sub.msg_import_ok": "Identitätsbackup importiert",
     "sub.msg_rotate_confirm": "Die Rotation macht Knoten-ID, Wiederherstellungscode und mobile Bindungen ungültig. Fortfahren?",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+DE.update({
+    "sub.msg_relay_connected": "Mit Cloud-Relay verbunden",
+    "sub.msg_relay_disconnected": "Cloud-Relay nicht verbunden",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+DE.update({
+    "sub.relay_label": "Relay-Dienst-URL",
+    "sub.relay_hint": "Pflichtfeld zum Aktivieren des Abonnements. Die offizielle Relay-URL ist voreingestellt; nur bei eigenem Relay ändern.",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+DE.update({
+    "sub.btn_save": "Speichern",
+})

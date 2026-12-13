@@ -5352,3 +5352,20 @@ ES.update({
     "sub.msg_import_ok": "Copia de identidad importada",
     "sub.msg_rotate_confirm": "Rotar invalida el ID, el código de recuperación y las vinculaciones móviles. ¿Continuar?",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+ES.update({
+    "sub.msg_relay_connected": "Conectado al relay en la nube",
+    "sub.msg_relay_disconnected": "Relay en la nube desconectado",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+ES.update({
+    "sub.relay_label": "URL del servicio relay",
+    "sub.relay_hint": "Obligatoria para activar la suscripción. La URL oficial ya está preconfigurada; cámbiela solo si usa su propio relay.",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+ES.update({
+    "sub.btn_save": "Guardar",
+})

@@ -388,6 +388,19 @@ def import_backup(obj: dict, force: bool = False) -> tuple[dict, str]:
 
 # ── 订阅开关状态（默认关）─────────────────────────────────────
 
+# 官方云中继默认地址（备案期走 IP + /relay 前缀；备案后可改为正式域名）。
+# 开启订阅必须有中继地址，不允许留空；用户自建中继时可在订阅页覆盖此值。
+# 这是**唯一出口**：订阅页初始值由 /api/subscription/status 下发，
+# relay_agent 与配对码生成也走 effective_relay_url()，不要在别处硬编码。
+DEFAULT_RELAY_URL = "https://123.249.38.153/relay"
+
+
+def effective_relay_url() -> str:
+    """返回生效的中继地址：持久化值为空时回落到官方默认地址。"""
+    saved = (load_state().get("relay_url") or "").strip().rstrip("/")
+    return saved or DEFAULT_RELAY_URL.rstrip("/")
+
+
 def load_state() -> dict:
     try:
         with open(state_path(), "r", encoding="utf-8") as f:

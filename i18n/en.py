@@ -5728,3 +5728,20 @@ EN.update({
     "sub.msg_import_ok": "Identity backup imported",
     "sub.msg_rotate_confirm": "Rotating invalidates the node ID, recovery code and mobile bindings. Continue?",
 })
+
+# 订阅绑定页：云中继连接状态（relay_agent 接线）
+EN.update({
+    "sub.msg_relay_connected": "Connected to cloud relay",
+    "sub.msg_relay_disconnected": "Cloud relay disconnected",
+})
+
+# 订阅绑定页：中继地址改为必填 + 官方默认地址（覆盖字典中旧的可选文案）
+EN.update({
+    "sub.relay_label": "Relay service URL",
+    "sub.relay_hint": "Required to enable subscription. The official relay URL is preset; change it only if you run your own relay.",
+})
+
+# 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
+EN.update({
+    "sub.btn_save": "Save",
+})

@@ -14483,16 +14483,18 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <div class="card-title" data-i18n="sub.card_switch">订阅开关</div>
           <div class="form-group" style="background:var(--surface2);border-radius:8px;padding:12px 14px">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-              <input type="checkbox" id="sub-enabled" style="width:auto;margin:0" onchange="toggleSubscription()"/>
+              <!-- 勾选只表达意图，统一由「保存」按钮提交，避免勾选瞬间用空的中继地址误提交 -->
+              <input type="checkbox" id="sub-enabled" style="width:auto;margin:0"/>
               <span style="font-weight:600" data-i18n="sub.enable_label">开启手机端订阅</span>
               <span id="sub-state-badge" style="margin-left:auto;font-size:12px;padding:2px 10px;border-radius:10px;background:var(--surface2);color:var(--text-muted)">-</span>
             </label>
             <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;margin-left:24px" data-i18n="sub.enable_hint">默认关闭。关闭只暂停通道并保留绑定关系，重新开启无需重新扫码绑定。</div>
           </div>
           <div class="form-group">
-            <label data-i18n="sub.relay_label">中继服务地址（可选）</label>
+            <label data-i18n="sub.relay_label">中继服务地址</label>
             <input type="text" id="sub-relay-url" class="form-input" placeholder="https://relay.example.cn"/>
-            <button class="btn btn-primary" id="sub-btn-toggle" style="margin-top:10px" onclick="saveSubscriptionSettings()" data-i18n="sub.btn_enable">保存并开启</button>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px" data-i18n="sub.relay_hint">开启订阅时必填。已预置官方中继地址，一般无需修改；自建中继时才需要改这里。</div>
+            <button class="btn btn-primary" id="sub-btn-toggle" style="margin-top:10px" onclick="saveSubscriptionSettings()" data-i18n="sub.btn_save">保存</button>
           </div>
         </div>
 
@@ -33507,6 +33509,7 @@ document.addEventListener('keydown', function(e) {
 /* ══ 手机端订阅绑定（P0 本地侧）：身份 / 开关 / 配对码 / 恢复备份 ══ */
 var _subPairExpireAt = 0;
 var _subCountdownTimer = null;
+var _subDefaultRelay = '';   /* 由 /api/subscription/status 下发，后端单一出口 */
 
 function subMsg(text, ok) {
   var el = document.getElementById('sub-msg');
@@ -33523,6 +33526,15 @@ function subFetch(url, opts) {
   });
 }
 
+/* 统一提取后端错误信息：admin_required 返回 error/error_code，安全闸门返回 msg/code/reason，
+   业务接口返回 msg；不要把真实原因吞成一句「操作失败」。 */
+function subErr(res, fallback) {
+  var d = (res && res.data) || {};
+  var msg = d.msg || d.error || d.message || d.reason || (d.code ? String(d.code) : '');
+  return (msg || fallback || i18n('sub.msg_failed') || '操作失败') +
+         (res && res.status ? ' (' + res.status + ')' : '');
+}
+
 function subPost(url, body) {
   return subFetch(url, {
     method: 'POST',
@@ -33535,7 +33547,7 @@ function loadSubscriptionPage() {
   subMsg('');
   return subFetch('/api/subscription/status').then(function (res) {
     if (res.status !== 200 || !res.data.ok) {
-      subMsg((i18n('sub.msg_failed') || '加载订阅状态失败') + ' (' + res.status + ')', false);
+      subMsg(subErr(res, i18n('sub.msg_failed') || '加载订阅状态失败'), false);
       return;
     }
     renderSubscriptionStatus(res.data);
@@ -33560,14 +33572,22 @@ function renderSubscriptionStatus(d) {
     ? (i18n('sub.msg_upgrade_ok') || '升级自检：身份与快照一致')
     : (i18n('sub.msg_upgrade_bad') || '升级自检异常：身份可能被升级程序覆盖') + (up.msg ? ' · ' + up.msg : '');
   document.getElementById('sub-upgrade').style.color = up.ok ? 'var(--text-muted)' : 'var(--warn)';
+  var relay = d.relay || {};
+  if (st.enabled) {
+    document.getElementById('sub-upgrade').textContent += relay.connected
+      ? ' · ' + (i18n('sub.msg_relay_connected') || '已连接云中继')
+      : ' · ' + (i18n('sub.msg_relay_disconnected') || '云中继未连接') +
+        (relay.last_error ? ' (' + relay.last_error + ')' : '');
+  }
 
   var cb = document.getElementById('sub-enabled');
   cb.checked = !!st.enabled;
-  document.getElementById('sub-relay-url').value = st.relay_url || '';
+  _subDefaultRelay = d.default_relay_url || _subDefaultRelay;
+  document.getElementById('sub-relay-url').value = st.relay_url || _subDefaultRelay;
   document.getElementById('sub-state-badge').textContent = st.enabled
     ? (i18n('sub.state_on') || '已开启') : (i18n('sub.state_off') || '已关闭');
-  document.getElementById('sub-btn-toggle').textContent = st.enabled
-    ? (i18n('sub.btn_disable') || '保存并关闭') : (i18n('sub.btn_enable') || '保存并开启');
+  /* 按钮文案固定为「保存」，由 data-i18n 静态翻译（语言切换随 applyI18N 刷新），
+     不随开关状态改成「保存并开启/保存并关闭」。 */
   renderSubscriptionPairing(d.pairing || {});
 }
 
@@ -33612,9 +33632,9 @@ function renderSubscriptionPairing(p) {
 
 function toggleSubscription() {
   var enabled = document.getElementById('sub-enabled').checked;
-  var relay = document.getElementById('sub-relay-url').value.trim();
+  var relay = document.getElementById('sub-relay-url').value.trim() || _subDefaultRelay;
   return subPost('/api/subscription/toggle', { enabled: enabled, relay_url: relay }).then(function (res) {
-    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    if (!res.data.ok) { subMsg(subErr(res), false); return; }
     renderSubscriptionStatus(res.data);
     subMsg(i18n('sub.msg_saved') || '订阅设置已保存');
   }).catch(function (e) { subMsg((i18n('sub.msg_failed') || '操作失败') + ': ' + e, false); });
@@ -33624,14 +33644,14 @@ function saveSubscriptionSettings() { return toggleSubscription(); }
 
 function refreshSubscriptionPairing() {
   return subPost('/api/subscription/pairing/refresh', {}).then(function (res) {
-    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    if (!res.data.ok) { subMsg(subErr(res), false); return; }
     renderSubscriptionPairing(res.data.pairing || {});
   });
 }
 
 function showSubscriptionRecoveryCode() {
   return subPost('/api/subscription/recovery-code', {}).then(function (res) {
-    if (!res.data.ok) { subMsg(i18n('sub.msg_failed') || '操作失败', false); return; }
+    if (!res.data.ok) { subMsg(subErr(res), false); return; }
     document.getElementById('sub-code-text').textContent = res.data.recovery_code || '';
     document.getElementById('sub-recovery-code-box').style.display = 'block';
     subMsg(i18n('sub.msg_code_hint') || '恢复码等同于本节点身份，请抄存到密码管理器，切勿外泄');
@@ -33641,7 +33661,7 @@ function showSubscriptionRecoveryCode() {
 function restoreSubscriptionIdentity() {
   var code = document.getElementById('sub-restore-code').value.trim();
   return subPost('/api/subscription/restore', { code: code }).then(function (res) {
-    if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+    if (!res.data.ok) { subMsg(subErr(res), false); return; }
     renderSubscriptionStatus(res.data);
     subMsg(i18n('sub.msg_restored') || '身份已恢复，epoch 将在中继服务接入后同步');
   });
@@ -33659,7 +33679,7 @@ function importSubscriptionBackup(input) {
     try {
       var obj = JSON.parse(reader.result);
       subPost('/api/subscription/backup/import', { backup: obj }).then(function (res) {
-        if (!res.data.ok) { subMsg(res.data.msg || (i18n('sub.msg_failed') || '操作失败'), false); return; }
+        if (!res.data.ok) { subMsg(subErr(res), false); return; }
         renderSubscriptionStatus(res.data);
         subMsg(i18n('sub.msg_import_ok') || '身份备份已导入');
       });
@@ -33674,7 +33694,7 @@ function importSubscriptionBackup(input) {
 function rotateSubscriptionIdentity() {
   if (!confirm(i18n('sub.msg_rotate_confirm') || '轮换后节点标识、恢复码与手机端绑定全部失效，确认继续？')) return;
   return subPost('/api/subscription/rotate', {}).then(function (res) {
-    if (!res.data.ok) { subMsg(i18n('sub.msg_failed') || '操作失败', false); return; }
+    if (!res.data.ok) { subMsg(subErr(res), false); return; }
     renderSubscriptionStatus(res.data);
     document.getElementById('sub-recovery-code-box').style.display = 'none';
     subMsg(i18n('sub.msg_rotated') || '身份已轮换，请重新保存恢复码并在手机端重新绑定');

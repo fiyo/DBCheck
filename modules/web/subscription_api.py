@@ -8,8 +8,8 @@
 职责边界（重要）
 ----------------
 - 后端保持开源免费、离线全功能；本模块**不做任何订阅授权校验**，付费闸门在云中继。
-- P0 只实现「身份 + 订阅开关 + 一次性配对码 + 恢复/备份」的本地能力，
-  不实现长连接中继（`relay_connected` 恒为 False，属 P0 中继 / P1 手机端范围）。
+- P0 本地侧实现「身份 + 订阅开关 + 一次性配对码 + 恢复/备份」；长连接由
+  `modules/user_management/relay_agent.py` 承担，本模块只读取其连接状态。
 - 配对码一次性、TTL 300s、进程内保存（重启即失效），仅含中继域名与 token，
   **绝不含 node_secret**；中继接入后由 relay agent 先把 token_hash 注册到中继。
 - 敏感操作（开关 / 恢复码 / 备份 / 导入 / 轮换）一律 admin_required，
@@ -38,7 +38,6 @@ _pair = {"code": "", "token": "", "expires_at": 0.0, "node_id": ""}
 
 def _new_pairing() -> dict:
     """生成 6 位数字验证码 + 二维码 token（同一配对请求的两种呈现）。"""
-    st = ident.load_state()
     res = ident.load_or_create()
     code = "%06d" % secrets.randbelow(1000000)
     token = secrets.token_urlsafe(16)
@@ -46,16 +45,31 @@ def _new_pairing() -> dict:
         _pair.update({"code": code, "token": token,
                       "expires_at": time.time() + _PAIR_TTL,
                       "node_id": res["identity"]["node_id"]})
-    relay = (st.get("relay_url") or "").rstrip("/")
-    # 中继未配置时给出自定义 scheme 占位：二维码可生成，但明确标注待接入
-    qr_payload = (relay + "/p/" + token) if relay else ("raccoonx://pair/" + token)
+    # 中继地址必填（空值回落官方默认）；二维码永远是可扫码的真实中继 URL
+    relay = ident.effective_relay_url()
+    qr_payload = relay + "/p/" + token
     return {"code": code, "qr_payload": qr_payload, "expires_at": _pair["expires_at"],
-            "relay_configured": bool(relay)}
+            "relay_configured": True}
 
 
 def _clear_pairing() -> None:
     with _pair_lock:
         _pair.update({"code": "", "token": "", "expires_at": 0.0, "node_id": ""})
+
+
+def get_pairing_material() -> dict:
+    """供 relay agent 读取当前配对码明文（仅同进程内存，绝不落盘/外泄日志）。"""
+    with _pair_lock:
+        return dict(_pair)
+
+
+def relay_status() -> dict:
+    """读取出站长连接状态（agent 未启动时返回全 False，不阻断页面）。"""
+    try:
+        from modules.user_management import relay_agent
+        return relay_agent.status()
+    except Exception:
+        return {"connected": False, "registered": False, "last_error": ""}
 
 
 def _pairing_view() -> dict:
@@ -64,14 +78,14 @@ def _pairing_view() -> dict:
         code, token, exp = _pair["code"], _pair["token"], _pair["expires_at"]
     left = int(exp - time.time())
     active = bool(st.get("enabled")) and bool(token) and left > 0
-    relay = (st.get("relay_url") or "").rstrip("/")
+    relay = ident.effective_relay_url()
     return {
         "active": active,
         "code": code if active else "",
-        "qr_payload": ((relay + "/p/" + token) if relay else ("raccoonx://pair/" + token)) if active else "",
+        "qr_payload": (relay + "/p/" + token) if active else "",
         "expires_in": max(0, left),
-        "relay_configured": bool(relay),
-        "relay_connected": False,       # P0 中继未接入
+        "relay_configured": True,
+        "relay_connected": bool(relay_status().get("connected")),
     }
 
 
@@ -82,6 +96,8 @@ def _status_payload() -> dict:
         "subscription": ident.load_state(),
         "pairing": _pairing_view(),
         "upgrade": ident.verify_upgrade_snapshot(__version__),
+        "relay": relay_status(),
+        "default_relay_url": ident.DEFAULT_RELAY_URL,
     }
 
 
@@ -101,6 +117,10 @@ def subscription_toggle():
     data = request.get_json(silent=True) or {}
     enabled = bool(data.get("enabled", False))
     relay_url = (data.get("relay_url") or "").strip()
+    if not relay_url:
+        # 中继地址是必填项：留空时统一回落官方默认地址，
+        # 不允许生成无法出站的 raccoonx:// 占位二维码。
+        relay_url = ident.DEFAULT_RELAY_URL if enabled else ident.effective_relay_url()
     ident.set_state(enabled, relay_url)
     if enabled:
         _new_pairing()
