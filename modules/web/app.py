@@ -4197,7 +4197,21 @@ def api_save_ai_config():
     return jsonify({'ok': True, 'msg': _t('webui.ai_config_saved')})
 
 # ─── 顶部公告条：内容源在官网，后台定时拉取缓存；断网/无缓存则隐藏 ───
-_ANNOUNCEMENT_REMOTE_URL = "https://dbcheck.top/announcement.json"
+_ANNOUNCEMENT_REMOTE_URL = "https://123.249.38.153/announcement.json"
+
+
+def _official_json_ssl_context(url):
+    """官网 JSON 使用自签证书的固定 IP 端点，仅对这两个白名单 URL 放宽证书校验。
+
+    裸 IP 无匹配 SAN，默认 urllib 会抛 CERTIFICATE_VERIFY_FAILED。这里只对硬编码的
+    两个官方端点返回 unverified 上下文（仍走 TLS 加密），其它 URL 返回 None 保持
+    requests/urlopen 的默认严格校验，绝不扩大到用户可控地址。
+    """
+    if url in (_ANNOUNCEMENT_REMOTE_URL, _DONORS_REMOTE_URL):
+        import ssl as _ssl
+        return _ssl._create_unverified_context()
+    return None
+
 _ANNOUNCEMENT_REFRESH_INTERVAL = 30 * 60   # 每 30 分钟检查一次官网（与前端重查频率对齐，最坏约 1 小时内感知官网更新）
 _ANNOUNCEMENT_FETCH_TIMEOUT = 8            # 单次拉取超时（秒）
 _announcement_refresher_started = False
@@ -4224,7 +4238,9 @@ def _refresh_announcement_cache():
         req = urllib.request.Request(
             _ANNOUNCEMENT_REMOTE_URL,
             headers={'User-Agent': 'DBCheck-Announcement/1.0'})
-        with urllib.request.urlopen(req, timeout=_ANNOUNCEMENT_FETCH_TIMEOUT) as resp:
+        with urllib.request.urlopen(
+                req, timeout=_ANNOUNCEMENT_FETCH_TIMEOUT,
+                context=_official_json_ssl_context(_ANNOUNCEMENT_REMOTE_URL)) as resp:
             raw = resp.read()
         cfg = json.loads(raw.decode('utf-8'))
         if not _announcement_valid(cfg):
@@ -4306,7 +4322,7 @@ def api_announcement():
 # 解析顺序：data/donors.json（用户手动覆盖，enabled:false 可关闭）
 #          > data/donors_cache.json（官网 30 分钟定时拉取的本地缓存）
 #          > assets/web/donors.json（随包出厂快照，只读，断网/首次运行也能显示）
-_DONORS_REMOTE_URL = "https://dbcheck.top/donors.json"
+_DONORS_REMOTE_URL = "https://123.249.38.153/donors.json"
 _DONORS_REFRESH_INTERVAL = 30 * 60
 _DONORS_FETCH_TIMEOUT = 8
 _DONORS_MAX_NAMES = 500
@@ -4339,7 +4355,9 @@ def _refresh_donors_cache():
         req = urllib.request.Request(
             _DONORS_REMOTE_URL,
             headers={'User-Agent': 'DBCheck-Donors/1.0'})
-        with urllib.request.urlopen(req, timeout=_DONORS_FETCH_TIMEOUT) as resp:
+        with urllib.request.urlopen(
+                req, timeout=_DONORS_FETCH_TIMEOUT,
+                context=_official_json_ssl_context(_DONORS_REMOTE_URL)) as resp:
             raw = resp.read()
         cfg = json.loads(raw.decode('utf-8'))
         if not isinstance(cfg, dict):
