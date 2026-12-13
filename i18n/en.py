@@ -4482,3 +4482,33 @@ EN.update({
     "sla.html.prepared_by_label": "Prepared by",
     "sla.html.reviewed_by_label": "Reviewed by",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+EN.update({
+    "webui.ds_state_disable_btn": "Disable",
+    "webui.ds_state_disable_confirm": "Disable this datasource? Automatic inspection and collection will pause, and disabled periods will be excluded from SLA statistics.",
+    "webui.ds_state_disable_fail": "Failed to disable: {}",
+    "webui.ds_state_disable_ok": "Datasource disabled",
+    "webui.ds_state_disable_title": "Disable datasource",
+    "webui.ds_state_disabled_reason_label": "Disable reason",
+    "webui.ds_state_disabled_reason_title": "Reason recorded when this datasource was disabled (audit trail)",
+    "webui.ds_state_enable_btn": "Enable",
+    "webui.ds_state_enable_confirm": "Enable this datasource? Automatic inspection and collection will resume, and a connection check will be triggered immediately.",
+    "webui.ds_state_enable_fail": "Failed to enable: {}",
+    "webui.ds_state_enable_ok": "Datasource enabled",
+    "webui.ds_state_enable_title": "Enable datasource",
+    "webui.ds_state_reason_label": "Disable reason (required)",
+    "webui.ds_state_reason_ph": "e.g. planned upgrade, data migration, resource adjustment...",
+    "webui.ds_state_reason_required": "Please enter a disable reason",
+    "webui.ds_status_all": "All",
+    "webui.ds_status_disabled": "Disabled",
+    "webui.ds_status_disabled_badge": "Disabled",
+    "webui.ds_status_disabled_badge_tip": "This datasource is disabled: it is excluded from automatic inspection and collection, and disabled periods are excluded from SLA statistics",
+    "webui.ds_status_enabled": "Enabled",
+    "webui.ds_status_filter_label": "Lifecycle status:",
+    "webui.ds_status_filter_no_result": "No datasources match this lifecycle status",
+    "webui.screen_k_disabled": "Disabled",
+    "sla.html.kpi_overall_sub": "Effective {eff} min · Anomalies excluded {mon} min · Disabled excluded {dis} min",
+    "sla.html.disabled_tip": "Time when a data source is disabled is excluded from availability statistics: {dis} min excluded (no downtime counted during disabled periods; instances disabled for the whole period show N/A).",
+    "sla.html.method_note": "Statistics use a 1-minute granularity: effective monitoring time = OK + DOWN minutes; MONITOR (monitoring anomaly) and sampling-gap minutes are excluded from the denominator. Time when a data source is disabled (including overlap with planned maintenance windows, where overlapping minutes are deducted only once) is excluded from effective monitoring time and from downtime; real fault records from before the disable period are kept unchanged. Per-instance SLA = (effective - down) / effective; overall SLA = 1 - sum(down) / sum(effective), weighted by accumulated duration rather than an average of per-instance percentages. Instances disabled for the whole period show N/A (not 0% or 100%) and are excluded from the overall summary. Instances are truncated at first/last heartbeat; the reporting period does not imply full-period coverage - refer to each instance's effective monitoring time.",
+})

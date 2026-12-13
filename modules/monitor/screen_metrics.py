@@ -1458,6 +1458,23 @@ def _filter_nodes_by_group(nodes, group):
     return [n for n in nodes if (n.get('group') or 'development') == group]
 
 
+def _disabled_count():
+    """统计台账中被「停用」（enabled=False）的数据源数量。
+
+    停用数据源不参与采集（unified_collector 按 enabled 过滤），因此不在
+    实时快照 / 大屏矩阵中；但台账总数需包含它们，故单独从 InstanceManager
+    读取，供大屏 KPI「已停用」展示，与「监控中总数」区分。读取失败降级为 0，
+    不阻断大屏主流程。
+    """
+    try:
+        from modules.pro.instance_manager import get_instance_manager
+        im = get_instance_manager()
+        return sum(1 for i in im.get_all_instances_decrypted()
+                   if not i.get('enabled', True))
+    except Exception:
+        return 0
+
+
 def _all_group_names(nodes):
     """节点中出现过的全部分组名，稳定排序后供大屏下拉选项使用。"""
     return sorted(set((n.get('group') or 'development') for n in nodes))
@@ -1480,6 +1497,7 @@ def assemble_overview(nodes, collector, trend=None):
     kpis = {
         'total': total, 'online': online, 'pending': pending,
         'warn': warn, 'crit': crit, 'down': down,
+        'disabled': _disabled_count(),
         'total_conn': sum((n.get('conn') or {}).get('total') or 0 for n in nodes),
         'total_qps': round(sum(n['qps'] or 0 for n in nodes), 1),
         'total_tps': round(sum(n['tps'] or 0 for n in nodes), 1),

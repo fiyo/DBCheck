@@ -4107,3 +4107,33 @@ FR.update({
     "webui.report_template_desc": "Configurez les modèles de rapports d'entreprise : marque, logo, couleur principale et mise en page, avec trois modes",
     "webui.report_template_title": "Configuration des modèles de rapport",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+FR.update({
+    "webui.ds_state_disable_btn": "Désactiver",
+    "webui.ds_state_disable_confirm": "Désactiver cette source de données ? L'inspection et la collecte automatiques seront suspendues, et les périodes de désactivation seront exclues des statistiques SLA.",
+    "webui.ds_state_disable_fail": "Échec de la désactivation : {}",
+    "webui.ds_state_disable_ok": "Source de données désactivée",
+    "webui.ds_state_disable_title": "Désactiver la source de données",
+    "webui.ds_state_disabled_reason_label": "Motif",
+    "webui.ds_state_disabled_reason_title": "Motif enregistré lors de la désactivation de cette source de données (piste d'audit)",
+    "webui.ds_state_enable_btn": "Activer",
+    "webui.ds_state_enable_confirm": "Activer cette source de données ? L'inspection et la collecte automatiques reprendront et une vérification de connexion sera déclenchée immédiatement.",
+    "webui.ds_state_enable_fail": "Échec de l'activation : {}",
+    "webui.ds_state_enable_ok": "Source de données activée",
+    "webui.ds_state_enable_title": "Activer la source de données",
+    "webui.ds_state_reason_label": "Motif de désactivation (obligatoire)",
+    "webui.ds_state_reason_ph": "p. ex. mise à niveau planifiée, migration de données, ajustement des ressources…",
+    "webui.ds_state_reason_required": "Veuillez saisir le motif de désactivation",
+    "webui.ds_status_all": "Toutes",
+    "webui.ds_status_disabled": "Désactivées",
+    "webui.ds_status_disabled_badge": "Désactivée",
+    "webui.ds_status_disabled_badge_tip": "Cette source de données est désactivée : elle est exclue de l'inspection et de la collecte automatiques, et les périodes de désactivation sont exclues des statistiques SLA",
+    "webui.ds_status_enabled": "Activées",
+    "webui.ds_status_filter_label": "État du cycle de vie :",
+    "webui.ds_status_filter_no_result": "Aucune source de données ne correspond à cet état du cycle de vie",
+    "webui.screen_k_disabled": "Désactivées",
+    "sla.html.kpi_overall_sub": "Surveillance effective {eff} min · Anomalies exclues {mon} min · Désactivées exclues {dis} min",
+    "sla.html.disabled_tip": "Les périodes où une source de données est désactivée sont exclues du calcul de disponibilité : {dis} min exclues (aucune panne comptabilisée pendant la désactivation ; les instances désactivées pendant toute la période affichent N/A).",
+    "sla.html.method_note": "Le calcul utilise une granularité d'une minute : la durée de surveillance effective = minutes normales + minutes indisponibles ; les minutes d'anomalie de surveillance (MONITOR) et les vides d'échantillonnage sont systématiquement exclus et n'entrent pas au dénominateur. Les périodes où une source de données est désactivée (y compris le chevauchement avec les fenêtres de maintenance planifiées, où les minutes chevauchantes ne sont déduites qu'une seule fois) sont exclues de la durée de surveillance effective et du temps d'indisponibilité ; les records d'incident réels antérieurs à la désactivation sont conservés sans modification. Taux de disponibilité d'une instance = (durée effective − durée indisponible) ÷ durée effective ; taux global = 1 − Σ durée indisponible ÷ Σ durée effective, pondéré par la durée cumulée, et non par la moyenne des pourcentages de chaque instance. Les instances désactivées pendant toute la période affichent N/A (pas 0 % ni 100 %) et sont exclues du résumé global. Les instances sont tronquées entre leur premier et leur dernier heartbeat : la période affichée ne garantit pas une surveillance continue — la couverture réelle correspond à la durée de surveillance effective de chaque instance.",
+})

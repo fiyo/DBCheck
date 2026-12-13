@@ -4483,3 +4483,33 @@ ZI.update({
     "sla.html.prepared_by_label": "编制人员",
     "sla.html.reviewed_by_label": "审核人员",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+ZI.update({
+    "webui.ds_state_disable_btn": "停用",
+    "webui.ds_state_disable_confirm": "确定停用该数据源？停用后将暂停自动巡检与采集，停用时段会从 SLA 统计中排除。",
+    "webui.ds_state_disable_fail": "停用失败：{}",
+    "webui.ds_state_disable_ok": "数据源已停用",
+    "webui.ds_state_disable_title": "停用数据源",
+    "webui.ds_state_disabled_reason_label": "停用原因",
+    "webui.ds_state_disabled_reason_title": "停用该数据源时填写的原因（审计记录）",
+    "webui.ds_state_enable_btn": "启用",
+    "webui.ds_state_enable_confirm": "确定启用该数据源？启用后将恢复自动巡检与采集，并立即触发一次连接检测。",
+    "webui.ds_state_enable_fail": "启用失败：{}",
+    "webui.ds_state_enable_ok": "数据源已启用",
+    "webui.ds_state_enable_title": "启用数据源",
+    "webui.ds_state_reason_label": "停用原因（必填）",
+    "webui.ds_state_reason_ph": "例如：计划升级、数据迁移、资源调整…",
+    "webui.ds_state_reason_required": "请填写停用原因",
+    "webui.ds_status_all": "全部",
+    "webui.ds_status_disabled": "已停用",
+    "webui.ds_status_disabled_badge": "已停用",
+    "webui.ds_status_disabled_badge_tip": "该数据源已停用：不参与自动巡检与采集，SLA 统计中停用时段会被排除",
+    "webui.ds_status_enabled": "启用",
+    "webui.ds_status_filter_label": "生命周期状态：",
+    "webui.ds_status_filter_no_result": "未找到符合该生命周期状态的数据源",
+    "webui.screen_k_disabled": "已停用",
+    "sla.html.kpi_overall_sub": "有效监控 {eff} 分钟 · 排除监控异常 {mon} 分钟 · 停用排除 {dis} 分钟",
+    "sla.html.disabled_tip": "数据源「停用」时段已从在线率统计中排除：排除 {dis} 分钟（停用期间不产生宕机判定，整周期停用显示 N/A）。",
+    "sla.html.method_note": "统计以 1 分钟为粒度：有效监控时长 = 正常 + 不可用分钟数；监控异常（MONITOR）与采样空洞分钟数一律排除，不进分母。数据源「停用」期间（含与计划内维护重叠时段，重叠部分只扣一次）不计入有效监控时长，也不计入宕机；停用前的真实故障记录原样保留，不追溯修改。单实例在线率 =（有效时长 − 不可用时长）÷ 有效时长；整体在线率 = 1 − Σ不可用时长 ÷ Σ有效时长，按累计时长加权，而非各实例百分比求平均。整周期停用的实例显示 N/A（不计 0% 或 100%），且不参与整体汇总。实例按首末心跳截断，统计周期不代表全周期都在监控，实际覆盖以各实例有效监控时长为准。",
+})

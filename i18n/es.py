@@ -4106,3 +4106,33 @@ ES.update({
     "webui.report_template_desc": "Configure plantillas de informes empresariales: marca, logo, color principal y diseño, con tres modos de plantilla",
     "webui.report_template_title": "Configuración de plantillas de informes",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+ES.update({
+    "webui.ds_state_disable_btn": "Deshabilitar",
+    "webui.ds_state_disable_confirm": "¿Deshabilitar esta fuente de datos? La inspección y la recopilación automáticas se pausarán, y los períodos deshabilitados se excluyen de las estadísticas SLA.",
+    "webui.ds_state_disable_fail": "Error al deshabilitar: {}",
+    "webui.ds_state_disable_ok": "Fuente de datos deshabilitada",
+    "webui.ds_state_disable_title": "Deshabilitar fuente de datos",
+    "webui.ds_state_disabled_reason_label": "Motivo",
+    "webui.ds_state_disabled_reason_title": "Motivo registrado al deshabilitar esta fuente de datos (registro de auditoría)",
+    "webui.ds_state_enable_btn": "Habilitar",
+    "webui.ds_state_enable_confirm": "¿Habilitar esta fuente de datos? La inspección y la recopilación automáticas se reanudarán y se desencadenará inmediatamente una comprobación de conexión.",
+    "webui.ds_state_enable_fail": "Error al habilitar: {}",
+    "webui.ds_state_enable_ok": "Fuente de datos habilitada",
+    "webui.ds_state_enable_title": "Habilitar fuente de datos",
+    "webui.ds_state_reason_label": "Motivo de deshabilitación (obligatorio)",
+    "webui.ds_state_reason_ph": "p. ej. mejora planificada, migración de datos, ajuste de recursos…",
+    "webui.ds_state_reason_required": "Por favor, introduzca el motivo de deshabilitación",
+    "webui.ds_status_all": "Todos",
+    "webui.ds_status_disabled": "Deshabilitadas",
+    "webui.ds_status_disabled_badge": "Deshabilitada",
+    "webui.ds_status_disabled_badge_tip": "Esta fuente de datos está deshabilitada: se excluye de la inspección y la recopilación automáticas, y los períodos deshabilitados se excluyen de las estadísticas SLA",
+    "webui.ds_status_enabled": "Habilitadas",
+    "webui.ds_status_filter_label": "Estado del ciclo de vida:",
+    "webui.ds_status_filter_no_result": "No hay fuentes de datos que coincidan con este estado del ciclo de vida",
+    "webui.screen_k_disabled": "Deshabilitadas",
+    "sla.html.kpi_overall_sub": "Monitorización efectiva {eff} min · Anomalías excluidas {mon} min · Deshabilitadas excluidas {dis} min",
+    "sla.html.disabled_tip": "El tiempo en que una fuente de datos está deshabilitada se excluye del cálculo de disponibilidad: excluidos {dis} min (no se contabilizan caídas durante el período deshabilitado; las instancias deshabilitadas durante todo el período muestran N/A).",
+    "sla.html.method_note": "Las estadísticas usan una granularidad de 1 minuto: el tiempo efectivo de monitorización = minutos OK + DOWN; los minutos de anomalía de monitorización (MONITOR) y de hueco de muestreo se excluyen del denominador. El tiempo en que una fuente de datos está deshabilitada (incluido el solapamiento con ventanas de mantenimiento planificadas, donde los minutos solapados se descuentan una sola vez) se excluye del tiempo efectivo de monitorización y del tiempo caído; los registros de fallos reales anteriores al período de deshabilitación se conservan sin cambios. SLA por instancia = (efectivo - caído) / efectivo; SLA global = 1 - suma(caído) / suma(efectivo), ponderado por duración acumulada, no por promedio de porcentajes. Las instancias deshabilitadas durante todo el período muestran N/A (no 0 % ni 100 %) y se excluyen del resumen global. Las instancias se truncan en el primer/último latido; el período del informe no implica cobertura de todo el período - consulte el tiempo efectivo de cada instancia.",
+})

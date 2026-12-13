@@ -222,6 +222,12 @@ class DatabaseInstance:
     tags: List[str] = None  # 标签列表
     group: str = "development"  # 环境分组：production / test / development
     enabled: bool = True
+    # 生命周期审计字段（启用/停用/恢复）：停用期间保留配置但停止实时监控、
+    # 巡检与告警；恢复后从恢复时刻起重新参与统计。完整历史见 pro_history.db 的
+    # instance_lifecycle 表（start_ts 停用时刻 / end_ts 恢复时刻）。
+    disabled_reason: str = ""   # 最近一次停用原因
+    disabled_at: str = ""       # 最近一次停用时间（isoformat；空=从未停用）
+    enabled_at: str = ""        # 最近一次启用（含新建默认）时间（isoformat；空=从未记录）
     description: str = ""
     created_at: str = ""
     updated_at: str = ""
@@ -333,7 +339,9 @@ _INSTANCES_TABLE_SQL = """
         ssh_key_file TEXT DEFAULT '', ssh_key_password TEXT DEFAULT '', ssh_enabled INTEGER DEFAULT 0,
         ssh_tunnel INTEGER DEFAULT 0,
         tags TEXT DEFAULT '[]', "group" TEXT DEFAULT 'development',
-        enabled INTEGER DEFAULT 1, description TEXT DEFAULT '',
+        enabled INTEGER DEFAULT 1,
+        disabled_reason TEXT DEFAULT '', disabled_at TEXT DEFAULT '', enabled_at TEXT DEFAULT '',
+        description TEXT DEFAULT '',
         created_at TEXT DEFAULT '', updated_at TEXT DEFAULT '',
         connection_mode TEXT DEFAULT 'odbc',
         encrypt INTEGER DEFAULT 0,
@@ -669,10 +677,10 @@ class InstanceManager:
                     (id, name, db_type, host, port, "user", password, "database", service_name, gbase_server_name, tenant, sysdba,
                      connect_mode, auth_source, auth_mechanism, replica_set, tls, tls_ca_file, tls_cert_key_file, tls_allow_invalid_certs,
                      ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file, ssh_key_password, ssh_enabled, ssh_tunnel,
-                     tags, "group", enabled, description, created_at, updated_at, connection_mode,
+                     tags, "group", enabled, disabled_reason, disabled_at, enabled_at, description, created_at, updated_at, connection_mode,
                      encrypt, trust_server_certificate, use_sid, driver_version, jdbc_url,
                      host_os, monitor_services, collect_paused)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     d.get("id", ""), d.get("name", ""), d.get("db_type", ""),
                     d.get("host", ""), d.get("port", 0), d.get("user", ""),
@@ -693,6 +701,7 @@ class InstanceManager:
                     1 if d.get("ssh_tunnel") else 0,
                     json.dumps(d.get("tags", []), ensure_ascii=False),
                     self._normalize_group_name(d.get("group")), 1 if d.get("enabled", True) else 0,
+                    d.get("disabled_reason", ""), d.get("disabled_at", ""), d.get("enabled_at", ""),
                     d.get("description", ""), d.get("created_at", ""), d.get("updated_at", ""),
                     # 空值归一化，避免存量空字符串导致路由拿到无效模式。
                     # sqlserver_jdbc 类型语义即 JDBC，缺省必须归一为 'jdbc'，
@@ -795,6 +804,27 @@ class InstanceManager:
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_insp_history_time
             ON inspection_history(inspect_time)
+        """)
+
+        # 数据源生命周期（启用/停用）审计表：每次状态变更追加一条记录，
+        # 停用记录 start_ts 且 end_ts 为空；重新启用时闭合该行并追加一条启用记录。
+        # SLA 统计据此按实际停用区间从有效监控时长中精确扣减（跨天/跨月/多次启停）。
+        # 与巡检历史同库（pro_history.db），删除数据源时一并清理。
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS instance_lifecycle (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                instance_id TEXT NOT NULL,
+                event TEXT NOT NULL,          -- disable / enable / create
+                operator TEXT DEFAULT '',     -- 操作人（会话用户名；系统操作为 system）
+                reason TEXT DEFAULT '',       -- 停用原因（启用事件可为空）
+                start_ts TEXT NOT NULL,       -- 状态开始时间（isoformat；启用事件=恢复监控时间）
+                end_ts TEXT,                  -- 状态结束时间（停用记录被重新启用时闭合；启用记录恒为空）
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_lifecycle_instance
+            ON instance_lifecycle(instance_id, start_ts)
         """)
 
         conn.commit()
@@ -1252,6 +1282,7 @@ class InstanceManager:
             cursor = hist_conn.cursor()
             cursor.execute("DELETE FROM inspection_history WHERE instance_id = ?", (instance_id,))
             cursor.execute("DELETE FROM instance_trend WHERE instance_id = ?", (instance_id,))
+            cursor.execute("DELETE FROM instance_lifecycle WHERE instance_id = ?", (instance_id,))
             hist_conn.commit()
         except Exception as e:
             print(f"[InstanceManager] 删除历史数据失败: {e}")
@@ -1275,6 +1306,165 @@ class InstanceManager:
             raise RuntimeError(f"删除实例持久化失败: {e}")
 
         return {"ok": True, "message": "实例及历史数据删除成功"}
+
+    # ── 生命周期（启用/停用）管理 ─────────────────────────────
+    def set_instance_state(self, instance_id: str, enabled: bool, reason: str = "",
+                           operator: str = "system") -> Dict[str, Any]:
+        """切换数据源启用/停用状态（后端业务联动入口，不只改前端）。
+
+        - 停用：保留全部配置，停止实时监控采集 / 自动巡检 / 自动告警（采集循环按
+          enabled 过滤），写入停用原因并闭合/追加 instance_lifecycle 审计记录。
+        - 启用：无需重填配置，恢复原有监控巡检告警配置，从启用时刻起恢复 SLA 统计，
+          停用时段不补计为宕机（由 get_disabled_intervals 供 SLA 扣减）。
+        - 幂等：目标状态与当前一致时不产生新审计记录，直接返回成功。
+        """
+        self._ensure_instances_fresh()
+        if instance_id not in self._instances:
+            return {"ok": False, "message": "实例不存在"}
+        inst = self._instances[instance_id]
+        target = bool(enabled)
+        if bool(inst.enabled) == target:
+            return {"ok": True, "message": "状态未变化",
+                    "instance_id": instance_id, "enabled": target, "changed": False}
+
+        now = datetime.now().isoformat()
+        conn = None
+        try:
+            # 1) 先写审计表（与状态同库不同文件；失败则整体不生效，保持原子性）
+            conn = sqlite3.connect(self.db_file)
+            cur = conn.cursor()
+            if not target:  # 停用：闭合上一条未闭合的启用记录并追加停用记录
+                cur.execute("""
+                    UPDATE instance_lifecycle SET end_ts = ?
+                    WHERE instance_id = ? AND event = 'enable' AND end_ts IS NULL
+                """, (now, instance_id))
+                cur.execute("""
+                    INSERT INTO instance_lifecycle
+                    (instance_id, event, operator, reason, start_ts, end_ts)
+                    VALUES (?, 'disable', ?, ?, ?, NULL)
+                """, (instance_id, operator, reason, now))
+            else:           # 启用：闭合未闭合的停用记录并追加启用记录
+                cur.execute("""
+                    UPDATE instance_lifecycle SET end_ts = ?
+                    WHERE instance_id = ? AND event = 'disable' AND end_ts IS NULL
+                """, (now, instance_id))
+                cur.execute("""
+                    INSERT INTO instance_lifecycle
+                    (instance_id, event, operator, reason, start_ts, end_ts)
+                    VALUES (?, 'enable', ?, '', ?, NULL)
+                """, (instance_id, operator, now))
+            conn.commit()
+        except Exception as e:
+            print(f"[InstanceManager] 生命周期审计写入失败: {e}")
+            if conn:
+                try: conn.close()
+                except Exception: pass
+            raise RuntimeError(f"生命周期审计写入失败: {e}")
+        finally:
+            if conn:
+                try: conn.close()
+                except Exception: pass
+
+        # 2) 更新内存状态（不依赖 update_instance 的空值跳过语义，显式赋值）
+        if target:
+            inst.enabled = True
+            inst.enabled_at = now
+            # 重新启用不清空停用原因（保留审计痕迹），仅记录新的启用时间
+        else:
+            inst.enabled = False
+            inst.disabled_at = now
+            if reason:
+                inst.disabled_reason = reason
+        inst.updated_at = now
+        try:
+            self._save_data()
+        except Exception as e:
+            print(f"[InstanceManager] 状态切换持久化失败: {e}")
+            raise RuntimeError(f"状态切换持久化失败: {e}")
+        return {"ok": True, "message": "已停用" if not target else "已启用",
+                "instance_id": instance_id, "enabled": target, "changed": True}
+
+    def get_lifecycle_history(self, instance_id: str = None, limit: int = 200) -> List[Dict]:
+        """查询生命周期审计历史；instance_id 为空返回全部实例的记录。
+
+        按时间倒序；每条含 instance_id / event / operator / reason /
+        start_ts / end_ts（end_ts 为空 = 该状态持续中）。
+        """
+        conn = None
+        try:
+            conn = sqlite3.connect(self.db_file)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            if instance_id:
+                rows = cur.execute("""
+                    SELECT instance_id, event, operator, reason, start_ts, end_ts, created_at
+                    FROM instance_lifecycle WHERE instance_id = ?
+                    ORDER BY start_ts DESC LIMIT ?
+                """, (instance_id, int(limit))).fetchall()
+            else:
+                rows = cur.execute("""
+                    SELECT instance_id, event, operator, reason, start_ts, end_ts, created_at
+                    FROM instance_lifecycle
+                    ORDER BY start_ts DESC LIMIT ?
+                """, (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
+        except Exception as e:
+            print(f"[InstanceManager] 读取生命周期历史失败: {e}")
+            return []
+        finally:
+            if conn:
+                try: conn.close()
+                except Exception: pass
+
+    def get_disabled_intervals(self, from_ts: datetime, to_ts: datetime) -> Dict[str, List[tuple]]:
+        """返回各数据源在 [from_ts, to_ts] 内的停用区间，供 SLA 有效时长扣减。
+
+        区间为 (start_dt, end_dt) 秒级 datetime 元组：
+        - 已闭合记录：停用开始 → 重新启用时刻；
+        - 未闭合记录（仍在停用中）：停用开始 → 报表窗口末端（to_ts）；
+        - 与窗口重叠部分自动 clamp，多次启停产生的多段区间原样保留（不合并，
+          由调用方按需处理）；窗口外区间剔除；解析失败的记录跳过不抛错。
+        """
+        out: Dict[str, List[tuple]] = {}
+        conn = None
+        try:
+            conn = sqlite3.connect(self.db_file)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            rows = cur.execute("""
+                SELECT instance_id, start_ts, end_ts FROM instance_lifecycle
+                WHERE event = 'disable'
+            """).fetchall()
+            for r in rows:
+                try:
+                    start = datetime.fromisoformat(r['start_ts'])
+                except Exception:
+                    continue
+                if r['end_ts']:
+                    try:
+                        end = datetime.fromisoformat(r['end_ts'])
+                    except Exception:
+                        end = None
+                else:
+                    end = None  # 仍在停用中
+                if end is None:
+                    # 未闭合：停用持续到报表窗口末端（取窗口末端，不取 now，
+                    # 避免未来时间污染统计）
+                    end = to_ts
+                # clamp 到报表窗口，窗口外区间剔除
+                s = max(start, from_ts)
+                e = min(end, to_ts)
+                if s >= e:
+                    continue
+                out.setdefault(r['instance_id'], []).append((s, e))
+            return out
+        except Exception as e:
+            print(f"[InstanceManager] 读取停用区间失败: {e}")
+            return {}
+        finally:
+            if conn:
+                try: conn.close()
+                except Exception: pass
 
     def get_all_instances(self, mask_password: bool = True) -> List[Dict]:
         """获取所有实例，密码脱敏"""

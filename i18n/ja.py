@@ -4157,3 +4157,33 @@ JA.update({
     "webui.report_template_desc": "エンタープライズ向けレポートテンプレートを設定：ブランド、ロゴ、基調色、レイアウト、3 種類のテンプレートモードに対応",
     "webui.report_template_title": "レポートテンプレート設定",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+JA.update({
+    "webui.ds_state_disable_btn": "無効化",
+    "webui.ds_state_disable_confirm": "このデータソースを無効にしますか？無効化すると自動巡回点検と収集が一時停止し、無効期間はSLA統計から除外されます。",
+    "webui.ds_state_disable_fail": "無効化に失敗しました: {}",
+    "webui.ds_state_disable_ok": "データソースを無効化しました",
+    "webui.ds_state_disable_title": "データソースの無効化",
+    "webui.ds_state_disabled_reason_label": "無効化の理由",
+    "webui.ds_state_disabled_reason_title": "無効化時に記録された理由（監査ログ）",
+    "webui.ds_state_enable_btn": "有効化",
+    "webui.ds_state_enable_confirm": "このデータソースを有効にしますか？有効化すると自動巡回点検と収集が再開され、直ちに接続チェックが実行されます。",
+    "webui.ds_state_enable_fail": "有効化に失敗しました: {}",
+    "webui.ds_state_enable_ok": "データソースを有効化しました",
+    "webui.ds_state_enable_title": "データソースの有効化",
+    "webui.ds_state_reason_label": "無効化の理由（必須）",
+    "webui.ds_state_reason_ph": "例：計画的アップグレード、データ移行、リソース調整…",
+    "webui.ds_state_reason_required": "無効化の理由を入力してください",
+    "webui.ds_status_all": "すべて",
+    "webui.ds_status_disabled": "無効",
+    "webui.ds_status_disabled_badge": "無効",
+    "webui.ds_status_disabled_badge_tip": "このデータソースは無効です：自動巡回点検と収集の対象外で、無効期間はSLA統計から除外されます",
+    "webui.ds_status_enabled": "有効",
+    "webui.ds_status_filter_label": "ライフサイクル状態：",
+    "webui.ds_status_filter_no_result": "このライフサイクル状態に一致するデータソースがありません",
+    "webui.screen_k_disabled": "無効",
+    "sla.html.kpi_overall_sub": "有効監視 {eff} 分 · 監視異常除外 {mon} 分 · 無効除外 {dis} 分",
+    "sla.html.disabled_tip": "データソースの「無効」期間は稼働率統計から除外されています：除外 {dis} 分（無効期間中はダウンタイムを計上せず、期間全体が無効のインスタンスは N/A と表示されます）。",
+    "sla.html.method_note": "統計は 1 分粒度です：有効監視時間 = 正常 + 利用不可分数；監視異常（MONITOR）とサンプリング空洞分数はすべて分母から除外されます。データソースが「無効」中の期間（計画内メンテナンスとの重複含む、重複分は一度だけ控除）は有効監視時間に含めず、ダウンタイムにも含めません。無効化前の実際の障害記録はそのまま保持し、遡及的に変更しません。単一インスタンスのオンライン率 =（有効時間 − 利用不可時間）÷ 有効時間；全体のオンライン率 = 1 − Σ利用不可時間 ÷ Σ有効時間で、累積時間による加重であり、各インスタンスの百分比の平均ではありません。期間全体が無効のインスタンスは N/A と表示（0% や 100% ではない）で、全体集計にも含めません。インスタンスは最初・最後のハートビートで打ち切られ、統計期間全体を監視していたとは限りません。実際のカバー率は各インスタンスの有効監視時間をご参照ください。",
+})

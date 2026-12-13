@@ -4107,3 +4107,33 @@ DE.update({
     "webui.report_template_desc": "Enterprise-Berichtsvorlagen konfigurieren: Marke, Logo, Primärfarbe und Layout, mit drei Vorlagenmodi",
     "webui.report_template_title": "Berichtsvorlagenkonfiguration",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+DE.update({
+    "webui.ds_state_disable_btn": "Deaktivieren",
+    "webui.ds_state_disable_confirm": "Diese Datenquelle deaktivieren? Die automatische Inspektion und Erfassung wird pausiert, und deaktivierte Zeiträume werden in der SLA-Statistik ausgeschlossen.",
+    "webui.ds_state_disable_fail": "Deaktivierung fehlgeschlagen: {}",
+    "webui.ds_state_disable_ok": "Datenquelle deaktiviert",
+    "webui.ds_state_disable_title": "Datenquelle deaktivieren",
+    "webui.ds_state_disabled_reason_label": "Grund",
+    "webui.ds_state_disabled_reason_title": "Beim Deaktivieren dieser Datenquelle erfasster Grund (Audit-Protokoll)",
+    "webui.ds_state_enable_btn": "Aktivieren",
+    "webui.ds_state_enable_confirm": "Diese Datenquelle aktivieren? Die automatische Inspektion und Erfassung wird wieder aufgenommen und sofort eine Verbindungsprüfung ausgelöst.",
+    "webui.ds_state_enable_fail": "Aktivierung fehlgeschlagen: {}",
+    "webui.ds_state_enable_ok": "Datenquelle aktiviert",
+    "webui.ds_state_enable_title": "Datenquelle aktivieren",
+    "webui.ds_state_reason_label": "Deaktivierungsgrund (Pflichtfeld)",
+    "webui.ds_state_reason_ph": "z. B. geplantes Upgrade, Datenmigration, Ressourcenanpassung…",
+    "webui.ds_state_reason_required": "Bitte geben Sie den Deaktivierungsgrund ein",
+    "webui.ds_status_all": "Alle",
+    "webui.ds_status_disabled": "Deaktiviert",
+    "webui.ds_status_disabled_badge": "Deaktiviert",
+    "webui.ds_status_disabled_badge_tip": "Diese Datenquelle ist deaktiviert: Sie ist von automatischer Inspektion und Erfassung ausgeschlossen, und deaktivierte Zeiträume werden in der SLA-Statistik ausgeschlossen",
+    "webui.ds_status_enabled": "Aktiviert",
+    "webui.ds_status_filter_label": "Lebenszyklus-Status:",
+    "webui.ds_status_filter_no_result": "Keine Datenquelle entspricht diesem Lebenszyklus-Status",
+    "webui.screen_k_disabled": "Deaktiviert",
+    "sla.html.kpi_overall_sub": "Effektive Überwachung {eff} Min. · Ausgeschlossene Überwachungsfehler {mon} Min. · Deaktivierte ausgeschlossen {dis} Min.",
+    "sla.html.disabled_tip": "Zeiten, in denen eine Datenquelle deaktiviert ist, sind von der Verfügbarkeitsstatistik ausgeschlossen: {dis} Min. ausgeschlossen (während der Deaktivierung werden keine Ausfälle gezählt; Instanzen, die den gesamten Zeitraum deaktiviert waren, zeigen N/A).",
+    "sla.html.method_note": "Die Berechnung erfolgt in 1-Minuten-Intervallen: Effektive Überwachungszeit = normale + nicht verfügbare Minuten; Minuten mit Überwachungsfehler (MONITOR) und Abtastungslücken werden ausschließlich ausgeschlossen und gehen nicht in den Nenner ein. Zeiten, in denen eine Datenquelle deaktiviert ist (einschließlich Überschneidung mit geplanten Wartungsfenstern, wobei überlappende Minuten nur einmal abgezogen werden), gehen nicht in die effektive Überwachungszeit und nicht in die Ausfallzeit ein; echte Störmeldungen vor dem Deaktivierungszeitraum bleiben unverändert erhalten. Instanz-Verfügbarkeit = (effektive Zeit − nicht verfügbare Zeit) ÷ effektive Zeit; Gesamtverfügbarkeit = 1 − Σ nicht verfügbare Zeit ÷ Σ effektive Zeit, nach kumulierter Zeit gewichtet, nicht als Mittel der Prozentwerte der einzelnen Instanzen. Instanzen, die den gesamten Zeitraum deaktiviert waren, zeigen N/A (nicht 0 % oder 100 %) und werden aus der Gesamtzusammenfassung ausgeschlossen. Instanzen werden zwischen erstem und letztem Heartbeat begrenzt: Der Berichtszeitraum bedeutet nicht durchgehende Überwachung — die tatsächliche Abdeckung richtet sich nach der effektiven Überwachungszeit jeder Instanz.",
+})

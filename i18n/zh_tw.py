@@ -4600,3 +4600,33 @@ ZH_TW.update({
     "webui.report_template_desc": "設定企業級報告範本：品牌、Logo、主色調與排版，支援三種範本模式",
     "webui.report_template_title": "報告範本設定",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+ZH_TW.update({
+    "webui.ds_state_disable_btn": "停用",
+    "webui.ds_state_disable_confirm": "確定停用該資料來源？停用後將暫停自動巡檢與採集，停用時段會從 SLA 統計中排除。",
+    "webui.ds_state_disable_fail": "停用失敗：{}",
+    "webui.ds_state_disable_ok": "資料來源已停用",
+    "webui.ds_state_disable_title": "停用資料來源",
+    "webui.ds_state_disabled_reason_label": "停用原因",
+    "webui.ds_state_disabled_reason_title": "停用該資料來源時填寫的原因（稽核記錄）",
+    "webui.ds_state_enable_btn": "啟用",
+    "webui.ds_state_enable_confirm": "確定啟用該資料來源？啟用後將恢復自動巡檢與採集，並立即觸發一次連線檢測。",
+    "webui.ds_state_enable_fail": "啟用失敗：{}",
+    "webui.ds_state_enable_ok": "資料來源已啟用",
+    "webui.ds_state_enable_title": "啟用資料來源",
+    "webui.ds_state_reason_label": "停用原因（必填）",
+    "webui.ds_state_reason_ph": "例如：計劃升級、資料遷移、資源調整…",
+    "webui.ds_state_reason_required": "請填寫停用原因",
+    "webui.ds_status_all": "全部",
+    "webui.ds_status_disabled": "已停用",
+    "webui.ds_status_disabled_badge": "已停用",
+    "webui.ds_status_disabled_badge_tip": "該資料來源已停用：不參與自動巡檢與採集，SLA 統計中停用時段會被排除",
+    "webui.ds_status_enabled": "啟用",
+    "webui.ds_status_filter_label": "生命週期狀態：",
+    "webui.ds_status_filter_no_result": "未找到符合該生命週期狀態的資料來源",
+    "webui.screen_k_disabled": "已停用",
+    "sla.html.kpi_overall_sub": "有效監控 {eff} 分鐘 · 排除監控異常 {mon} 分鐘 · 停用排除 {dis} 分鐘",
+    "sla.html.disabled_tip": "資料來源「停用」時段已從在線率統計中排除：排除 {dis} 分鐘（停用期間不產生宕機判定，整週期停用顯示 N/A）。",
+    "sla.html.method_note": "統計以 1 分鐘為粒度：有效監控時長 = 正常 + 不可用分鐘數；監控異常（MONITOR）與取樣空洞分鐘數一律排除，不進分母。資料來源「停用」期間（含與計劃內維護重疊時段，重疊部分只扣一次）不計入有效監控時長，也不計入宕機；停用前的真實故障記錄原樣保留，不追溯修改。單執行個體在線率 =（有效時長 − 不可用時長）÷ 有效時長；整體在線率 = 1 − Σ不可用時長 ÷ Σ有效時長，按累計時長加權，而非各執行個體百分比求平均。整週期停用的執行個體顯示 N/A（不計 0% 或 100%），且不參與整體彙總。執行個體按首末心跳截斷，統計週期不代表全週期都在監控，實際覆蓋以各執行個體有效監控時長為準。",
+})

@@ -4105,3 +4105,33 @@ KO.update({
     "webui.report_template_desc": "엔터프라이즈 보고서 템플릿 설정: 브랜드, 로고, 주 색상, 레이아웃 및 3가지 템플릿 모드 지원",
     "webui.report_template_title": "보고서 템플릿 설정",
 })
+
+# --- datasource lifecycle i18n (from PR #94, rebased onto v26.12.12.0) ---
+KO.update({
+    "webui.ds_state_disable_btn": "비활성화",
+    "webui.ds_state_disable_confirm": "이 데이터 소스를 비활성화하시겠습니까? 비활성화하면 자동 점검 및 수집이 일시 중지되고, 비활성화 기간은 SLA 통계에서 제외됩니다.",
+    "webui.ds_state_disable_fail": "비활성화 실패: {}",
+    "webui.ds_state_disable_ok": "데이터 소스가 비활성화되었습니다",
+    "webui.ds_state_disable_title": "데이터 소스 비활성화",
+    "webui.ds_state_disabled_reason_label": "비활성화 사유",
+    "webui.ds_state_disabled_reason_title": "비활성화 시 기록된 사유 (감사 로그)",
+    "webui.ds_state_enable_btn": "활성화",
+    "webui.ds_state_enable_confirm": "이 데이터 소스를 활성화하시겠습니까? 활성화하면 자동 점검 및 수집이 재개되고 즉시 연결 확인이 실행됩니다.",
+    "webui.ds_state_enable_fail": "활성화 실패: {}",
+    "webui.ds_state_enable_ok": "데이터 소스가 활성화되었습니다",
+    "webui.ds_state_enable_title": "데이터 소스 활성화",
+    "webui.ds_state_reason_label": "비활성화 사유(필수)",
+    "webui.ds_state_reason_ph": "예: 계획된 업그레이드, 데이터 마이그레이션, 리소스 조정…",
+    "webui.ds_state_reason_required": "비활성화 사유를 입력하세요",
+    "webui.ds_status_all": "전체",
+    "webui.ds_status_disabled": "비활성화됨",
+    "webui.ds_status_disabled_badge": "비활성화됨",
+    "webui.ds_status_disabled_badge_tip": "이 데이터 소스는 비활성화되었습니다: 자동 점검 및 수집에서 제외되며, 비활성화 기간은 SLA 통계에서 제외됩니다",
+    "webui.ds_status_enabled": "활성화",
+    "webui.ds_status_filter_label": "라이프사이클 상태:",
+    "webui.ds_status_filter_no_result": "해당 라이프사이클 상태와 일치하는 데이터 소스가 없습니다",
+    "webui.screen_k_disabled": "비활성화됨",
+    "sla.html.kpi_overall_sub": "유효 모니터링 {eff}분 · 모니터링 이상 제외 {mon}분 · 비활성화 제외 {dis}분",
+    "sla.html.disabled_tip": "데이터 소스가 \\\"비활성화\\\"된 기간은 가용성 통계에서 제외됩니다: 제외 {dis}분 (비활성화 기간에는 다운타임을 집계하지 않으며, 기간 전체가 비활성화된 인스턴스는 N/A로 표시됩니다).",
+    "sla.html.method_note": "통계는 1분 단위입니다: 유효 모니터링 시간 = 정상 + 불가용 분; 모니터링 이상(MONITOR)과 샘플링 공백 분은 모두 분모에서 제외됩니다. 데이터 소스가 \\\"비활성화\\\"된 기간(계획된 유지보수와 중복 포함, 중복 분은 한 번만 차감)은 유효 모니터링 시간에 포함하지 않으며 다운타임에도 포함하지 않습니다. 비활성화 이전의 실제 장애 기록은 그대로 유지되며 소급하여 수정하지 않습니다. 인스턴스별 온라인율 = (유효 시간 − 불가용 시간) ÷ 유효 시간; 전체 온라인율 = 1 − Σ불가용 시간 ÷ Σ유효 시간으로, 각 인스턴스 백분율의 평균이 아니라 누적 시간 가중치입니다. 기간 전체가 비활성화된 인스턴스는 N/A로 표시(0% 또는 100% 아님)되며 전체 요약에도 포함하지 않습니다. 인스턴스는 최초/마지막 하트비트로 잘리며, 통계 기간 전체를 모니터링했음을 의미하지 않습니다. 실제 커버리지는 각 인스턴스의 유효 모니터링 시간을 기준으로 하세요.",
+})

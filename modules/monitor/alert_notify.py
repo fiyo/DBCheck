@@ -158,7 +158,6 @@ class AlertTracker:
         startup_alerts = []   # 首轮已处于告警的快照（合并为一封启动摘要）
         with self._lock:
             first = self._first_round
-            prev_frozen = self._frozen_prev
             seen = set()
             for s in snaps:
                 iid = s.get('id')
@@ -168,7 +167,6 @@ class AlertTracker:
                 if iid in frozen:
                     # 维护静默/监控停用：保留状态，本轮不评估不通知
                     continue
-                newly_unfrozen = iid in prev_frozen
                 level = s.get('status')
                 rank = _LEVEL_RANK.get(level, 0)
                 alerting = rank >= max(min_rank, 1)
@@ -178,9 +176,15 @@ class AlertTracker:
                     self._state[iid] = self._mk_state(level, alerting)
                     if first and alerting:
                         startup_alerts.append(s)
-                    elif newly_unfrozen and alerting:
-                        # 冻结期无历史状态（新实例立即进维护/重启期间冻结）、
-                        # 解冻时仍故障 → 按正常口径告警（不漏报）
+                    elif alerting:
+                        # 非首轮新出现的告警实例，按正常口径告警（不漏报）：
+                        # - 运行期新增数据源首采即故障（若只在首汇总计，后续轮次
+                        #   无状态迁移事件，持续故障将永不告警）；
+                        # - 「停用→重新启用」后采集到的实例（停用期间状态被清理，
+                        #   重新启用立即宕机不应静默）；
+                        # - 停用期间被移除、重新启用后重新进入监控的实例；
+                        # - 冻结期无历史状态（新实例立即进维护/重启期间冻结）、
+                        #   解冻时仍故障的实例。
                         events.append(('alert', iid, s, None))
                     continue
                 was_alert = prev['level'] != 'ok'
