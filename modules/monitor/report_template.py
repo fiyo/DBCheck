@@ -59,13 +59,13 @@ BRAND_TOGGLES = {
     'show_custom_footer': False,     # 自定义页脚文本
 }
 
-#: 平台品牌开关：原始品牌模式强制展示，标准/企业模式强制隐藏。
+#: 平台品牌开关：原始品牌模式预设展示，标准/企业模式预设隐藏（用户可再自定义）。
 PLATFORM_BRAND_TOGGLES = (
     'show_platform_logo', 'show_platform_name', 'show_version',
     'show_edition', 'show_slogan',
 )
 
-#: 企业品牌开关：企业定制模式按已填内容自动开启。
+#: 企业品牌开关：企业定制模式按已填内容自动开启（预设，用户可再自定义）。
 ENTERPRISE_BRAND_TOGGLES = ('show_enterprise_logo', 'show_enterprise_name')
 
 #: 默认配置（所有可选项都有默认值，不硬编码任何企业信息）
@@ -76,8 +76,8 @@ DEFAULT_CONFIG = {
         'logo_data': '',                 # 仅存 data URI 或空；二进制在 logo.bin
         'enterprise_name': '',
         'department': '',
-        'report_title': '',              # 中文报告标题（空 → 用默认「数据库运行可用性分析报告」）
-        'report_title_en': '',           # 英文报告副标题
+        'report_title': '',              # 报告标题（空 → 用默认「数据库运行可用性分析报告」）
+        'report_title_en': '',           # 报告副标题
         'slogan_text': '',               # 平台宣传语（空 → 用默认标语）
         'report_no': '',                 # 报告编号
         'prepared_by': '',               # 编制人员
@@ -427,11 +427,12 @@ def merge_preview_config(cfg):
 def apply_mode_preset(cfg):
     """按模板模式生成实际渲染用配置（不修改传入 cfg，不落盘）。
 
-    - standard：关闭全部品牌开关，恢复默认报告标题与主色调（真正「干净报告」）。
-    - enterprise：隐藏平台品牌；有企业 Logo/名称时自动开启对应开关，
-      保留企业自定义标题与主色调。
-    - original：强制展示 RaccoonX Logo/名称/版本/社区版/标语，并恢复默认
-      标题与主色调；企业品牌开关沿用已保存值（Apache-2.0 署名始终保留）。
+    品牌显示 9 项开关一律以用户保存值（或实时预览草稿）为准：模板模式只是
+    切换模式时的一次性预设（前端 rtApplyModePreset 负责套用），服务端不再
+    强制覆盖，否则用户在「品牌显示控制」里的自定义勾选会在导出时被悄悄还原。
+    模式仍决定标题/主色调口径：
+    - standard / original：恢复默认报告标题与主色调（干净报告）。
+    - enterprise：保留企业自定义标题与主色调。
     """
     cfg = cfg or {}
     mode = cfg.get('mode')
@@ -442,24 +443,7 @@ def apply_mode_preset(cfg):
     for k, default in BRAND_TOGGLES.items():
         brand[k] = bool(raw_brand.get(k, default))
     ent = dict(cfg.get('enterprise') or {})
-    logo_exists = bool((cfg.get('logo') or {}).get('exists')) or bool(
-        (ent.get('logo_data') or '').strip())
-
-    if mode == 'standard':
-        for k in BRAND_TOGGLES:
-            brand[k] = False
-        ent['report_title'] = ''
-        ent['report_title_en'] = ''
-        ent['primary_color'] = DEFAULT_CONFIG['enterprise']['primary_color']
-    elif mode == 'enterprise':
-        for k in PLATFORM_BRAND_TOGGLES:
-            brand[k] = False
-        brand['show_enterprise_logo'] = logo_exists
-        brand['show_enterprise_name'] = bool(
-            (ent.get('enterprise_name') or '').strip())
-    elif mode == 'original':
-        for k in PLATFORM_BRAND_TOGGLES:
-            brand[k] = True
+    if mode in ('standard', 'original'):
         ent['report_title'] = ''
         ent['report_title_en'] = ''
         ent['primary_color'] = DEFAULT_CONFIG['enterprise']['primary_color']
@@ -472,7 +456,7 @@ def build_render_meta(report, from_ts, to_ts, group_label='', cfg=None):
     :param cfg: 可选，已合并好的配置（实时预览用未保存草稿）；None 时读已保存配置。
     返回 dict：mode / brand（9 开关）/ enterprise（品牌字段）/
     logo_data_uri（内嵌 data URI，无 Logo 为 ''）。
-    不修改 report 中的任何统计数字；三种模式通过 apply_mode_preset 产生真实差异。
+    不修改 report 中的任何统计数字；品牌开关以配置为准（模式仅作切换时预设）。
     """
     cfg = cfg or get_config()
     mode, brand, ent = apply_mode_preset(cfg)
