@@ -160,12 +160,12 @@ data/.migration_manifest.json
 modules/data/
 modules/data/**
 
-# 说明：data/ 未做整目录忽略，原因有二：
-#   1) 现有各运行时子路径（reports/backups/pro_data/user_db/logs/awr_uploads/
-#      *.db/scheduler_jobs.json 等）已逐一忽略，覆盖率完整；
-#   2) data/reports/oracle_awr.html 为前序阶段已提交（force-add）的样例报告，
-#      整目录忽略会误撤该已提交文件，违反"不改动阶段4/5 已提交内容"约束。
-# 故仅以 surgical 条目补齐迁移期产物，保持现有合理条目不变。
+# data/ 整目录忽略（硬性约定，2026-12-14 用户明确）：
+# 所有运行时数据统一收口到 paths.DATA_DIR，其中任何内容都不入库。
+# 历史原因（data/reports/oracle_awr.html 曾 force-add 入库，故只做 surgical
+# 忽略）已失效：该样例已用 git rm --cached 移出版本库，工作区文件保留。
+# 下方细分条目继续保留，作为历史分层记录与二次保险。
+/data/
 
 # 驱动登记随包种子（含用户驱动配置，本地打包生成，不入库）
 #modules/config/drivers_seed.json
