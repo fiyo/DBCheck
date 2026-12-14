@@ -192,3 +192,21 @@ docs/release/*.png
 /.idea
 # CI 构建期产物：核心模块缺失清单（仅失败时生成）
 build/core-missing.txt
+
+# 在线更新运行期数据（SQLite/缓存/锁/进度/升级历史/离线上传包，绝不入库）
+.tmp-*/
+.tmp-*-data/
+data/update.lock
+data/update_progress.json
+data/update_history.json
+data/update_cache.json
+data/update_uploads/
+data/update_downloads/
+data/update_staging/
+data/logs/upgrade.log
+
+# 手工/升级前的整目录源码备份（临时目录，含 app.py 等副本，绝不入库）
+/backup/
+
+# 运行时生成的监控阈值配置（由默认值落盘，非源码）
+data/monitor_thresholds.json

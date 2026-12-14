@@ -108,6 +108,23 @@ def _resolve_data_root():
 
 
 DATA_ROOT, DATA_DIR = _resolve_data_root()
+
+
+def service_port() -> int:
+    """Web 服务监听端口的唯一来源（app 启动与升级健康检查共用）。
+
+    历史上 app.main() 硬编码 5003、升级 worker 却读 DBCHECK_PORT，环境里设了
+    其它端口会导致健康检查打错端口、把成功升级误判为失败并回滚。这里统一
+    收口：未设置或非法时回落 5003。
+    """
+    raw = os.environ.get("DBCHECK_PORT", "").strip()
+    try:
+        port = int(raw) if raw else 5003
+        return port if 1 <= port <= 65535 else 5003
+    except (TypeError, ValueError):
+        return 5003
+
+
 PRO_DATA_DIR = DATA_DIR / "pro_data"
 REPORTS_DIR = DATA_DIR / "reports"
 BACKUPS_DIR = DATA_DIR / "backups"

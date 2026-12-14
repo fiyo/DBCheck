@@ -919,6 +919,17 @@ def _verify_agreement_integrity():
 from modules.web.api import api_v1, _ADMIN_TOKEN
 app.register_blueprint(api_v1)
 
+# ── 在线版本更新（#update：检测/升级/历史/离线上传/部署指引）────────────
+# 默认仅检测、绝不自动升级；升级须管理员显式触发。注册失败降级继续，
+# 不影响主应用启动（与订阅/公告模块同模式）。
+try:
+    from modules.update.routes import update_bp
+    from modules.update import upgrader as _update_upgrader
+    _update_upgrader.register_shutdown_hook(_request_shutdown)  # 优雅退出交接
+    app.register_blueprint(update_bp)
+except Exception as _update_e:  # noqa: BLE001
+    print(f"[update] 在线更新模块注册失败（降级继续）: {_update_e}", flush=True)
+
 # ── 智能诊断中心（自专业版同步，社区常显）──
 from modules.intelligence.views import intelligence_bp
 app.register_blueprint(intelligence_bp)
@@ -14378,7 +14389,8 @@ def main():
 
     _verify_agreement_integrity()
 
-    port = 5003
+    # 端口唯一来源：paths.service_port()（升级 worker 健康检查复用同一函数）
+    port = paths.service_port()
     print(_t('webui.startup_msg').format(port=port))
     print("[提示] 按 Ctrl+C 停止服务\n")
     # Git Bash (mintty/MSYS2) 伪终端：Ctrl+C 的 MSYS2 模拟信号无法投递到原生

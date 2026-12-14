@@ -84,6 +84,23 @@ if '--jdbc-collect-cli' in sys.argv[1:]:
     sys.exit(_jdbc_collect_main())
 
 
+# ── 在线更新：独立升级工作进程入口（必须在单实例守卫之前）────────────────
+# 升级需替换正在运行的程序文件（Windows 下占用无法覆盖），主进程先优雅退出，
+# 由本 worker 子进程接管「解压新版本 → 拉起 → 健康检查 → 失败回滚」。
+# 分发必须早于 _acquire_single_instance()，否则 worker 会被单实例守卫挡掉。
+if '--upgrade-worker' in sys.argv[1:]:
+    from modules.update.upgrade_worker import main as _upgrade_worker_main
+
+    sys.exit(_upgrade_worker_main())
+
+# 冻结包 staged switch：由「新版本目录里的 exe」执行目录交换，避免旧运行时
+# 占用 _internal/*.dll 导致覆盖失败。必须在单实例守卫之前分发。
+if '--upgrade-switch' in sys.argv[1:]:
+    from modules.update.upgrade_worker import switch_main as _upgrade_switch_main
+
+    sys.exit(_upgrade_switch_main())
+
+
 def _acquire_single_instance():
     # 仅对 PyInstaller 冻结后的 exe 生效；开发态 `python web_ui.py` 不限制，便于多开调试。
     if not getattr(sys, 'frozen', False):
