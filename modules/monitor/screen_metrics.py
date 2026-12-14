@@ -912,30 +912,48 @@ class ScreenCollector:
                     if k not in d:
                         d[k] = v
         except Exception:
-            pass
+            # 用户副本损坏时，扩展键从随包出厂默认带回，避免下次保存把
+            # 「Windows 服务告警」等非大屏阈值整份覆盖丢失。
+            try:
+                with open(self._threshold_factory_path(), 'r', encoding='utf-8') as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    for k, v in raw.items():
+                        if k not in d:
+                            d[k] = v
+            except Exception:
+                pass
         return d
 
     def _load_thresholds(self):
-        """读取 DATA_DIR 下 monitor_thresholds.json 覆盖默认阈值；
-        文件缺失/损坏时回退类属性默认值。
-        首次运行（文件不存在）：优先以随包出厂默认为种子，缺失则写类属性默认值。"""
+        """按候选顺序读取阈值：DATA_DIR 用户副本 → 随包出厂默认 → 类属性默认。
+
+        每个候选独立容错：用户副本损坏（半写入/编码错/权限问题）时继续尝试
+        随包出厂默认，不直接退回类属性内置常量；损坏文件本身不自动覆盖，
+        等用户下次在设置页保存时重写，避免丢可恢复的数据。
+        首次运行（用户副本不存在）：以随包出厂默认为种子写入 DATA_DIR。
+        """
         p = self._threshold_path()
-        try:
-            if os.path.exists(p):
-                with open(p, 'r', encoding='utf-8') as f:
+        factory = self._threshold_factory_path()
+        for candidate in (p, factory):
+            if not os.path.exists(candidate):
+                continue
+            try:
+                with open(candidate, 'r', encoding='utf-8') as f:
                     d = json.load(f)
-                if isinstance(d, dict):
-                    for wk, ck, _, _ in self.THRESHOLD_MAP:
-                        if wk in d: setattr(self, wk.upper(), self._num(d.get(wk), getattr(self, wk.upper())))
-                        if ck is not None and ck in d: setattr(self, ck.upper(), self._num(d.get(ck), getattr(self, ck.upper())))
-        except Exception:
-            pass  # 文件异常 → 回退类属性默认值
+                if not isinstance(d, dict):
+                    continue
+                for wk, ck, _, _ in self.THRESHOLD_MAP:
+                    if wk in d: setattr(self, wk.upper(), self._num(d.get(wk), getattr(self, wk.upper())))
+                    if ck is not None and ck in d: setattr(self, ck.upper(), self._num(d.get(ck), getattr(self, ck.upper())))
+                break
+            except Exception:
+                continue  # 该候选异常 → 继续下一个候选
         if not os.path.exists(p):
             try:
-                factory = self._threshold_factory_path()
+                os.makedirs(os.path.dirname(p), exist_ok=True)
                 if os.path.exists(factory):
                     # 出厂默认（随包只读）作种子 → 用户自定义落 DATA_DIR，升级不丢
-                    os.makedirs(os.path.dirname(p), exist_ok=True)
                     shutil.copyfile(factory, p)
                 else:
                     self._save_thresholds(self._current_threshold_dict())

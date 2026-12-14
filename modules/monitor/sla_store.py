@@ -44,7 +44,8 @@ from modules.core import paths
 # SLA 库一律以 modules.core.paths.DATA_DIR 为准，禁止用 __file__ 上溯推算：
 # frozen 打包下 __file__ 上溯得到 <exe>/_internal，会把 SLA 历史写进分发包
 # 内部，手动覆盖解压升级即丢（历史数据无损的根因之一）。
-# DATA_DIR 支持 DBCHECK_DATA_DIR 环境变量，Docker 下即挂载卷 /app/data。
+# DATA_DIR 支持 DBCHECK_DATA_DIR 环境变量（指向数据根或 data 目录本身均可识别），
+# Docker 默认落点即挂载卷 /app/data。
 DB_PATH = str(paths.DATA_DIR / 'sla_history.db')
 
 RETENTION_DAYS = int(os.environ.get('DBCHECK_SLA_RETENTION_DAYS', '90'))

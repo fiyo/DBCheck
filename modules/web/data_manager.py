@@ -39,7 +39,9 @@ CRITICAL_FILES = [
     {'path': '.db_key', 'name': '密码加密密钥', 'category': 'security', 'required': True},
     {'path': 'user_db/um_rbac.db', 'name': 'RBAC权限管理数据库', 'category': 'security', 'required': True},
     # ── 监控历史（手动升级无损保障，SLA/趋势数据的持久化落点）──
-    {'path': 'sla_history.db', 'name': 'SLA在线率历史(心跳/故障事件)', 'category': 'monitoring', 'required': True},
+    # 监控库均为运行时按需创建：新装或尚未开始采集时不存在属正常状态，
+    # 因此全部 required=False，避免备份接口与升级检查把它们误判为缺失文件。
+    {'path': 'sla_history.db', 'name': 'SLA在线率历史(心跳/故障事件)', 'category': 'monitoring', 'required': False},
     {'path': 'monitor_history.db', 'name': '大屏指标快照历史', 'category': 'monitoring', 'required': False},
     {'path': 'maintenance.db', 'name': '维护窗口记录', 'category': 'monitoring', 'required': False},
     {'path': 'pro_metrics.db', 'name': 'Pro指标历史(趋势)', 'category': 'monitoring', 'required': False},
@@ -173,7 +175,10 @@ def backup_data(backup_name: str = None) -> Dict[str, Any]:
     for item in CRITICAL_FILES:
         src = os.path.join(BASE_DIR, item['path'])
         if not os.path.exists(src):
-            errors.append(f"{item['path']}: 文件不存在")
+            # 可选数据文件（监控历史库等）不存在属正常状态：跳过但不记错误，
+            # 否则 success 会因 errors 非空恒为 False，备份接口不可用。
+            if item.get('required'):
+                errors.append(f"{item['path']}: 文件不存在")
             continue
         # WAL 库先 checkpoint，保证主文件含全部已提交数据
         _checkpoint_sqlite_file(src)
@@ -363,11 +368,16 @@ def restore_data(backup_name: str, selected_items: List[str] = None) -> Dict[str
             meta = json.load(f)
 
     # 确定要还原的项目
+    auto_all = not selected_items
     if selected_items:
         items_to_restore = selected_items
     else:
         all_items = [f['path'] for f in CRITICAL_FILES] + [d['path'] for d in CRITICAL_DIRS]
         items_to_restore = all_items
+    # 可选数据文件在旧版备份中缺失属正常：#97 新增的 4 个监控历史库，
+    # 旧版 CRITICAL_FILES 里本就没有，自动全量还原时跳过而不记错误。
+    required_map = {i['path']: bool(i.get('required'))
+                    for i in CRITICAL_FILES + CRITICAL_DIRS}
 
     restored = []
     skipped = []
@@ -379,8 +389,18 @@ def restore_data(backup_name: str, selected_items: List[str] = None) -> Dict[str
         dst = os.path.join(BASE_DIR, item_path)
 
         if not os.path.exists(src):
-            errors.append(f"{item_path}: 备份中不存在此文件")
-            continue
+            # 兼容旧布局备份：CRITICAL_FILES 路径由 'data/xxx.db' 改为
+            # 相对 DATA_DIR 的 'xxx.db'（#97），旧备份目录里仍带 data/ 前缀。
+            # 还原目标始终用新布局 item_path，只回退备份源路径。
+            legacy_src = os.path.join(backup_dir, 'data', item_path)
+            if os.path.exists(legacy_src):
+                src = legacy_src
+            elif auto_all and item_path in required_map and not required_map[item_path]:
+                skipped.append(item_path)
+                continue
+            else:
+                errors.append(f"{item_path}: 备份中不存在此文件")
+                continue
 
         try:
             if os.path.isdir(src):

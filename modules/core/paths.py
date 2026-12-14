@@ -64,19 +64,50 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 # 旧数据在首次启动时由 ensure_data_dir_migrated() 一次性迁到新位置（幂等）。
 #
 # 数据根优先级（手动升级场景的数据无损保障）：
-#   1. 环境变量 ``DBCHECK_DATA_DIR`` —— 显式指定可写数据根，跨部署形态统一
+#   1. 环境变量 ``DBCHECK_DATA_DIR`` —— 显式指定可写数据位置，跨部署形态统一
 #      （Docker 卷、自定义安装盘、离线升级、测试沙箱都可用它把数据钉在固定位置）；
 #   2. frozen 打包版 —— exe 同级 <exe>/data；
 #   3. 开发/源码运行 —— 项目根 ./data。
-_env_data_root = os.environ.get("DBCHECK_DATA_DIR", "").strip()
-if _env_data_root:
-    DATA_ROOT = Path(_env_data_root).resolve()
-elif getattr(sys, "frozen", False):
-    DATA_ROOT = Path(sys.executable).resolve().parent
-else:
-    DATA_ROOT = PROJECT_ROOT
+#
+# ``DBCHECK_DATA_DIR`` 兼容两种口径（避免 Docker 卷直接挂到 /app/data 时被
+# 追加成 /app/data/data 的意外嵌套）：
+#   - 指向**数据根**（如 /app、D:\\RaccoonX）→ 数据目录 = <根>/data；
+#   - 直接指向**数据目录**（目录名为 data，或目录内已有运行时数据文件）
+#     → 数据目录 = 该路径本身，数据根 = 其父目录。
+# 未设置时与 #66 完全一致：frozen = exe 同级，源码 = 项目根，数据目录 = 根/data。
+_DATA_DIR_MARKERS = (
+    'instances.db', 'um_rbac.db', 'inspection.db', 'sla_history.db',
+    'monitor_history.db', 'dbc_config.json', 'monitor_thresholds.json',
+    'subscription_state.json', 'scheduler_jobs.json',
+)
 
-DATA_DIR = DATA_ROOT / "data"
+
+def _looks_like_data_dir(p: Path) -> bool:
+    """环境变量指向的目录是否已经是数据目录（而非数据根）。"""
+    if p.name.lower() == 'data':
+        return True
+    try:
+        return p.is_dir() and any((p / n).is_file() for n in _DATA_DIR_MARKERS)
+    except OSError:
+        return False
+
+
+def _resolve_data_root():
+    """返回 (DATA_ROOT, DATA_DIR)，统一处理默认落点与环境变量两种口径。"""
+    env = os.environ.get("DBCHECK_DATA_DIR", "").strip()
+    if env:
+        p = Path(env).resolve()
+        if _looks_like_data_dir(p):
+            return p.parent, p
+        return p, p / "data"
+    if getattr(sys, "frozen", False):
+        root = Path(sys.executable).resolve().parent
+    else:
+        root = PROJECT_ROOT
+    return root, root / "data"
+
+
+DATA_ROOT, DATA_DIR = _resolve_data_root()
 PRO_DATA_DIR = DATA_DIR / "pro_data"
 REPORTS_DIR = DATA_DIR / "reports"
 BACKUPS_DIR = DATA_DIR / "backups"
@@ -174,12 +205,14 @@ def _is_nonempty_dir(p: Path) -> bool:
 def ensure_data_dir_migrated():
     """frozen 环境：把运行时数据从分发包内部迁到可写数据根（#66 / 手动升级无损）。
 
-    候选旧位置（按优先级依次探测，取第一个非空且目标为空的源）：
-      1. ``<exe>/_internal/data`` —— 最早的可写数据落点（随 zip 分发包被覆盖，
-         手动解压升级即丢 SLA/监控历史）；
-      2. ``<exe>/data``          —— #66 修复后的默认位置（仅当用户用
-         ``DBCHECK_DATA_DIR`` 显式改到别处、而这里仍有数据时才需要迁移）。
-    新位置：``DATA_DIR``（= ``DBCHECK_DATA_DIR`` 环境变量，或 exe 同级 data/）。
+    候选旧位置（按「新→旧」探测，取第一个非空且目标为空的源）：
+      1. ``<exe>/data``          —— #66 修复后的默认位置，数据较新（仅当用户用
+         ``DBCHECK_DATA_DIR`` 显式改到别处、而这里仍有数据时才需要迁移）；
+      2. ``<exe>/_internal/data`` —— 最早的可写数据落点（随 zip 分发包被覆盖，
+         手动解压升级即丢 SLA/监控历史）。两个候选并存时优先较新的 exe 同级，
+         避免把旧数据当成用户当前数据。
+    新位置：``DATA_DIR``（由 ``DBCHECK_DATA_DIR`` 或默认数据根推导，见
+    ``_resolve_data_root()``；exe 同级 data/ 是默认落点）。
 
     幂等：目标已存在且非空时不做任何事（不覆盖用户新数据）；
     仅打包版生效；开发版数据本来就在项目根，无需迁移。
@@ -188,10 +221,13 @@ def ensure_data_dir_migrated():
         return False
     try:
         new_dir = DATA_DIR.resolve()
-        candidates = [(PROJECT_ROOT / "data").resolve()]
-        exe_sibling = (Path(sys.executable).resolve().parent / "data")
-        if exe_sibling.resolve() != new_dir:
-            candidates.append(exe_sibling.resolve())
+        exe_sibling = (Path(sys.executable).resolve().parent / "data").resolve()
+        legacy_internal = (PROJECT_ROOT / "data").resolve()
+        # 顺序按数据新旧：#66 之后的 exe 同级优先于分发包内部的旧落点。
+        candidates = []
+        for old_dir in (exe_sibling, legacy_internal):
+            if old_dir != new_dir and old_dir not in candidates:
+                candidates.append(old_dir)
         for old_dir in candidates:
             if old_dir == new_dir or not _is_nonempty_dir(old_dir):
                 continue
@@ -216,7 +252,10 @@ def ensure_data_dir_migrated():
 # 统计从零开始。两库现已统一锚定 DATA_DIR；本函数把旧位置遗留的历史数据
 # 一次性、幂等地搬迁/合并到新位置，保证升级前后历史完整、不重复统计。
 MONITOR_HISTORY_DB_NAMES = ('sla_history.db', 'monitor_history.db')
-MONITOR_MIGRATION_MARKER = DATA_DIR / '.monitor_legacy_migration.json'
+# 迁移标记：文件名常量供 ensure_monitor_history_migrated 按任意 data_dir 拼装，
+# Path 常量给出默认位置，便于管理/回归脚本引用（不再是未使用的死常量）。
+MONITOR_MIGRATION_MARKER_NAME = '.monitor_legacy_migration.json'
+MONITOR_MIGRATION_MARKER = DATA_DIR / MONITOR_MIGRATION_MARKER_NAME
 
 
 def _merge_sqlite_db(src_path: str, dst_path: str) -> dict:
@@ -228,7 +267,10 @@ def _merge_sqlite_db(src_path: str, dst_path: str) -> dict:
       按整行 NOT EXISTS 去重：旧库故障事件全部保留（新 id），且重复
       运行不产生重复行；
     - 无主键表（如 samples）→ 直插，幂等性由迁移标记文件保证；
-    - src 独有而 dst 缺少的表：整表复制（CREATE TABLE AS SELECT）。
+    - src 独有而 dst 缺少的表：用 src 的 CREATE 语句重建（保留主键/约束
+      语义，CREATE TABLE AS SELECT 会丢主键）再整表插入；
+    - 两库同名表列取交集：src 因 schema 演进多出的列不会让 INSERT 报
+      "no column named ..."，避免该库每轮启动迁移反复失败。
     返回 {表名: 合并策略} 供日志/测试断言。
     """
     import sqlite3
@@ -236,30 +278,45 @@ def _merge_sqlite_db(src_path: str, dst_path: str) -> dict:
     conn = sqlite3.connect(dst_path)
     try:
         conn.execute("ATTACH DATABASE ? AS src", (src_path,))
+        # 必须显式限定数据库：不加前缀的 sqlite_master 取的是 main(dst)，
+        # 会让循环只遍历目标库的表、src 独有表永远不会被复制。
         dst_tables = {r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'")}
+            "SELECT name FROM main.sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%'")}
         src_tables = [r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' "
+            "SELECT name FROM src.sqlite_master WHERE type='table' "
             "AND name NOT LIKE 'sqlite_%'")]
         for name in src_tables:
             if name not in dst_tables:
-                # dst 缺表：按 src 结构整表建出来（保留源表结构语义）
-                conn.execute('CREATE TABLE IF NOT EXISTS main.[%s] AS '
-                             'SELECT * FROM src.[%s]' % (name, name))
+                row = conn.execute(
+                    "SELECT sql FROM src.sqlite_master WHERE type='table' "
+                    "AND name=?", (name,)).fetchone()
+                create_sql = row[0] if row and row[0] else None
+                if not create_sql:
+                    # 极少数无 CREATE 语句的表（如虚拟表）退化为结构复制
+                    conn.execute('CREATE TABLE main.[%s] AS '
+                                 'SELECT * FROM src.[%s]' % (name, name))
+                    result[name] = 'create_table_as'
+                    continue
+                conn.execute(create_sql)
+                conn.execute('INSERT INTO main.[%s] SELECT * FROM src.[%s]'
+                             % (name, name))
                 result[name] = 'create_table'
                 continue
-            info = conn.execute('PRAGMA src.table_info([%s])' % name).fetchall()
-            src_cols = [r[1] for r in info]
-            if not src_cols:
+            src_info = conn.execute('PRAGMA src.table_info([%s])' % name).fetchall()
+            main_info = conn.execute('PRAGMA main.table_info([%s])' % name).fetchall()
+            main_cols = [r[1] for r in main_info]
+            cols = [r[1] for r in src_info if r[1] in main_cols]
+            if not cols:
                 result[name] = 'skipped_no_columns'
                 continue
-            col_list = ', '.join('[%s]' % c for c in src_cols)
-            pk_cols = [r[1] for r in info if r[5]]
+            col_list = ', '.join('[%s]' % c for c in cols)
+            pk_cols = [r[1] for r in main_info if r[5]]
             single_int_pk = (len(pk_cols) == 1 and any(
-                r[2].upper() == 'INTEGER' for r in info if r[1] == pk_cols[0]))
+                r[2].upper() == 'INTEGER' for r in main_info if r[1] == pk_cols[0]))
             if single_int_pk:
                 # 不携带旧主键：由目标库自增分配新 id，旧行全保留
-                ins_cols = [c for c in src_cols if c != pk_cols[0]]
+                ins_cols = [c for c in cols if c != pk_cols[0]]
                 if ins_cols:
                     ins_list = ', '.join('[%s]' % c for c in ins_cols)
                     sel_list = ', '.join('s.[%s]' % c for c in ins_cols)
@@ -270,8 +327,9 @@ def _merge_sqlite_db(src_path: str, dst_path: str) -> dict:
                             'FROM main.[%s] m WHERE %s)'
                             % (name, ins_list, sel_list, name, name, cond))
                 else:
-                    stmt = ('INSERT INTO main.[%s] SELECT * FROM src.[%s]'
-                            % (name, name))
+                    stmt = ('INSERT INTO main.[%s] ([%s]) SELECT [%s] '
+                            'FROM src.[%s]'
+                            % (name, pk_cols[0], pk_cols[0], name))
                 conn.execute(stmt)
                 result[name] = 'insert_dedup'
             else:
@@ -312,7 +370,7 @@ def ensure_monitor_history_migrated(data_dir=None, legacy_dir=None):
     """
     data_dir = Path(data_dir) if data_dir else DATA_DIR
     legacy_dir = Path(legacy_dir) if legacy_dir else (PROJECT_ROOT / 'data')
-    marker_path = data_dir / '.monitor_legacy_migration.json'
+    marker_path = data_dir / MONITOR_MIGRATION_MARKER_NAME
     result = {}
     if data_dir.resolve() == legacy_dir.resolve():
         return {n: 'skipped_same_dir' for n in MONITOR_HISTORY_DB_NAMES}

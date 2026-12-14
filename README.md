@@ -1212,6 +1212,31 @@ cd dist
 
 ---
 
+# 💾 Runtime Data Directory and Upgrades
+
+All runtime data (instance configs, users and permissions, encryption key, inspection and monitoring history, reports, scheduled jobs, user-defined thresholds, etc.) lives in a single `data/` directory, separate from the application itself, so replacing the distribution on upgrade does not reset it:
+
+| Form | Default data directory |
+| --- | --- |
+| Windows / macOS packaged build | `data/` next to the executable |
+| Docker | `/app/data` inside the image (mount a volume) |
+| Source install | `data/` at the project root |
+
+Set `DBCHECK_DATA_DIR` to pin the data location. **Both forms are accepted** (so mounting a volume directly at `/app/data` does not produce `/app/data/data`):
+
+```bash
+# Point at the data root -> data directory = <root>/data
+export DBCHECK_DATA_DIR=/srv/raccoonx
+
+# Point at the data directory itself (named data, or already containing
+# runtime data files) -> no extra /data is appended
+export DBCHECK_DATA_DIR=/srv/raccoonx/data
+```
+
+On first launch of a packaged build, data left in legacy locations is migrated idempotently: `data/` next to the executable first, then `<exe>/_internal/data` inside the distribution. When both the old and new SLA/monitor history databases exist, rows are merged with primary-key deduplication, the legacy database is kept as `*.migrated_bak`, and the `.monitor_legacy_migration.json` marker prevents double counting. WAL sidecars and threshold configs are preserved as well. Regression scripts: `scripts/verify_pr97_monitor_history_migration.py` and `scripts/verify_issue66_frozen_data_dir.py`.
+
+---
+
 # 🧩 Environment Quick Reference
 
 | Database                           | Python Driver       | Extra Dependencies         |

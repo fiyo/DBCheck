@@ -526,9 +526,16 @@ def _service_thresholds() -> dict:
         for p in candidates:
             if not os.path.exists(p):
                 continue
-            with open(p, 'r', encoding='utf-8') as f:
-                raw = json.load(f)
-            break
+            # 逐候选独立容错：用户副本损坏（半写入/编码错/权限问题）时
+            # 继续尝试随包出厂默认，而不是整份配置退回内置常量。
+            try:
+                with open(p, 'r', encoding='utf-8') as f:
+                    cand = json.load(f)
+            except Exception:
+                continue
+            if isinstance(cand, dict):
+                raw = cand
+                break
         if isinstance(raw, dict):
             for key in cfg:
                 if key not in raw:

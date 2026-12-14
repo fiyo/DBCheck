@@ -1198,6 +1198,30 @@ cd dist
 
 ---
 
+# 💾 运行时数据目录与升级
+
+运行时数据（数据源配置、用户与权限、加密密钥、巡检与监控历史、报告、定时任务、用户自定义阈值等）统一落在 `data/`，与程序本体分离，覆盖式升级不会清零：
+
+| 形态 | 默认数据目录 |
+| --- | --- |
+| Windows / macOS 打包版 | exe 同级 `data/` |
+| Docker | 镜像内 `/app/data`（建议挂载卷） |
+| 源码运行 | 项目根 `data/` |
+
+用 `DBCHECK_DATA_DIR` 可显式指定数据位置，**两种写法都支持**（避免把卷直接挂到 `/app/data` 时被追加成 `/app/data/data`）：
+
+```bash
+# 指向数据根 → 数据目录 = <根>/data
+export DBCHECK_DATA_DIR=/srv/raccoonx
+
+# 直接指向数据目录（目录名为 data，或目录内已有运行时数据文件）→ 不再追加 /data
+export DBCHECK_DATA_DIR=/srv/raccoonx/data
+```
+
+打包版首次启动会幂等迁移旧位置遗留的数据：优先 exe 同级 `data/`，其次分发包内部 `<exe>/_internal/data`；两处并存时，SLA 在线率、故障事件与大屏趋势采样按主键去重合并，旧库保留为 `*.migrated_bak`，迁移标记 `.monitor_legacy_migration.json` 保证不重复统计。WAL sidecar 与阈值配置一并保留。回归脚本见 `scripts/verify_pr97_monitor_history_migration.py` 与 `scripts/verify_issue66_frozen_data_dir.py`。
+
+---
+
 # 🧩 环境要求速查
 
 | 数据库                             | Python 驱动         | 额外依赖                   |
