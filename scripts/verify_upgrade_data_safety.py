@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
+# Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
+
 """升级/回滚/还原链路「用户数据零损伤」不变量专项验证。
 
 针对 issue：用户担心一键升级会把用户库清空。本脚本用沙箱实证以下红线：
