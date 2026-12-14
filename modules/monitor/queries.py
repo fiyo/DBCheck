@@ -78,13 +78,16 @@ LIMIT 30
 # ═══════════════════════════════════════════════════════════════
 # PostgreSQL / IvorySQL
 # ═══════════════════════════════════════════════════════════════
+# pg_stat_statements 的 *_exec_time 是 double precision；PG 只有
+# round(numeric, int) 与 round(double precision)，双精度取小数位必须显式
+# cast 成 numeric，否则报 42883（#96 中第 11 条 ERROR）。
 PG_SLOW_QUERY_SQL = """
 SELECT
     SUBSTRING(q.query, 1, 200) AS sql_text,
-    ROUND(q.mean_exec_time / 1000, 3) AS avg_time_s,
-    ROUND(q.max_exec_time / 1000, 3) AS max_time_s,
+    ROUND((q.mean_exec_time / 1000)::numeric, 3) AS avg_time_s,
+    ROUND((q.max_exec_time / 1000)::numeric, 3) AS max_time_s,
     q.calls AS exec_count,
-    ROUND(q.total_exec_time / 1000, 3) AS total_time_s,
+    ROUND((q.total_exec_time / 1000)::numeric, 3) AS total_time_s,
     q.dbid,
     q.queryid::text AS digest
 FROM pg_stat_statements q
@@ -488,6 +491,29 @@ def normalize_db_type(db_type):
     if dt.endswith('_jdbc') and dt[:-5] in SLOW_QUERY_TEMPLATES:
         return dt[:-5]
     return dt
+
+
+# ── 通用 SQL 模板隔离类型（#96 P1-1）──────────────────────────
+# 这些数据源的 monitor 模板键复用其它族（uxdb_jdbc → 'pg'），但库内核并不
+# 提供该族的系统视图：UXDB 2.x 不暴露 pg_catalog / pg_stat_*（见
+# metrics_collector._collect_uxdb 注释），而 pg 组的 CONNECTION_TEMPLATES /
+# SLOW_QUERY_TEMPLATES / MAX_CONN_QUERY_SQL / SCREEN_SQLS 全是
+# pg_stat_activity / pg_stat_statements / pg_settings / pg_locks / pg_database /
+# pg_stat_replication。复用键等于每轮把 10 条 PG 系统视图 SQL 发到 UXDB，
+# 在库端刷 ERROR（与 #96 中 PG 侧被塞入跨库 SQL 同构）。
+# 隔离口径（仅对 JDBC_ONLY 通道生效）：只执行该类型自己的首页深采 SQL，
+# 通用模板一律不下发；连接/慢查/大屏增量按「不支持的类型」能力缺失处理，
+# 绝不判宕机。注意 'uxdb'（非 _jdbc）归一成 pg 走原生驱动，不在此列。
+TEMPLATE_ISOLATED_TYPES = frozenset(('uxdb_jdbc',))
+
+
+def is_template_isolated(db_type):
+    """原始 db_type 是否需要隔离通用 SQL 模板（#96 P1-1）。
+
+    判定必须用**原始**类型，归一后的键（uxdb_jdbc → uxdb → pg）无法区分
+    与原生 uxdb / 标准 pg，正是这种「键复用」造成了跨库 SQL 下发。
+    """
+    return (db_type or '').strip().lower() in TEMPLATE_ISOLATED_TYPES
 
 
 SLOW_QUERY_TEMPLATES = {

@@ -22,6 +22,7 @@ import os
 import sys
 import threading
 import json
+import hashlib
 import logging
 from collections import deque
 from modules.pro.instance_manager import get_instance_manager
@@ -43,6 +44,131 @@ _log = logging.getLogger('dbcheck.monitor')
 JDBC_BATCH_DB_TYPES = frozenset(('gbase', 'db2', 'clickhouse'))
 JDBC_BATCH_TTL = 12.0        # 批量结果缓存时长（s），略短于采样间隔 15s
 JDBC_BATCH_TIMEOUT = 90      # 子进程硬超时（含 JVM 冷启动 4~10s）
+
+# ── 确定性不兼容 SQL 负缓存（#96 P1-3，兜底防回归）───────────
+# P0 已按 family 隔离深采 SQL、P1-1 已隔离模板键复用，正常路径不再出现
+# 跨库 SQL。本机制用于「万一又有人塞了不兼容 SQL」：库端只报错两轮，
+# 之后按 (实例, SQL) 跳过下发，避免 15s 一轮把错误日志放大几百倍。
+# 只缓存「对象/函数/列/schema 不存在」这类**确定性不兼容**；权限、超时、
+# 连接、认证、只读等临时或 DBA 可修复的错误一律不缓存，TTL 到期后自动
+# 重试一次（DBA 装上扩展/授权后能自愈），配置指纹变更立即整体失效。
+JDBC_NEGATIVE_TTL = 1800.0   # 30 分钟
+JDBC_NEGATIVE_HITS = 2       # 连续两轮确认，避免首次瞬时故障被误屏蔽
+_JDBC_NO_RETRY_MARKERS = (
+    '42p01', '42p02', '42703', '42883', '3f000', '3f005',  # 部分驱动带 SQLState
+    'does not exist', "doesn't exist", 'undefined table',
+    'undefined function', 'undefined column', 'relation "',
+    'ora-00942', 'ora-00904',          # Oracle 表/视图/列不存在
+    'invalid object name', 'invalid column name',  # SQL Server
+    'no such table', 'unknown table', 'unknown column',
+)
+_JDBC_NO_RETRY_EXCLUDES = (
+    'permission', 'denied', 'privilege', 'timeout', 'timed out',
+    'connection', 'refused', 'unavailable', 'shutdown', 'read-only',
+    'read only', 'authentication', 'login', 'password', 'network',
+    'ora-01031', 'ora-125', 'ora-12154', 'ora-01017',
+    '08006', '08001', 'deadlock', 'too many', 'busy', 'cancel',
+    'terminating', 'closed', 'aborted',
+)
+_JDBC_NEGATIVE_CACHE = {}     # {(iid, sql): {'ts','sig','msg','hits','active'}}
+_JDBC_NEGATIVE_LOCK = threading.Lock()
+
+
+def jdbc_config_signature(inst):
+    """数据源配置指纹：任一会改变 SQL 兼容性的字段变动即让该实例负缓存整体失效。
+
+    不含密码（密码变更不改变 SQL 兼容性，且避免把凭据摘要留在内存/日志里）。
+    """
+    keys = ('id', 'db_type', 'host', 'port', 'user', 'database', 'service_name',
+            'sid', 'use_sid', 'sysdba', 'jdbc_url', 'ssl', 'driver_version',
+            'gbase_server_name', 'ssh_tunnel', 'ssh_host', 'ssh_port', 'ssh_user')
+    parts = []
+    for k in keys:
+        v = inst.get(k)
+        parts.append('%s=%s' % (k, '' if v is None else str(v)))
+    return hashlib.sha256('|'.join(parts).encode('utf-8', 'replace')).hexdigest()[:16]
+
+
+def is_deterministic_incompatible(msg):
+    """是否为「对象/函数/列/schema 不存在」类确定性不兼容错误（#96 兜底判据）。
+
+    先判排除项：权限、超时、连接、认证、只读、负载等 DBA 可修复或临时故障
+    一律不算，避免负缓存把可恢复的故障永久屏蔽。
+    """
+    low = str(msg or '').lower()
+    if any(x in low for x in _JDBC_NO_RETRY_EXCLUDES):
+        return False
+    return any(x in low for x in _JDBC_NO_RETRY_MARKERS)
+
+
+def jdbc_negative_view(iid, sig, sqls):
+    """返回 (live, skipped)：本轮真正下发与命中负缓存的 SQL。
+
+    - 配置指纹变化 → 该实例全部负缓存失效（DBA 装扩展/换版本后立即自愈）。
+    - active 且未过 TTL → 跳过下发，skipped 记录最近一次错误文案供回填。
+    - active 且已过 TTL → 放行重试一次（hits 置 HITS-1，再错一次即重新激活）。
+    - 长时间未达 HITS 的观察项自动清理，避免缓存无界增长。
+    """
+    now = time.time()
+    live, skipped = [], {}
+    with _JDBC_NEGATIVE_LOCK:
+        stale = [k for k, v in _JDBC_NEGATIVE_CACHE.items()
+                 if k[0] == iid and (v.get('sig') != sig
+                                     or (not v.get('active')
+                                         and now - v.get('ts', now) > JDBC_NEGATIVE_TTL))]
+        for k in stale:
+            del _JDBC_NEGATIVE_CACHE[k]
+        for s in sqls:
+            e = _JDBC_NEGATIVE_CACHE.get((iid, s))
+            if e and e.get('active'):
+                if now - e.get('ts', now) > JDBC_NEGATIVE_TTL:
+                    e['active'] = False
+                    e['hits'] = JDBC_NEGATIVE_HITS - 1
+                    e['ts'] = now
+                else:
+                    skipped[s] = e.get('msg') or '确定性不兼容 SQL'
+                    continue
+            live.append(s)
+    return live, skipped
+
+
+def jdbc_negative_error(msg):
+    """构造与真实 query 阶段失败同形状的回填错误（带「已按负缓存跳过」标记）。
+
+    下游 BatchResultConnection / 大屏按 tuple 判降级，形状必须完全一致，
+    否则会把「能力缺失」误判成「实例宕机」。
+    """
+    return ('__err__',
+            '确定性不兼容 SQL 已按负缓存跳过（%.0f 分钟后重试）: %s'
+            % (JDBC_NEGATIVE_TTL / 60, str(msg)[:160]),
+            'query')
+
+
+def jdbc_negative_record(iid, sig, sql, msg, ok=False):
+    """记录本轮一条 SQL 的执行结果，返回是否已进入 active（可跳过）状态。
+
+    成功执行即清除观察项（自愈）；非确定性错误清掉累计计数但不影响 active。
+    """
+    key = (iid, sql)
+    with _JDBC_NEGATIVE_LOCK:
+        e = _JDBC_NEGATIVE_CACHE.get(key)
+        if ok:
+            _JDBC_NEGATIVE_CACHE.pop(key, None)
+            return False
+        if not is_deterministic_incompatible(msg):
+            if e is not None and not e.get('active'):
+                del _JDBC_NEGATIVE_CACHE[key]
+            return False
+        now = time.time()
+        if e is None or e.get('sig') != sig:
+            e = {'ts': now, 'sig': sig, 'msg': '', 'hits': 0, 'active': False}
+            _JDBC_NEGATIVE_CACHE[key] = e
+        e['ts'] = now
+        e['msg'] = str(msg or '')[:300]
+        e['hits'] = e.get('hits', 0) + 1
+        if e['hits'] >= JDBC_NEGATIVE_HITS:
+            e['active'] = True
+        return bool(e['active'])
 
 # ── 必须全程 JDBC 的数据源（*_jdbc + 标准 pg）───────────────
 # 这些类型被用户配置成 *_jdbc 的原因就是「python 原生驱动连不上」（旧版
@@ -391,8 +517,11 @@ class MonitorEngine:
     # ═══════════════════════════════════════════════════════════
 
     @staticmethod
-    def _jdbc_batch_sqls(db_type):
-        """该类型一轮采集所需的全部 SQL（模板去重，主/备选全带上）。"""
+    def _jdbc_batch_sqls(db_type, raw_type=None):
+        """该类型一轮采集所需的全部 SQL（模板去重，主/备选全带上）。
+
+        ``raw_type`` 为原始数据源 db_type，用于覆盖复用模板键的类型（#96）。
+        """
         sqls, seen = [], set()
 
         def _add(s):
@@ -400,19 +529,28 @@ class MonitorEngine:
                 seen.add(s)
                 sqls.append(s)
 
-        for src in (mq.CONNECTION_TEMPLATES, mq.MAX_CONN_QUERY_SQL,
-                    mq.SLOW_QUERY_TEMPLATES, mq.SLOW_QUERY_FALLBACK_TEMPLATES):
-            _add(src.get(db_type))
-        # 大屏指标 SQL：family 条目为 {key: sql}，逐条带上（repl/repl8 同理）
-        fam_sqls = SCREEN_SQLS.get(db_type) or {}
-        for s in fam_sqls.values():
-            _add(s)
+        # #96 P1-1：模板键复用的类型（uxdb_jdbc → 'pg'）不得带通用模板。
+        # 用 db_type='pg' 去查 CONNECTION_TEMPLATES / SLOW_QUERY_TEMPLATES /
+        # SCREEN_SQLS 会拿到 10 条 PG 系统视图 SQL，而 UXDB 2.x 不暴露
+        # pg_catalog/pg_stat_* → 每轮库端刷 ERROR。这类类型只允许执行
+        # deep_metric_sqls_for() 给出的自家深采 SQL（ux_catalog.ux_stat_*）。
+        if not mq.is_template_isolated(raw_type or db_type):
+            for src in (mq.CONNECTION_TEMPLATES, mq.MAX_CONN_QUERY_SQL,
+                        mq.SLOW_QUERY_TEMPLATES, mq.SLOW_QUERY_FALLBACK_TEMPLATES):
+                _add(src.get(db_type))
+            # 大屏指标 SQL：family 条目为 {key: sql}，逐条带上（repl/repl8 同理）
+            fam_sqls = SCREEN_SQLS.get(db_type) or {}
+            for s in fam_sqls.values():
+                _add(s)
         # 首页深采 SQL：让 oracle_jdbc / uxdb_jdbc 的一轮采集只用**一次**
         # 批量子进程，首页指标由统一采集器从批量结果投影，不再单独 spawn
         # jdbc_metrics_cli（详见 unified_collector.BatchResultConnection）。
+        # #96：必须按 family 取子集，不能把全库类型的深采 SQL 无条件带入，
+        # 否则 PostgreSQL 每轮都会执行 v$ / ux_catalog / sys.dm_* 并在库端
+        # 产生 10 条 ERROR；raw_type 优先以兼容 uxdb_jdbc 复用 pg 模板键。
         try:
-            from modules.pro.metrics_collector import DEEP_METRIC_SQLS
-            for s in DEEP_METRIC_SQLS:
+            from modules.pro.metrics_collector import deep_metric_sqls_for
+            for s in deep_metric_sqls_for(db_type, raw_type):
                 _add(s)
         except Exception:
             pass
@@ -428,6 +566,17 @@ class MonitorEngine:
         *_jdbc 专属类型的连接器 id 与模板键不同（oracle_jdbc vs oracle）。
         """
         instance_id = inst.get('id')
+        # #96 P1-1 防御性兜底：隔离类型只允许查自家深采 SQL。即使有调用方
+        # 绕过统一采集器直接 run_query 一条 PG 模板 SQL，也不能触发批量子
+        # 进程 spawn、更不能把 pg_stat_* 发到 UXDB。文案带「不支持的类型」
+        # 让大屏按能力缺失（unsupported）处理，绝不误判成实例宕机。
+        raw_type = str(inst.get('db_type') or '').strip().lower()
+        if mq.is_template_isolated(raw_type):
+            allowed = self._jdbc_batch_sqls(
+                template_key or db_type, raw_type=raw_type)
+            if sql not in allowed:
+                raise MonitorQueryError(
+                    'query', '不支持的类型: %s 不提供该 SQL 的采集模板' % raw_type)
         cache = self._jdbc_cache.get(instance_id)
         if cache and time.time() - cache['ts'] <= JDBC_BATCH_TTL:
             return self._jdbc_pick(cache['res'], sql)
@@ -476,7 +625,18 @@ class MonitorEngine:
             cmd = [sys.executable, os.path.join(
                 str(PROJECT_ROOT), 'modules', 'monitor', 'jdbc_collect_cli.py')]
 
-        sqls = self._jdbc_batch_sqls(template_key or db_type)
+        sqls = self._jdbc_batch_sqls(
+            template_key or db_type,
+            raw_type=str(inst.get('db_type') or '').strip().lower())
+        # #96 P1-3：命中确定性不兼容负缓存的 SQL 不再下发，避免每轮在库端
+        # 重复刷 ERROR；跳过项稍后按相同 ('__err__', msg, 'query') 形状回填，
+        # BatchResultConnection / 大屏的降级语义与真实失败完全一致。
+        iid = inst.get('id')
+        sig = jdbc_config_signature(inst)
+        live, skipped = jdbc_negative_view(iid, sig, sqls)
+        if not live:
+            # 本轮 SQL 全部命中负缓存：连子进程都不必 spawn（省一次 JVM 冷启动）
+            return {s: jdbc_negative_error(msg) for s, msg in skipped.items()}
         payload = {
             'db_type': db_type,
             'host': inst.get('host'),
@@ -508,7 +668,7 @@ class MonitorEngine:
             'ssh_password': inst.get('ssh_password') or '',
             'ssh_key_file':  inst.get('ssh_key_file') or '',
             'ssh_key_password': inst.get('ssh_key_password') or '',
-            'queries': sqls,
+            'queries': live,
         }
 
         _in_fd, _in_path = _tf.mkstemp(prefix='dbc_mjdbc_in_', suffix='.json')
@@ -563,7 +723,7 @@ class MonitorEngine:
 
             fatal = (data or {}).get('fatal')
             res = {}
-            for i, s in enumerate(sqls):
+            for i, s in enumerate(live):
                 entry = (data or {}).get('q%d' % i)
                 if fatal:
                     res[s] = ('__err__', fatal, 'connect')
@@ -573,6 +733,19 @@ class MonitorEngine:
                               (entry or {}).get('stage') or 'connect')
                 else:
                     res[s] = entry.get('rows') or []
+            # 负缓存命中项：不 spawn 也不下发，但回填同样的错误形状，下游
+            # 投影/降级行为不变；文案明确标注「已跳过」便于排障区分。
+            for s, msg in skipped.items():
+                res[s] = jdbc_negative_error(msg)
+            # 只把 query 阶段的错误纳入判据；connect / 超时等一律不计，
+            # 成功执行的 SQL 立即清除观察项（DBA 装扩展后可自愈）。
+            for s in live:
+                entry = res[s]
+                if isinstance(entry, tuple):
+                    if len(entry) > 2 and entry[2] == 'query':
+                        jdbc_negative_record(iid, sig, s, entry[1])
+                else:
+                    jdbc_negative_record(iid, sig, s, None, ok=True)
             return res
         finally:
             for p in (_in_path, _out_path):

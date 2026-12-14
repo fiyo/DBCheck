@@ -435,7 +435,7 @@ class UnifiedCollector:
             if raw in JDBC_ONLY_TYPES:
                 # 一次 JDBC 批量子进程：连接/慢查/大屏 SQL + 首页深采 SQL
                 conn_type, tmpl_key = JDBC_ONLY_TYPES[raw]
-                sqls = engine._jdbc_batch_sqls(tmpl_key)
+                sqls = engine._jdbc_batch_sqls(tmpl_key, raw_type=raw)
                 if sqls:
                     engine._jdbc_query(inst, conn_type, sqls[0],
                                        template_key=tmpl_key)
@@ -497,17 +497,29 @@ class UnifiedCollector:
                 home['probe_skipped'] = 'ssh_tunnel'
 
             # ── 3) 连接数 / 会话、慢查询（命中 scope 或 JDBC 缓存）──
-            try:
-                conn_d = engine._collect_conn(iid, norm, label)
-            except Exception as e:
-                conn_d = {'data': [], 'error': str(e), 'total': 0,
-                          'max_conn': 0, 'connections': {}, 'usage_pct': 0,
-                          'ts': time.time(), 'db_type': norm, 'label': label}
-            try:
-                slow_d = engine._collect_slow(iid, norm, label)
-            except Exception as e:
-                slow_d = {'data': [], 'error': str(e), 'ts': time.time(),
+            if mq.is_template_isolated(raw):
+                # #96 P1-1：模板键复用的类型（uxdb_jdbc → pg）不提供 PG 的
+                # 连接/慢查系统视图，按能力缺失直接落结构，避免每轮打
+                # warning、也绝不把 pg_stat_* 下发到库端。首页深采（第 2 步）
+                # 走 ux_catalog.ux_stat_database，不受影响。
+                conn_d = {'data': [], 'error': '不支持的类型: %s' % raw,
+                          'total': 0, 'max_conn': 0, 'connections': {},
+                          'usage_pct': 0, 'ts': time.time(),
                           'db_type': norm, 'label': label}
+                slow_d = {'data': [], 'error': '不支持的类型: %s' % raw,
+                          'ts': time.time(), 'db_type': norm, 'label': label}
+            else:
+                try:
+                    conn_d = engine._collect_conn(iid, norm, label)
+                except Exception as e:
+                    conn_d = {'data': [], 'error': str(e), 'total': 0,
+                              'max_conn': 0, 'connections': {}, 'usage_pct': 0,
+                              'ts': time.time(), 'db_type': norm, 'label': label}
+                try:
+                    slow_d = engine._collect_slow(iid, norm, label)
+                except Exception as e:
+                    slow_d = {'data': [], 'error': str(e), 'ts': time.time(),
+                              'db_type': norm, 'label': label}
 
             # ── 4) 大屏快照（含 SCREEN_SQLS 增量与容量）─────────
             if native_data is not None:

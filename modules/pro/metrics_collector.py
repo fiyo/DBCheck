@@ -124,24 +124,80 @@ SQLSERVER_IO_SQL = (
     "SELECT SUM(num_of_reads), SUM(num_of_writes), SUM(num_of_bytes_read), "
     "SUM(num_of_bytes_written) FROM sys.dm_io_virtual_file_stats(NULL, NULL)"
 )
-DEEP_METRIC_SQLS = (
+# ── 按 family 严格隔离（issue #96）───────────────────────────
+# 修复：此前 _jdbc_batch_sqls 无条件把全部深采 SQL 塞进每轮批量子进程，
+# 导致 PostgreSQL 周期性执行 Oracle / UXDB / SQL Server 的表与函数，
+# 每轮 10 条 ERROR，15s 采样间隔下数据库日志放大约 300 倍。
+# ⚠️ 所有字面量保持不变：批量结果以 SQL 文本为键，且与各 _collect_* 里的
+#    字面量逐字一致，任何漂移都会让 BatchResultConnection 投影丢指标。
+# #96 P1-2：Oracle 组只保留 _collect_oracle 真正投影的 3 条。原组里另有
+# 3 条历史候选 SQL（见下），它们在 Oracle 上能执行成功却从不写入任何指标，
+# 每轮白跑 3 次；按 family 隔离后其它库已不再受它们影响，这里彻底收口。
+ORACLE_DEEP_SQLS = (
     "SELECT * FROM v$sysstat",
     "SELECT count(*) FROM v$session WHERE type = 'USER'",
     "SELECT count(*) FROM v$session WHERE username IS NOT NULL",
+)
+# 历史候选：早期会话数/活跃数口径迭代留下的备选 SQL，_collect_oracle 已
+# 统一走「type='USER' → username IS NOT NULL」两级兜底，不再使用它们。
+# 仅作版本演进记录，**不得**并入 DEEP_METRIC_SQLS_BY_FAMILY / DEEP_METRIC_SQLS，
+# 否则每轮 JDBC 批量子进程又会多跑 3 条无效查询。
+ORACLE_LEGACY_CANDIDATE_SQLS = (
     "SELECT count(*) FROM v$session WHERE state = 'ACTIVE'",
     "SELECT count(*) FROM v$session WHERE state <> 'INACTIVE'",
     "SELECT count(*) FROM v$session",
+)
+PG_DEEP_SQLS = (
     "SELECT numbackends, xact_commit, xact_rollback, blks_read, blks_hit, "
     "deadlocks, conflicts FROM pg_stat_database WHERE datname = current_database()",
+    "SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp()))::float",
+)
+UXDB_DEEP_SQLS = (
     "SELECT numbackends, xact_commit, xact_rollback, blks_read, blks_hit, "
     "deadlocks, conflicts FROM ux_catalog.ux_stat_database",
-    "SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp()))::float",
-    # SQL Server 深采（sqlserver_jdbc 走 JDBC 批量子进程，由 BatchResultConnection
-    # 投影，必须把字面量一并放进批量集合，否则首页深采吞吐/IO 指标全空）
+)
+# SQL Server 深采（sqlserver_jdbc 走 JDBC 批量子进程，由 BatchResultConnection
+# 投影，必须把字面量一并放进批量集合，否则首页深采吞吐/IO 指标全空）
+SQLSERVER_DEEP_SQLS = (
     SQLSERVER_SESSIONS_SQL,
     SQLSERVER_PERF_COUNTERS_SQL,
     SQLSERVER_IO_SQL,
 )
+DEEP_METRIC_SQLS_BY_FAMILY = {
+    'oracle': ORACLE_DEEP_SQLS,
+    'pg': PG_DEEP_SQLS,
+    'uxdb': UXDB_DEEP_SQLS,
+    'sqlserver': SQLSERVER_DEEP_SQLS,
+}
+# 兼容旧引用（全量集合，仅供自检/脚本；采集链路一律走 deep_metric_sqls_for）
+DEEP_METRIC_SQLS = (ORACLE_DEEP_SQLS + PG_DEEP_SQLS + UXDB_DEEP_SQLS
+                    + SQLSERVER_DEEP_SQLS)
+
+# 原始数据源类型优先：uxdb_jdbc 的模板键复用 'pg'，只看模板键会把 UXDB 的
+# ux_catalog 深采 SQL 换成 pg_stat_database，首页指标全空。
+_DEEP_FAMILY_BY_RAW = {
+    'oracle_jdbc': 'oracle', 'oracle': 'oracle',
+    'uxdb_jdbc': 'uxdb', 'uxdb': 'uxdb',
+    'sqlserver_jdbc': 'sqlserver', 'sqlserver': 'sqlserver', 'mssql': 'sqlserver',
+    'pg': 'pg', 'postgresql': 'pg',
+}
+_DEEP_FAMILY_BY_KEY = {
+    'oracle': 'oracle', 'pg': 'pg', 'postgresql': 'pg', 'uxdb': 'uxdb',
+    'sqlserver': 'sqlserver', 'mssql': 'sqlserver',
+}
+
+
+def deep_metric_sqls_for(db_type, raw_type=None):
+    """该类型本轮批量采集应执行的首页深采 SQL（严格按 family 隔离，#96）。
+
+    db_type: 归一模板键（oracle/pg/sqlserver 等，见 engine.JDBC_ONLY_TYPES）；
+    raw_type: 原始数据源 db_type，优先用于覆盖模板键复用的类型。
+    不支持的类型返回空 tuple，绝不降级为全量集合。
+    """
+    fam = _DEEP_FAMILY_BY_RAW.get(str(raw_type or '').strip().lower())
+    if not fam:
+        fam = _DEEP_FAMILY_BY_KEY.get(str(db_type or '').strip().lower())
+    return DEEP_METRIC_SQLS_BY_FAMILY.get(fam, ())
 
 # ── 统计项名称 → 规范指标键 的跨版本映射 ──────────────────
 # 用于 Oracle / 达梦 等「按名称取计数器」的场景。

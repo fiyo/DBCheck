@@ -35,7 +35,7 @@ from datetime import datetime
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from modules.monitor.queries import normalize_db_type
+from modules.monitor.queries import normalize_db_type, is_template_isolated
 from modules.monitor import history_store  # 历史回放存储层（P2-4，仅非敏感白名单字段落库）
 from modules.monitor.native_collect import NATIVE_DB_TYPES, collect_native
 
@@ -500,7 +500,10 @@ def collect_extra(engine, instance_id, db_type):
                             'open_mode': None, 'instance_name': None,
                             'instance_number': None, 'dests': None,
                             'transport_lag_s': None, 'apply_lag_s': None}
-    if not sqls:
+    # #96 P1-1：模板键复用族的类型（uxdb_jdbc 复用 pg）不提供该族的大屏
+    # 系统视图，按能力缺失直接返回；否则每轮 q('stat') 等 4 条 PG SQL 都会
+    # 经 engine.run_query 下发到 UXDB，并在库端刷 ERROR、误报 stat_failed。
+    if not sqls or is_template_isolated(db_type):
         return counters, extras
 
     def q(key):
