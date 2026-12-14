@@ -525,6 +525,8 @@ def start_upgrade(target_tag=None, channel=version_checker.CHANNEL_RELEASE,
 
         # 3. 取得发行包
         upgrade_id = store.new_upgrade_id()
+        _write_progress(phase='verifying', upgrade_id=upgrade_id,
+                        from_version=current_version)
         if source == 'upload':
             # P1 修复：路径限定 UPLOADS_DIR + 强制 .sha256 校验
             pkg, expected_digest = resolve_upload_package(package_path)
@@ -571,6 +573,8 @@ def start_upgrade(target_tag=None, channel=version_checker.CHANNEL_RELEASE,
         # 4. 一致性备份（强制；失败即中止）—— #97 已修复 backup_data 对新装
         #    环境可选监控库缺失的误判；这里必须读 success/errors，
         #    backup_data 没有 ok 字段，用 ok 判定会把失败静默放行。
+        _write_progress(phase='backing_up', upgrade_id=upgrade_id,
+                        from_version=current_version, to_version=to_version)
         backup_name = f'pre_upgrade_{upgrade_id}'
         try:
             backup_result = backup_data(backup_name=backup_name)

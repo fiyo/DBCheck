@@ -696,6 +696,9 @@ def main(argv=None):
         stage_root = Path(install_root) / f'.update_new_{args.history_id}'
         try:
             _write_monitor_heartbeats()
+            upgrader.write_progress(phase='extracting', upgrade_id=args.history_id,
+                                    from_version=args.from_version,
+                                    to_version=args.to_version)
             _extract_package(args.package, args.expected_sha256, stage_root)
             switch_exe = Path(stage_root) / (
                 'dbcheck.exe' if os.name == 'nt' else 'dbcheck')
@@ -710,7 +713,7 @@ def main(argv=None):
             _finish(args.history_id, store.STATUS_FAILED, f'升级包暂存失败：{e}')
             _log(f'升级包暂存失败：{e}')
             return 1
-        upgrader.write_progress(phase='upgrading', upgrade_id=args.history_id,
+        upgrader.write_progress(phase='switching', upgrade_id=args.history_id,
                                 from_version=args.from_version,
                                 to_version=args.to_version)
         _log(f'新版本已暂存 {stage_root}，切换进程接管（本 worker 即将退出）')
@@ -734,12 +737,27 @@ def main(argv=None):
 
     app_proc = None
     try:
+        upgrader.write_progress(phase='extracting', upgrade_id=args.history_id,
+                                from_version=args.from_version,
+                                to_version=args.to_version)
         _extract_package(args.package, args.expected_sha256, install_root)
+        upgrader.write_progress(phase='switching', upgrade_id=args.history_id,
+                                from_version=args.from_version,
+                                to_version=args.to_version)
         if not args.external_restart:
             _log('新版本文件就绪，启动新版本服务...')
+            upgrader.write_progress(phase='starting', upgrade_id=args.history_id,
+                                    from_version=args.from_version,
+                                    to_version=args.to_version)
             app_proc = _spawn_app(install_root)
         else:
             _log('新版本文件就绪，等待外部进程管理器拉起新版本...')
+            upgrader.write_progress(phase='starting', upgrade_id=args.history_id,
+                                    from_version=args.from_version,
+                                    to_version=args.to_version)
+        upgrader.write_progress(phase='health_checking', upgrade_id=args.history_id,
+                                from_version=args.from_version,
+                                to_version=args.to_version)
         ok, reason = _health_check(args.port, args.to_version)
         if ok:
             _finish(args.history_id, store.STATUS_SUCCESS,
@@ -807,12 +825,24 @@ def switch_main(argv=None):
 
     app_proc = None
     try:
+        upgrader.write_progress(phase='switching', upgrade_id=args.history_id,
+                                from_version=args.from_version,
+                                to_version=args.to_version)
         _copy_program_entries(stage_root, install_root)
         if not args.external_restart:
             _log('新版本文件就绪，启动新版本服务...')
+            upgrader.write_progress(phase='starting', upgrade_id=args.history_id,
+                                    from_version=args.from_version,
+                                    to_version=args.to_version)
             app_proc = _spawn_app(install_root)
         else:
             _log('等待外部进程管理器拉起新版本...')
+            upgrader.write_progress(phase='starting', upgrade_id=args.history_id,
+                                    from_version=args.from_version,
+                                    to_version=args.to_version)
+        upgrader.write_progress(phase='health_checking', upgrade_id=args.history_id,
+                                from_version=args.from_version,
+                                to_version=args.to_version)
         ok, reason = _health_check(args.port, args.to_version)
         if ok:
             _finish(args.history_id, store.STATUS_SUCCESS,

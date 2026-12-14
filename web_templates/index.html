@@ -34018,7 +34018,19 @@ function rotateSubscriptionIdentity() {
 //  对接后端 /api/update/*（modules/update/routes.py）
 //  设计红线：默认仅检测不自动升级；升级须管理员显式触发 + 二次确认
 // ══════════════════════════════════════════════════════════════
-var _updateCenter = { status: null, polling: null };
+var _updateCenter = { status: null, polling: null, active: null, interrupted: false };
+// 升级阶段顺序与示意进度：后端 phase → {序号, 文案键, 百分比}
+// 下载阶段有真实字节百分比，覆盖这里的示意值；其余阶段按序推进，避免进度条回退。
+var _UPDATE_PHASES = {
+  verifying:      { step: 1, key: 'webui.update_phase_verifying',      pct: 5 },
+  downloading:    { step: 2, key: 'webui.update_phase_downloading',    pct: 15 },
+  backing_up:     { step: 3, key: 'webui.update_phase_backing_up',     pct: 30 },
+  upgrading:      { step: 4, key: 'webui.update_phase_upgrading',      pct: 45 },
+  extracting:     { step: 5, key: 'webui.update_phase_extracting',     pct: 60 },
+  switching:      { step: 6, key: 'webui.update_phase_switching',      pct: 75 },
+  starting:       { step: 7, key: 'webui.update_phase_starting',       pct: 88 },
+  health_checking:{ step: 8, key: 'webui.update_phase_health_check',   pct: 96 }
+};
 
 function updateChannelVal() {
   const sel = document.getElementById('update-channel');
@@ -34037,13 +34049,30 @@ async function loadUpdateStatus(force) {
     const res = await fetch('/api/update/status?channel=' + encodeURIComponent(updateChannelVal()) + (force ? '&refresh=1' : ''));
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'status failed');
+    _updateCenter.interrupted = false;
     _updateCenter.status = data.status || {};
+    _updateCenter.active = data.active_upgrade || null;
     const verEl = document.getElementById('update-current-version');
     if (verEl) verEl.textContent = data.status.current_version || '-';
     renderUpdateLatest(data.status);
     renderUpdateProgress(data.progress, data.active_upgrade);
     refreshUpdateUpgradeBtn(data.active_upgrade);
+    // P1：页面重入时若有进行中的升级，自动恢复轮询（离开页面不会停下升级）
+    if (data.active_upgrade) {
+      startUpdateProgressPolling();
+    } else if (_updateCenter.polling && !_updateCenter.active) {
+      clearInterval(_updateCenter.polling);
+      _updateCenter.polling = null;
+    }
   } catch (e) {
+    // P2-1：升级期间主进程退出/服务重启，接口短暂不可达。若已知有升级在跑，
+    // 显示「升级进行中，请稍候」友好态并启动容错轮询，而不是抛「加载失败」。
+    if (_updateCenter.active || _updateCenter.polling) {
+      _updateCenter.interrupted = true;
+      renderUpdateProgress(null, _updateCenter.active);
+      startUpdateProgressPolling();
+      return;
+    }
     const el = document.getElementById('update-latest-info');
     if (el) el.innerHTML = '<div style="color:var(--error);text-align:center;padding:12px;">' +
       escHtml((i18n('webui.update_load_fail') || '版本状态加载失败') + ': ' + e.message) + '</div>';
@@ -34105,7 +34134,8 @@ function refreshUpdateUpgradeBtn(active) {
   btn.style.display = show ? '' : 'none';
 }
 
-// 渲染升级进度条（下载中显示百分比；升级阶段显示版本迁移）
+// 渲染升级进度条：下载阶段用真实字节百分比，其余阶段按 _UPDATE_PHASES 示意推进。
+// 服务重启窗口（progress 读不到但 known active）显示「升级进行中，请稍候」友好态。
 function renderUpdateProgress(progress, active) {
   const box = document.getElementById('update-progress');
   if (!box) return;
@@ -34120,18 +34150,31 @@ function renderUpdateProgress(progress, active) {
     return;
   }
   box.style.display = '';
-  let label = phase;
-  if (phase === 'downloading') label = i18n('webui.update_phase_downloading') || '正在下载发行包';
-  else if (phase === 'upgrading') label = i18n('webui.update_phase_upgrading') || '正在升级（服务短暂中断）';
-  else if (active) label = i18n('webui.update_status_started') || '升级中';
-  if (phaseEl) phaseEl.textContent = label;
-  if (progress && progress.total_bytes > 0 && progress.downloaded_bytes != null) {
-    const pct = Math.min(100, Math.round(progress.downloaded_bytes * 100 / progress.total_bytes));
-    if (barEl) barEl.style.width = pct + '%';
-    if (detailEl) detailEl.textContent =
-      (progress.downloaded_bytes / 1048576).toFixed(1) + ' / ' + (progress.total_bytes / 1048576).toFixed(1) + ' MB (' + pct + '%)';
+  let label, pct = null;
+  if (!phase && active) {
+    // 服务中断友好态：后端暂时读不到，但升级任务仍在独立 worker 中运行
+    label = i18n('webui.update_phase_waiting') || '升级进行中，服务正在重启，请稍候…';
+    pct = 96;
+  } else if (_UPDATE_PHASES[phase]) {
+    const meta = _UPDATE_PHASES[phase];
+    label = i18n(meta.key) || phase;
+    pct = meta.pct;
+  } else if (active) {
+    label = i18n('webui.update_status_started') || '升级中';
+    pct = 45;
   } else {
-    if (barEl) barEl.style.width = '45%';  // 阶段型进度：无字节数时用半程示意
+    label = phase || (i18n('webui.update_status_started') || '升级中');
+    pct = 45;
+  }
+  if (phaseEl) phaseEl.textContent = label;
+  if (progress && progress.total_bytes > 0 && progress.downloaded_bytes != null &&
+      (phase === 'downloading' || !phase)) {
+    const real = Math.min(100, Math.round(progress.downloaded_bytes * 100 / progress.total_bytes));
+    if (barEl) barEl.style.width = real + '%';
+    if (detailEl) detailEl.textContent =
+      (progress.downloaded_bytes / 1048576).toFixed(1) + ' / ' + (progress.total_bytes / 1048576).toFixed(1) + ' MB (' + real + '%)';
+  } else {
+    if (barEl) barEl.style.width = (pct == null ? 45 : pct) + '%';
     if (detailEl) detailEl.textContent = active
       ? ((active.from_version || '') + ' → ' + (active.to_version || ''))
       : '';
@@ -34186,6 +34229,9 @@ async function doUpgrade() {
     const data = await res.json();
     if (data.ok) {
       toastSuccess(data.message || (i18n('webui.update_upgrade_started') || '升级已启动，主进程即将退出，约 1-2 分钟后刷新页面'), 8000);
+      _updateCenter.active = data.upgrade || { from_version: st.current_version, to_version: (st.latest || {}).tag_name };
+      _updateCenter.interrupted = false;
+      renderUpdateProgress({phase: 'verifying'}, _updateCenter.active);
       startUpdateProgressPolling();
     } else {
       toastError(data.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
@@ -34206,10 +34252,13 @@ function startUpdateProgressPolling() {
       const res = await fetch('/api/update/status');
       const data = await res.json();
       if (!data.ok) return;
+      _updateCenter.interrupted = false;
+      _updateCenter.active = data.active_upgrade || null;
       renderUpdateProgress(data.progress, data.active_upgrade);
       if (!data.active_upgrade) {
         clearInterval(_updateCenter.polling);
         _updateCenter.polling = null;
+        _updateCenter.active = null;
         // 按最后一次升级结果提示，不能无论成功失败都弹「成功」
         const last = data.last_upgrade || {};
         const st = last.status || '';
@@ -34225,7 +34274,14 @@ function startUpdateProgressPolling() {
         }
         setTimeout(function() { location.reload(); }, 4000);
       }
-    } catch (e) { /* 主进程正在退出/重启，忽略本次轮询 */ }
+    } catch (e) {
+      // 主进程退出/服务重启窗口：接口短暂不可达。升级是独立 worker 进程，
+      // 不会因页面离线而停止。切到友好态继续轮询，恢复后自动拿到真实进度/终态。
+      if (_updateCenter.active || _updateCenter.interrupted) {
+        _updateCenter.interrupted = true;
+        renderUpdateProgress(null, _updateCenter.active);
+      }
+    }
   }, 3000);
 }
 
@@ -34329,6 +34385,9 @@ async function uploadUpdatePackage() {
     const data2 = await res2.json();
     if (data2.ok) {
       toastSuccess(data2.message || (i18n('webui.update_upgrade_started') || '升级已启动'), 8000);
+      _updateCenter.active = data2.upgrade || { from_version: (_updateCenter.status || {}).current_version, to_version: (data2.upgrade || {}).to_version };
+      _updateCenter.interrupted = false;
+      renderUpdateProgress({phase: 'verifying'}, _updateCenter.active);
       startUpdateProgressPolling();
     } else {
       toastError(data2.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));

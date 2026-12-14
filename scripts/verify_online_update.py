@@ -218,7 +218,7 @@ def main():
     for lang in 'zh en zh_tw ja ko es fr de ru'.split():
         d = get_all_translations(lang)
         n = len([k for k in d if k.startswith('webui.update') or k == 'webui.nav_online_update'])
-        check(f'{lang} 57 键齐全', n == 57)
+        check(f'{lang} 64 键齐全', n == 64)
     # 渠道说明 + 网络错误友好文案九语言齐全
     for lang in 'zh en zh_tw ja ko es fr de ru'.split():
         d = get_all_translations(lang)
@@ -245,6 +245,45 @@ def main():
     check('终态进度不常驻', "'rolled_back'].indexOf(phase)" in idx)
     check('按升级结果提示而非一律成功', 'data.last_upgrade' in idx)
     check('data-i18n 属性正确', b'data-l23c' not in (Path(ROOT) / 'web_templates' / 'index.html').read_bytes())
+
+    # ── P1/P2 进度可见性回归 ──────────────────────────────
+    print('\n[6] 进度可见性：重入恢复轮询 / 服务中断友好态 / 细分阶段')
+    up_src = (Path(ROOT) / 'modules' / 'update' / 'upgrader.py').read_text(encoding='utf-8')
+    wk_src = (Path(ROOT) / 'modules' / 'update' / 'upgrade_worker.py').read_text(encoding='utf-8')
+    # 后端细分阶段写入（主进程 + worker 两条路径）
+    for phase in ('verifying', 'backing_up'):
+        check(f'upgrader 写 phase={phase}', f"phase='{phase}'" in up_src)
+    for phase in ('extracting', 'switching', 'starting', 'health_checking'):
+        check(f'worker 写 phase={phase}', f"phase='{phase}'" in wk_src)
+    # 前端阶段表八项（verifying/downloading/backing_up/upgrading/extracting/
+    # switching/starting/health_checking）+ waiting 友好态。
+    # 只截取 _UPDATE_PHASES 定义块判断，避免与升级入口的 {phase:'verifying'} 混淆。
+    tbl_start = idx.find('var _UPDATE_PHASES')
+    tbl_end = idx.find('};', tbl_start)
+    phase_table = idx[tbl_start:tbl_end]
+    for phase in ('verifying', 'downloading', 'backing_up', 'upgrading',
+                  'extracting', 'switching', 'starting', 'health_checking'):
+        check(f'前端阶段表含 {phase}', f'{phase}:' in phase_table)
+    check('前端 waiting 友好态分支', 'webui.update_phase_waiting' in idx and '_updateCenter.interrupted' in idx)
+    # P1：loadUpdateStatus 在有 active 时恢复轮询（页面重入/返回）
+    check('loadUpdateStatus 重入恢复轮询',
+          'if (data.active_upgrade) {' in idx and 'startUpdateProgressPolling();' in idx)
+    check('状态对象含 active/interrupted',
+          'polling: null, active: null, interrupted: false' in idx)
+    # P2-1：轮询 catch 不再静默吞异常，而是切友好态继续轮询
+    check('轮询 catch 切友好态',
+          '_updateCenter.interrupted = true;' in idx and 'renderUpdateProgress(null, _updateCenter.active)' in idx)
+    # 两处升级入口成功后都先记 active 再轮询，避免紧接断网被误判为「无升级」
+    check('升级入口记录 active',
+          idx.count('_updateCenter.active = data') + idx.count('_updateCenter.active = data2') >= 2)
+    # 九语言细分阶段 + 友好态文案不能在任一语言缺失
+    new_keys = ['webui.update_phase_verifying', 'webui.update_phase_backing_up',
+                'webui.update_phase_extracting', 'webui.update_phase_switching',
+                'webui.update_phase_starting', 'webui.update_phase_health_check',
+                'webui.update_phase_waiting']
+    for lang in 'zh en zh_tw ja ko es fr de ru'.split():
+        d = get_all_translations(lang)
+        check(f'{lang} 细分阶段/友好态文案齐全', all(d.get(k) for k in new_keys))
     # 全量 AST
     files = [f'modules/update/{n}.py' for n in
              ('__init__', 'version_checker', 'store', 'upgrader', 'upgrade_worker', 'routes')]
