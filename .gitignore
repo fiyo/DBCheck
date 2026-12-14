@@ -179,6 +179,13 @@ scripts/wave3_remaining.txt
 data/drivers.db-shm
 data/drivers.db-wal
 data/monitor_history.db*
+# data/ 下所有 SQLite 库的 WAL sidecar（sla_history/maintenance/pro_metrics 等）
+data/*.db-wal
+data/*.db-shm
+# 历史监控库一次性迁移标记（SLA 心跳/大屏采样，#95 数据持久化）
+data/.monitor_legacy_migration.json
+# 运行时缓存（Docker Hub 拉取计数等，非源码，不入库）
+docker-stats.json
 docs/release/*.png
 /startDBCheck.sh
 /.venv/

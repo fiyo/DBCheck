@@ -25,20 +25,28 @@ logger = logging.getLogger(__name__)
 # 旧路径一次性迁移（幂等；仅当检测到遗留旧路径时触发，异常降级不阻断启动）
 paths.ensure_migrated()
 
-BASE_DIR = str(PROJECT_ROOT)
+BASE_DIR = str(paths.DATA_DIR)
 DATA_BACKUPS_DIR = str(paths.BACKUPS_DIR)
 
-# DBCheck 自身数据文件清单（相对路径）
+# DBCheck 自身数据文件清单（相对 DATA_DIR 的路径；DATA_DIR 见 modules/core/paths.py，
+# frozen 打包下为 exe 同级 data/，与分发包分离，手动覆盖解压升级不丢失）。
+# 注意：不要用 PROJECT_ROOT 相对路径——frozen 下 PROJECT_ROOT=_internal，
+# relative_to() 会因 DATA_DIR 不在其下而抛 ValueError。
 CRITICAL_FILES = [
-    {'path': 'data/history.db', 'name': '巡检快照历史', 'category': 'data', 'required': True},
-    {'path': 'data/server_history.db', 'name': '服务器巡检历史', 'category': 'data', 'required': True},
-    {'path': 'data/inspection.db', 'name': '巡检配置数据库', 'category': 'config', 'required': True},
-    {'path': paths.DB_KEY_PATH.relative_to(paths.PROJECT_ROOT).as_posix(), 'name': '密码加密密钥', 'category': 'security', 'required': True},
-    {'path': (paths.USER_DB_DIR.relative_to(paths.PROJECT_ROOT) / 'um_rbac.db').as_posix(), 'name': 'RBAC权限管理数据库', 'category': 'security', 'required': True},
+    {'path': 'history.db', 'name': '巡检快照历史', 'category': 'data', 'required': True},
+    {'path': 'server_history.db', 'name': '服务器巡检历史', 'category': 'data', 'required': True},
+    {'path': 'inspection.db', 'name': '巡检配置数据库', 'category': 'config', 'required': True},
+    {'path': '.db_key', 'name': '密码加密密钥', 'category': 'security', 'required': True},
+    {'path': 'user_db/um_rbac.db', 'name': 'RBAC权限管理数据库', 'category': 'security', 'required': True},
+    # ── 监控历史（手动升级无损保障，SLA/趋势数据的持久化落点）──
+    {'path': 'sla_history.db', 'name': 'SLA在线率历史(心跳/故障事件)', 'category': 'monitoring', 'required': True},
+    {'path': 'monitor_history.db', 'name': '大屏指标快照历史', 'category': 'monitoring', 'required': False},
+    {'path': 'maintenance.db', 'name': '维护窗口记录', 'category': 'monitoring', 'required': False},
+    {'path': 'pro_metrics.db', 'name': 'Pro指标历史(趋势)', 'category': 'monitoring', 'required': False},
 ]
 
 CRITICAL_DIRS = [
-    {'path': paths.PRO_DATA_DIR.relative_to(paths.PROJECT_ROOT).as_posix(), 'name': 'Pro版数据目录', 'category': 'pro', 'required': True},
+    {'path': 'pro_data', 'name': 'Pro版数据目录', 'category': 'pro', 'required': True},
 ]
 
 
@@ -126,6 +134,25 @@ def get_data_files_info() -> List[Dict[str, Any]]:
     return result
 
 
+def _checkpoint_sqlite_file(filepath: str) -> None:
+    """备份前对 SQLite 库做 WAL checkpoint：把 -wal 中已提交数据合并回主文件。
+
+    sla/maintenance 等库均为 WAL 模式；只 copy2 主文件会丢最后几秒未
+    checkpoint 的数据。checkpoint 失败仅告警，不阻断备份。
+    """
+    if not filepath.lower().endswith('.db'):
+        return
+    try:
+        conn = sqlite3.connect(filepath)
+        try:
+            conn.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        logger.warning('WAL checkpoint 失败 %s: %s', filepath, e)
+
+
 def backup_data(backup_name: str = None) -> Dict[str, Any]:
     """
     备份所有数据文件到 data_backups/ 目录下
@@ -148,6 +175,8 @@ def backup_data(backup_name: str = None) -> Dict[str, Any]:
         if not os.path.exists(src):
             errors.append(f"{item['path']}: 文件不存在")
             continue
+        # WAL 库先 checkpoint，保证主文件含全部已提交数据
+        _checkpoint_sqlite_file(src)
         # 保持目录结构
         dst = os.path.join(backup_dir, item['path'])
         os.makedirs(os.path.dirname(dst), exist_ok=True)

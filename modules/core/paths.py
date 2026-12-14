@@ -9,6 +9,7 @@
 入口，供 ``data_manager.py`` / ``web_ui.py`` 在导入时触发一次性旧路径迁移。
 """
 
+import os
 import sys
 import shutil
 from pathlib import Path
@@ -61,7 +62,16 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 #   PROJECT_ROOT —— 只读资源根（模板/建表脚本/前端资源），frozen 下 = _internal；
 #   DATA_ROOT    —— 可写数据根，frozen 下 = **exe 同级**（与分发包分离，升级不覆盖）。
 # 旧数据在首次启动时由 ensure_data_dir_migrated() 一次性迁到新位置（幂等）。
-if getattr(sys, "frozen", False):
+#
+# 数据根优先级（手动升级场景的数据无损保障）：
+#   1. 环境变量 ``DBCHECK_DATA_DIR`` —— 显式指定可写数据根，跨部署形态统一
+#      （Docker 卷、自定义安装盘、离线升级、测试沙箱都可用它把数据钉在固定位置）；
+#   2. frozen 打包版 —— exe 同级 <exe>/data；
+#   3. 开发/源码运行 —— 项目根 ./data。
+_env_data_root = os.environ.get("DBCHECK_DATA_DIR", "").strip()
+if _env_data_root:
+    DATA_ROOT = Path(_env_data_root).resolve()
+elif getattr(sys, "frozen", False):
     DATA_ROOT = Path(sys.executable).resolve().parent
 else:
     DATA_ROOT = PROJECT_ROOT
@@ -153,39 +163,230 @@ DONORS_CACHE_JSON = DATA_DIR / "donors_cache.json"
 BATCH_TEMPLATE_DIR = CONFIG_DIR / "batch_templates"
 
 
+def _is_nonempty_dir(p: Path) -> bool:
+    """目录存在且非空（用于迁移决策，忽略不存在/空目录）。"""
+    try:
+        return p.is_dir() and any(p.iterdir())
+    except OSError:
+        return False
+
+
 def ensure_data_dir_migrated():
-    """frozen 环境：把运行时数据从分发包内部迁到 exe 同级（#66）。
+    """frozen 环境：把运行时数据从分发包内部迁到可写数据根（#66 / 手动升级无损）。
 
-    旧位置：``<exe>/_internal/data``（随 zip 分发包被覆盖，升级即丢）
-    新位置：``<exe>/data``（与分发包分离，升级保留）
+    候选旧位置（按优先级依次探测，取第一个非空且目标为空的源）：
+      1. ``<exe>/_internal/data`` —— 最早的可写数据落点（随 zip 分发包被覆盖，
+         手动解压升级即丢 SLA/监控历史）；
+      2. ``<exe>/data``          —— #66 修复后的默认位置（仅当用户用
+         ``DBCHECK_DATA_DIR`` 显式改到别处、而这里仍有数据时才需要迁移）。
+    新位置：``DATA_DIR``（= ``DBCHECK_DATA_DIR`` 环境变量，或 exe 同级 data/）。
 
-    幂等：目标已存在且非空时不做任何事（不覆盖用户新数据）。
+    幂等：目标已存在且非空时不做任何事（不覆盖用户新数据）；
     仅打包版生效；开发版数据本来就在项目根，无需迁移。
     """
     if not getattr(sys, "frozen", False):
         return False
     try:
-        old_dir = (PROJECT_ROOT / "data").resolve()
         new_dir = DATA_DIR.resolve()
-        if old_dir == new_dir:
-            return False
-        # 目标已存在且有内容 → 视为已迁移/用户已有数据，不动它
-        try:
-            if new_dir.exists() and any(new_dir.iterdir()):
-                return False
-        except OSError:
-            pass
-        if not old_dir.exists() or not any(old_dir.iterdir()):
-            return False
-        import shutil
-        new_dir.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(old_dir), str(new_dir))
-        print("[paths] 运行时数据已从 %s 迁移到 %s（升级不再丢失用户数据）"
-              % (old_dir, new_dir))
-        return True
+        candidates = [(PROJECT_ROOT / "data").resolve()]
+        exe_sibling = (Path(sys.executable).resolve().parent / "data")
+        if exe_sibling.resolve() != new_dir:
+            candidates.append(exe_sibling.resolve())
+        for old_dir in candidates:
+            if old_dir == new_dir or not _is_nonempty_dir(old_dir):
+                continue
+            if _is_nonempty_dir(new_dir):
+                return False  # 目标已有数据 → 视为已迁移，不动它
+            new_dir.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(old_dir), str(new_dir))
+            print("[paths] 运行时数据已从 %s 迁移到 %s（升级不再丢失用户数据）"
+                  % (old_dir, new_dir))
+            return True
+        return False
     except Exception as e:
         print(f"[paths][WARN] 运行时数据目录迁移失败（不阻断启动）: {e}")
         return False
+
+
+# ── 历史监控数据库（SLA / 大屏采样）：旧位置兼容迁移（手动升级无损）──────
+# 背景：旧版 sla_store / history_store 以 ``__file__`` 上溯推算数据目录，
+# frozen 打包下落在 ``<exe>/_internal/data``（分发包内部）。用户手动下载
+# 新版 zip 覆盖解压后 _internal 被整体替换 → sla_history.db（SLA 在线率 /
+# 累计有效监控时长 / 故障事件）与 monitor_history.db（大屏趋势采样）丢失，
+# 统计从零开始。两库现已统一锚定 DATA_DIR；本函数把旧位置遗留的历史数据
+# 一次性、幂等地搬迁/合并到新位置，保证升级前后历史完整、不重复统计。
+MONITOR_HISTORY_DB_NAMES = ('sla_history.db', 'monitor_history.db')
+MONITOR_MIGRATION_MARKER = DATA_DIR / '.monitor_legacy_migration.json'
+
+
+def _merge_sqlite_db(src_path: str, dst_path: str) -> dict:
+    """把 src 库的用户表合并进 dst 库（不覆盖不重复计数）。
+
+    - 复合主键表（如 sla_heartbeat 按 iid+bucket）→ INSERT OR IGNORE，
+      冲突时保留目标库已有行，重复运行结果不变（幂等）；
+    - 单列整数主键表（如 sla_event 的自增 id）→ 不携带旧主键插入，
+      按整行 NOT EXISTS 去重：旧库故障事件全部保留（新 id），且重复
+      运行不产生重复行；
+    - 无主键表（如 samples）→ 直插，幂等性由迁移标记文件保证；
+    - src 独有而 dst 缺少的表：整表复制（CREATE TABLE AS SELECT）。
+    返回 {表名: 合并策略} 供日志/测试断言。
+    """
+    import sqlite3
+    result = {}
+    conn = sqlite3.connect(dst_path)
+    try:
+        conn.execute("ATTACH DATABASE ? AS src", (src_path,))
+        dst_tables = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        src_tables = [r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%'")]
+        for name in src_tables:
+            if name not in dst_tables:
+                # dst 缺表：按 src 结构整表建出来（保留源表结构语义）
+                conn.execute('CREATE TABLE IF NOT EXISTS main.[%s] AS '
+                             'SELECT * FROM src.[%s]' % (name, name))
+                result[name] = 'create_table'
+                continue
+            info = conn.execute('PRAGMA src.table_info([%s])' % name).fetchall()
+            src_cols = [r[1] for r in info]
+            if not src_cols:
+                result[name] = 'skipped_no_columns'
+                continue
+            col_list = ', '.join('[%s]' % c for c in src_cols)
+            pk_cols = [r[1] for r in info if r[5]]
+            single_int_pk = (len(pk_cols) == 1 and any(
+                r[2].upper() == 'INTEGER' for r in info if r[1] == pk_cols[0]))
+            if single_int_pk:
+                # 不携带旧主键：由目标库自增分配新 id，旧行全保留
+                ins_cols = [c for c in src_cols if c != pk_cols[0]]
+                if ins_cols:
+                    ins_list = ', '.join('[%s]' % c for c in ins_cols)
+                    sel_list = ', '.join('s.[%s]' % c for c in ins_cols)
+                    cond = ' AND '.join('m.[%s] IS s.[%s]' % (c, c)
+                                        for c in ins_cols)
+                    stmt = ('INSERT INTO main.[%s] (%s) SELECT %s '
+                            'FROM src.[%s] s WHERE NOT EXISTS (SELECT 1 '
+                            'FROM main.[%s] m WHERE %s)'
+                            % (name, ins_list, sel_list, name, name, cond))
+                else:
+                    stmt = ('INSERT INTO main.[%s] SELECT * FROM src.[%s]'
+                            % (name, name))
+                conn.execute(stmt)
+                result[name] = 'insert_dedup'
+            else:
+                conn.execute('INSERT OR IGNORE INTO main.[%s] (%s) '
+                             'SELECT %s FROM src.[%s]'
+                             % (name, col_list, col_list, name))
+                result[name] = 'insert_or_ignore'
+        conn.commit()
+    finally:
+        conn.close()  # 关闭时自动 checkpoint WAL，确保主文件含全部已提交数据
+    return result
+
+
+def _monitor_db_move_pairs(old: Path, new: Path):
+    """整库搬迁的文件对：主库 + WAL sidecar（-wal/-shm，存在才迁）。"""
+    pairs = [(old, new)]
+    for suffix in ('-wal', '-shm'):
+        side = old.parent / (old.name + suffix)
+        if side.exists():
+            pairs.append((side, new.parent / (new.name + suffix)))
+    return pairs
+
+
+def ensure_monitor_history_migrated(data_dir=None, legacy_dir=None):
+    """把旧位置遗留的历史监控数据库搬迁/合并到 data_dir（幂等）。
+
+    规则（需求：不覆盖有效数据、不重复迁移、不重复统计）：
+    - ``legacy_dir`` 缺省为 ``PROJECT_ROOT/data``（旧版 ``__file__`` 上溯落点，
+      frozen 下即 ``<exe>/_internal/data``）；与 ``data_dir`` 相同（开发态）→ 空操作；
+    - 目标库不存在 → 整库搬迁（连同 -wal/-shm sidecar）；
+    - 目标库已存在（新旧都有数据）→ SQLite ATTACH 合并：有主键表按主键
+      INSERT OR IGNORE 去重，无主键表直插；合并后旧库改名 ``*.migrated_bak``
+      保留可回退，不删除；
+    - 处理结果记入 ``data_dir/.monitor_legacy_migration.json`` 标记，已处理
+      的库后续启动不再重复迁移；标记丢失时主键去重仍保证不重复统计。
+
+    :return: dict {库文件名: 'moved'|'merged'|'skipped'}；异常降级不阻断启动。
+    """
+    data_dir = Path(data_dir) if data_dir else DATA_DIR
+    legacy_dir = Path(legacy_dir) if legacy_dir else (PROJECT_ROOT / 'data')
+    marker_path = data_dir / '.monitor_legacy_migration.json'
+    result = {}
+    if data_dir.resolve() == legacy_dir.resolve():
+        return {n: 'skipped_same_dir' for n in MONITOR_HISTORY_DB_NAMES}
+    # 读迁移标记（已处理过的库不再处理）
+    done = {}
+    try:
+        import json
+        if marker_path.exists():
+            with open(str(marker_path), 'r', encoding='utf-8') as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                done = loaded
+    except Exception:
+        done = {}
+    try:
+        import json
+        data_dir.mkdir(parents=True, exist_ok=True)
+        changed = False
+        for name in MONITOR_HISTORY_DB_NAMES:
+            if name in done:
+                result[name] = 'already_done'
+                continue
+            old = legacy_dir / name
+            new = data_dir / name
+            try:
+                if not old.exists():
+                    result[name] = 'skipped_no_legacy'
+                    continue
+                if not new.exists():
+                    # 整库搬迁：主文件 + WAL sidecar 一起走，避免丢未
+                    # checkpoint 数据；旧文件被其他进程占用（如双实例并存）
+                    # 时降级为复制，源文件保留，不影响迁移结果语义。
+                    new.parent.mkdir(parents=True, exist_ok=True)
+                    for src, dst in _monitor_db_move_pairs(old, new):
+                        try:
+                            shutil.move(str(src), str(dst))
+                        except OSError:
+                            shutil.copy2(str(src), str(dst))
+                    done[name] = 'moved'
+                    result[name] = 'moved'
+                    changed = True
+                    print('[paths] 历史监控库 %s 已从 %s 迁移到 %s'
+                          % (name, old, new))
+                else:
+                    # 新旧并存 → 合并（主键去重，不覆盖不重复计数）
+                    _merge_sqlite_db(str(old), str(new))
+                    bak = legacy_dir / (name + '.migrated_bak')
+                    try:
+                        old.rename(bak)
+                        for suffix in ('-wal', '-shm'):
+                            side = legacy_dir / (name + suffix)
+                            if side.exists():
+                                side.rename(legacy_dir / (name + suffix + '.migrated_bak'))
+                    except OSError:
+                        pass  # 改名失败不阻断（合并已完成，源库原样保留）
+                    done[name] = 'merged'
+                    result[name] = 'merged'
+                    changed = True
+                    print('[paths] 历史监控库 %s 新旧并存，已按键值合并到 %s'
+                          % (name, new))
+            except Exception as e:
+                # 单库失败不阻断其余库迁移（降级记录，启动不中断）
+                result[name] = 'failed: %s' % e
+                print(f'[paths][WARN] 历史监控库 {name} 迁移失败: {e}')
+        if changed:
+            import json
+            tmp = str(marker_path) + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(done, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, str(marker_path))
+    except Exception as e:
+        print(f'[paths][WARN] 历史监控库迁移失败（不阻断启动）: {e}')
+        result.setdefault('error', str(e))
+    return result
 
 
 def _migrate_dbc_config():
@@ -219,6 +420,9 @@ def ensure_migrated():
     ensure_data_dir_migrated()
     # dbc_config.json：从程序根迁移到持久化数据目录（#67）
     _migrate_dbc_config()
+    # 历史监控库（SLA / 大屏采样）：旧位置遗留数据搬迁/合并到 DATA_DIR，
+    # 保证手动覆盖解压升级后 SLA 统计与趋势历史完整、不从零开始（幂等）
+    ensure_monitor_history_migrated()
     try:
         legacy_exists = any(
             p.exists()
