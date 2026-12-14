@@ -681,6 +681,10 @@ async function executeFixSql(taskId, sql) {
 .sidebar.collapsed .nav-item span:not(.icon) {
   display: none;
 }
+/* 折叠态只留图标，菜单标签一并隐藏 */
+.sidebar.collapsed .nav-dev-badge {
+  display: none;
+}
 
 /* footer 折叠态 */
 .sidebar.collapsed .sidebar-footer {
@@ -948,6 +952,7 @@ async function executeFixSql(taskId, sql) {
   vertical-align: middle;
   text-transform: uppercase;
 }
+/* 侧栏菜单「开发中」标签：flex 下靠右、不被长菜单名挤压，文案由 data-i18n 切换 */
 .nav-dev-badge {
   display: inline-block;
   font-size: 9px;
@@ -955,7 +960,9 @@ async function executeFixSql(taskId, sql) {
   line-height: 1;
   padding: 2px 5px;
   border-radius: 4px;
-  margin-left: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
   vertical-align: middle;
   background: rgba(245,158,11,.18);
   color: #f59e0b;
@@ -9456,7 +9463,7 @@ function wfCloseRunDrawer() {
       <span class="icon" data-page-node-id="IvtlWGItNrkOf5YGYxXEG9"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="ADjlrSfjZwlI7b3gcS3bn9"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" data-page-node-id="L5HQVJerSfr3MZpdF0NS71"/><path d="m21 2-9.6 9.6" data-page-node-id="S6WainzqA5lm9O0grpwDmT"/><circle cx="7.5" cy="15.5" r="5.5" data-page-node-id="1yyxzoG02t5cAabcevvFYp"/></svg></span> <span data-i18n="webui.nav_apikey" data-page-node-id="C034i1aAqbR7BA9Cpdwdal">API Key 管理</span>
     </div>
     <div class="nav-item" onclick="showPage('subscription')" id="nav-subscription" data-page-node-id="sUbScRiPtIoN1nav">
-      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span> <span data-i18n="menu.subscription">订阅绑定</span>
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span> <span data-i18n="menu.subscription">订阅绑定</span><span class="nav-dev-badge" data-i18n="menu.dev">开发中</span>
     </div>
     <div class="nav-item" onclick="showPage('shares')" id="nav-shares" data-page-node-id="Px3726GOxyVCfjBfWAfsvk">
       <span class="icon" data-page-node-id="MclWyqKqLGuxXU1N6295yu"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xIwT1ykqxwgkPYxPkDNfEO"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" data-page-node-id="yn71KpZYGY2EC4Acc8BZPF"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" data-page-node-id="LqnylOxn1E8flMUZypbDSz"/></svg></span> <span data-i18n="webui.nav_shares" data-page-node-id="7OrFgQlS6iEjA2rol5hwJX">分享管理</span>
