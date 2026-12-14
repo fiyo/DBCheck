@@ -5313,7 +5313,7 @@ FR.update({
     "menu.subscription": "Association d'abonnement",
     "sub.title": "Association d'abonnement",
     "sub.subtitle": "Associer l'app mobile et le relais cloud",
-    "sub.free_hint": "Le backend est gratuit et open source de façon permanente, entièrement fonctionnel hors ligne. L'abonnement ajoute seulement le relais et le canal mobile ; l'expiration ne suspend que le canal mobile.",
+    "sub.free_hint": "Le backend est gratuit et open source de façon permanente, entièrement fonctionnel hors ligne. L'abonnement ajoute seulement le relais et le canal mobile : le relais aide uniquement à établir l'appariement et la connexion longue, ne conserve ni identifiants de base de données, ni rapports bruts, ni SQL en clair, et les rapports sont récupérés à la demande depuis le nœud local. L'expiration ne suspend que le canal mobile.",
     "sub.card_identity": "Identité du nœud",
     "sub.node_id": "ID du nœud (UUID)",
     "sub.created_at": "Créé le",
@@ -5369,4 +5369,21 @@ FR.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 FR.update({
     "sub.btn_save": "Enregistrer",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+FR.update({
+    "sub.mode_label": "Service de relais",
+    "sub.mode_official": "Relais officiel",
+    "sub.mode_official_desc": "Prêt à l'emploi ; l'URL du service est lue automatiquement depuis la configuration locale.",
+    "sub.mode_recommended": "Recommandé",
+    "sub.mode_self": "Relais auto-hébergé",
+    "sub.mode_self_desc": "Connexion à votre propre déploiement de relais ; l'URL du service est requise.",
+    "sub.mode_dev": "En dev.",
+    "sub.official_note": "Relais officiel sélectionné. Il ne fait que relayer la connexion et ne conserve aucune donnée utilisateur : sûr et fiable.",
+    "sub.self_url_label": "URL du relais auto-hébergé",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "Seul le relais officiel est pris en charge pour l'instant ; le relais auto-hébergé n'est pas encore disponible et l'URL saisie ne sera pas appliquée.",
+    "sub.save_hint": "Enregistrez pour appliquer les modifications",
+    "sub.msg_self_unavailable": "Le relais auto-hébergé n'est pas encore disponible ; seul le relais officiel est pris en charge",
 })

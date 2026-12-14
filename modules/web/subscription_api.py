@@ -20,10 +20,12 @@ import json
 import secrets
 import threading
 import time
+from urllib.parse import urlparse
 
 from flask import Blueprint, Response, jsonify, request
 
 from modules.config.version import __version__
+from modules.config import relay as relay_config
 from modules.web.auth import admin_required, login_required
 from modules.user_management import identity as ident
 
@@ -89,15 +91,30 @@ def _pairing_view() -> dict:
     }
 
 
+def _valid_relay_url(url: str) -> bool:
+    """自建中继地址格式校验（官方模式不走这里，地址来自配置文件）。"""
+    if not url or len(url) > 200 or any(c.isspace() for c in url):
+        return False
+    try:
+        u = urlparse(url)
+    except Exception:
+        return False
+    return u.scheme in ("https", "http") and bool(u.netloc) and not u.query and not u.fragment
+
+
 def _status_payload() -> dict:
+    """状态载荷刻意不含官方中继地址：官方模式由后端配置读取，界面不展示。"""
+    st = dict(ident.load_state())
+    if st.get("relay_mode") != ident.RELAY_MODE_SELF:
+        st["relay_url"] = ""          # 官方地址不出现在浏览器可见的接口响应里
     return {
         "ok": True,
         "identity": ident.public_view(),
-        "subscription": ident.load_state(),
+        "subscription": st,
         "pairing": _pairing_view(),
         "upgrade": ident.verify_upgrade_snapshot(__version__),
         "relay": relay_status(),
-        "default_relay_url": ident.DEFAULT_RELAY_URL,
+        "self_relay_enabled": bool(relay_config.SELF_RELAY_ENABLED),
     }
 
 
@@ -113,15 +130,29 @@ def subscription_status():
 @subscription_bp.route('/api/subscription/toggle', methods=['POST'])
 @admin_required
 def subscription_toggle():
-    """开启/关闭订阅开关。关闭只暂停通道并清除配对码，保留绑定关系（重开无需重新绑定）。"""
+    """开启/关闭订阅开关，并按「官方中继 / 自建中继」模式确定中继地址。
+
+    - official：忽略前端传来的任何地址，直接使用 modules/config/relay.py 的配置值，
+      因此浏览器与接口响应里都不出现官方地址（界面也不展示）。
+    - self：当前未开放（SELF_RELAY_ENABLED=False），返回明确错误码；
+      开放后校验用户填写的 URL 并持久化，relay_agent 会自动按新地址出站。
+    """
     data = request.get_json(silent=True) or {}
     enabled = bool(data.get("enabled", False))
-    relay_url = (data.get("relay_url") or "").strip()
-    if not relay_url:
-        # 中继地址是必填项：留空时统一回落官方默认地址，
-        # 不允许生成无法出站的 raccoonx:// 占位二维码。
-        relay_url = ident.DEFAULT_RELAY_URL if enabled else ident.effective_relay_url()
-    ident.set_state(enabled, relay_url)
+    mode = str(data.get("relay_mode") or "").strip().lower() or ident.RELAY_MODE_OFFICIAL
+    if mode not in ident.RELAY_MODES:
+        return jsonify({"ok": False, "code": "INVALID_RELAY_MODE", "msg": "未知的中继模式"}), 400
+    if mode == ident.RELAY_MODE_SELF and not relay_config.SELF_RELAY_ENABLED:
+        return jsonify({"ok": False, "code": "SELF_RELAY_UNAVAILABLE",
+                        "msg": "自建中继暂未开放，当前仅支持官方中继"}), 403
+    if mode == ident.RELAY_MODE_OFFICIAL:
+        relay_url = ident.DEFAULT_RELAY_URL
+    else:
+        relay_url = str(data.get("relay_url") or "").strip().rstrip("/")
+        if enabled and not _valid_relay_url(relay_url):
+            return jsonify({"ok": False, "code": "INVALID_RELAY_URL",
+                            "msg": "请输入合法的 http(s) 中继服务地址"}), 400
+    ident.set_state(enabled, relay_url, mode)
     if enabled:
         _new_pairing()
     else:

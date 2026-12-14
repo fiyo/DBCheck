@@ -5816,7 +5816,7 @@ ZH_TW.update({
     "menu.subscription": "訂閱綁定",
     "sub.title": "訂閱綁定",
     "sub.subtitle": "綁定手機端與雲端中繼服務",
-    "sub.free_hint": "後端永久開源免費、離線全功能。開啟訂閱只增加雲端中繼與手機端通道，不影響本機巡檢、報告與歷史資料；訂閱過期也只暫停手機通道。",
+    "sub.free_hint": "後端永久開源免費、離線全功能。開啟訂閱只增加「雲端中繼 + 手機端」通道：中繼僅協助配對與長連線建立，不保存資料庫憑據、原始報告與 SQL 明文，報告原文按需從本機節點拉取；不影響本機巡檢、報告與歷史資料，訂閱過期也只暫停手機通道。",
     "sub.card_identity": "節點身分",
     "sub.node_id": "節點識別（UUID）",
     "sub.created_at": "建立時間",
@@ -5872,4 +5872,21 @@ ZH_TW.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 ZH_TW.update({
     "sub.btn_save": "儲存",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+ZH_TW.update({
+    "sub.mode_label": "中繼服務",
+    "sub.mode_official": "官方中繼",
+    "sub.mode_official_desc": "開箱即用，服務位址由本機設定自動讀取。",
+    "sub.mode_recommended": "推薦",
+    "sub.mode_self": "自建中繼",
+    "sub.mode_self_desc": "連接自行部署的中繼服務，需填寫服務位址。",
+    "sub.mode_dev": "開發中",
+    "sub.official_note": "已選擇官方中繼，中繼只負責中轉，不保存使用者資料，安全可靠。",
+    "sub.self_url_label": "自建中繼服務位址",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "目前僅支援官方中繼；自建中繼服務暫未開放，填寫的位址不會生效。",
+    "sub.save_hint": "切換開關或模式後需儲存才會生效",
+    "sub.msg_self_unavailable": "自建中繼暫未開放，目前僅支援官方中繼",
 })

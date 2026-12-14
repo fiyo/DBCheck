@@ -5312,7 +5312,7 @@ ES.update({
     "menu.subscription": "Vinculación de suscripción",
     "sub.title": "Vinculación de suscripción",
     "sub.subtitle": "Vincular app móvil y relay en la nube",
-    "sub.free_hint": "El backend es gratuito y de código abierto de forma permanente, con todas las funciones sin conexión. Activar la suscripción solo añade el relay y el canal móvil; la caducidad solo pausa el canal móvil.",
+    "sub.free_hint": "El backend es gratuito y de código abierto de forma permanente, con todas las funciones sin conexión. Activar la suscripción solo añade el relay y el canal móvil: el relay solo ayuda a establecer el emparejamiento y la conexión persistente, no guarda credenciales de base de datos, informes originales ni SQL en claro, y los informes se obtienen del nodo local bajo demanda. La caducidad solo pausa el canal móvil.",
     "sub.card_identity": "Identidad del nodo",
     "sub.node_id": "ID de nodo (UUID)",
     "sub.created_at": "Creado el",
@@ -5368,4 +5368,21 @@ ES.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 ES.update({
     "sub.btn_save": "Guardar",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+ES.update({
+    "sub.mode_label": "Servicio de relay",
+    "sub.mode_official": "Relay oficial",
+    "sub.mode_official_desc": "Listo para usar; la URL del servicio se lee automáticamente de la configuración local.",
+    "sub.mode_recommended": "Recomendado",
+    "sub.mode_self": "Relay propio",
+    "sub.mode_self_desc": "Conecta con tu propio despliegue de relay; requiere la URL del servicio.",
+    "sub.mode_dev": "En dev.",
+    "sub.official_note": "Relay oficial seleccionado. Solo retransmite la conexión y no almacena datos de usuario; seguro y fiable.",
+    "sub.self_url_label": "URL del relay propio",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "Actualmente solo se admite el relay oficial; el relay propio aún no está disponible y la URL no tendrá efecto.",
+    "sub.save_hint": "Guarda para aplicar los cambios de interruptor o modo",
+    "sub.msg_self_unavailable": "El relay propio aún no está disponible; solo se admite el relay oficial",
 })

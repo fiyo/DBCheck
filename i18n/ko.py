@@ -5311,7 +5311,7 @@ KO.update({
     "menu.subscription": "구독 연결",
     "sub.title": "구독 연결",
     "sub.subtitle": "모바일 앱 및 클라우드 릴레이 연결",
-    "sub.free_hint": "백엔드는 영구 무료 오픈소스이며 오프라인에서 모든 기능을 사용할 수 있습니다. 구독을 켜도 클라우드 릴레이와 모바일 채널만 추가되며, 만료 시에도 모바일 채널만 일시 중지됩니다.",
+    "sub.free_hint": "백엔드는 영구 무료 오픈소스이며 오프라인에서 모든 기능을 사용할 수 있습니다. 구독을 켜도 클라우드 릴레이와 모바일 채널만 추가됩니다. 릴레이는 페어링과 장기 연결 수립만 돕고 데이터베이스 자격 증명·원본 보고서·SQL 원문을 저장하지 않으며, 보고서 원문은 필요할 때 로컬 노드에서 가져옵니다. 만료 시에도 모바일 채널만 일시 중지됩니다.",
     "sub.card_identity": "노드 ID 정보",
     "sub.node_id": "노드 ID (UUID)",
     "sub.created_at": "생성 시각",
@@ -5367,4 +5367,21 @@ KO.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 KO.update({
     "sub.btn_save": "저장",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+KO.update({
+    "sub.mode_label": "중계 서비스",
+    "sub.mode_official": "공식 중계",
+    "sub.mode_official_desc": "바로 사용 가능하며 서비스 주소는 로컬 설정에서 자동으로 읽어옵니다.",
+    "sub.mode_recommended": "추천",
+    "sub.mode_self": "자체 중계",
+    "sub.mode_self_desc": "직접 배포한 중계 서비스에 연결하며 주소 입력이 필요합니다.",
+    "sub.mode_dev": "개발 중",
+    "sub.official_note": "공식 중계를 선택했습니다. 중계는 연결만 중개하며 사용자 데이터를 저장하지 않아 안전하고 신뢰할 수 있습니다.",
+    "sub.self_url_label": "자체 중계 서비스 주소",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "현재는 공식 중계만 지원하며 자체 중계는 아직 제공되지 않아 입력한 주소가 적용되지 않습니다.",
+    "sub.save_hint": "스위치 또는 모드 변경 후 저장해야 적용됩니다",
+    "sub.msg_self_unavailable": "자체 중계는 아직 제공되지 않으며 현재는 공식 중계만 지원합니다",
 })

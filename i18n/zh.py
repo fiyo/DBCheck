@@ -5689,7 +5689,7 @@ ZI.update({
     "menu.subscription": "订阅绑定",
     "sub.title": "订阅绑定",
     "sub.subtitle": "绑定手机端与云中继服务",
-    "sub.free_hint": "后端永久开源免费、离线全功能。开启订阅只增加云中继与手机端通道，不影响本地巡检、报告与历史数据；订阅过期也只暂停手机通道。",
+    "sub.free_hint": "后端永久开源免费、离线全功能。开启订阅只增加「云中继 + 手机端」通道：中继仅协助配对与长连接建立，不保存数据库凭据、原始报告与 SQL 明文，报告原文按需从本地节点拉取；不影响本地巡检、报告与历史数据，订阅过期也只暂停手机通道。",
     "sub.card_identity": "节点身份",
     "sub.node_id": "节点标识（UUID）",
     "sub.created_at": "创建时间",
@@ -5745,4 +5745,21 @@ ZI.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 ZI.update({
     "sub.btn_save": "保存",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+ZI.update({
+    "sub.mode_label": "中继服务",
+    "sub.mode_official": "官方中继",
+    "sub.mode_official_desc": "开箱即用，服务地址由本地配置自动读取。",
+    "sub.mode_recommended": "推荐",
+    "sub.mode_self": "自建中继",
+    "sub.mode_self_desc": "连接自己部署的中继服务，需填写服务地址。",
+    "sub.mode_dev": "开发中",
+    "sub.official_note": "已选择官方中继，中继只负责中转，不保存用户数据，安全可靠。",
+    "sub.self_url_label": "自建中继服务地址",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "当前仅支持官方中继；自建中继服务暂未开放，填写的地址不会生效。",
+    "sub.save_hint": "切换开关或模式后需保存才会生效",
+    "sub.msg_self_unavailable": "自建中继暂未开放，当前仅支持官方中继",
 })

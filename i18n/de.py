@@ -5313,7 +5313,7 @@ DE.update({
     "menu.subscription": "Abo-Verknüpfung",
     "sub.title": "Abo-Verknüpfung",
     "sub.subtitle": "Mobile App und Cloud-Relay verknüpfen",
-    "sub.free_hint": "Das Backend bleibt dauerhaft kostenlos und Open Source und ist offline voll funktionsfähig. Das Abo ergänzt nur Relay und Mobilkanal; ein Ablauf pausiert ausschließlich den Mobilkanal.",
+    "sub.free_hint": "Das Backend bleibt dauerhaft kostenlos und Open Source und ist offline voll funktionsfähig. Das Abo ergänzt nur Relay und Mobilkanal: Das Relay hilft lediglich beim Pairing und beim Aufbau der langlebigen Verbindung, speichert keine Datenbank-Zugangsdaten, Rohberichte oder SQL im Klartext; Berichte werden bei Bedarf vom lokalen Knoten geholt. Ein Ablauf pausiert ausschließlich den Mobilkanal.",
     "sub.card_identity": "Knotenidentität",
     "sub.node_id": "Knoten-ID (UUID)",
     "sub.created_at": "Erstellt am",
@@ -5369,4 +5369,21 @@ DE.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 DE.update({
     "sub.btn_save": "Speichern",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+DE.update({
+    "sub.mode_label": "Relay-Dienst",
+    "sub.mode_official": "Offizielles Relay",
+    "sub.mode_official_desc": "Sofort einsatzbereit; die Service-URL wird automatisch aus der lokalen Konfiguration gelesen.",
+    "sub.mode_recommended": "Empfohlen",
+    "sub.mode_self": "Eigenes Relay",
+    "sub.mode_self_desc": "Verbindung zu Ihrer eigenen Relay-Installation; Service-URL erforderlich.",
+    "sub.mode_dev": "In Entw.",
+    "sub.official_note": "Offizielles Relay gewählt. Es leitet nur die Verbindung weiter und speichert keine Nutzerdaten – sicher und zuverlässig.",
+    "sub.self_url_label": "URL des eigenen Relay",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "Derzeit wird nur das offizielle Relay unterstützt; ein eigenes Relay ist noch nicht freigegeben, die eingegebene URL hat keine Wirkung.",
+    "sub.save_hint": "Änderungen an Schalter oder Modus erst nach Speichern wirksam",
+    "sub.msg_self_unavailable": "Eigenes Relay noch nicht freigegeben; derzeit nur offizielles Relay verfügbar",
 })

@@ -39,6 +39,7 @@ from datetime import datetime
 from pathlib import Path
 
 from modules.core import paths
+from modules.config import relay as relay_config
 
 SCHEMA = 1
 SECRET_BYTES = 16                     # 16B -> Base32 无填充恰好 26 字符
@@ -388,17 +389,38 @@ def import_backup(obj: dict, force: bool = False) -> tuple[dict, str]:
 
 # ── 订阅开关状态（默认关）─────────────────────────────────────
 
-# 官方云中继默认地址（备案期走 IP + /relay 前缀；备案后可改为正式域名）。
-# 开启订阅必须有中继地址，不允许留空；用户自建中继时可在订阅页覆盖此值。
-# 这是**唯一出口**：订阅页初始值由 /api/subscription/status 下发，
-# relay_agent 与配对码生成也走 effective_relay_url()，不要在别处硬编码。
-DEFAULT_RELAY_URL = "https://123.249.38.153/relay"
+# 官方中继地址的唯一出口是 modules/config/relay.py 配置文件（备案期后改那一行即可）。
+# 订阅页不再下发也不展示该地址；relay_agent 与配对码生成统一走 effective_relay_url()，
+# 不要在别处硬编码。
+DEFAULT_RELAY_URL = (relay_config.OFFICIAL_RELAY_URL or "").strip().rstrip("/")
+
+RELAY_MODE_OFFICIAL = "official"
+RELAY_MODE_SELF = "self"
+RELAY_MODES = (RELAY_MODE_OFFICIAL, RELAY_MODE_SELF)
+
+
+def _normalize_state(st: dict) -> dict:
+    """补齐 relay_mode，兼容旧版 subscription_state.json（无该字段）。
+
+    旧文件里若存了非官方地址，推断为自建模式，避免升级后行为突变；
+    空值或与官方配置一致则推断为官方模式。
+    """
+    mode = str(st.get("relay_mode") or "").strip().lower()
+    if mode not in RELAY_MODES:
+        saved = str(st.get("relay_url") or "").strip().rstrip("/")
+        mode = RELAY_MODE_SELF if saved and saved != DEFAULT_RELAY_URL else RELAY_MODE_OFFICIAL
+    st["relay_mode"] = mode
+    return st
 
 
 def effective_relay_url() -> str:
-    """返回生效的中继地址：持久化值为空时回落到官方默认地址。"""
-    saved = (load_state().get("relay_url") or "").strip().rstrip("/")
-    return saved or DEFAULT_RELAY_URL.rstrip("/")
+    """返回生效的中继地址：官方模式恒取配置文件地址，自建模式取用户输入。"""
+    st = load_state()
+    if st.get("relay_mode") == RELAY_MODE_SELF:
+        saved = str(st.get("relay_url") or "").strip().rstrip("/")
+        if saved:
+            return saved
+    return DEFAULT_RELAY_URL
 
 
 def load_state() -> dict:
@@ -406,13 +428,15 @@ def load_state() -> dict:
         with open(state_path(), "r", encoding="utf-8") as f:
             st = json.load(f)
         if isinstance(st, dict) and isinstance(st.get("enabled"), bool):
-            return st
+            return _normalize_state(st)
     except Exception:
         pass
-    return {"enabled": False, "relay_url": "", "updated_at": ""}
+    return {"enabled": False, "relay_mode": RELAY_MODE_OFFICIAL,
+            "relay_url": "", "updated_at": ""}
 
 
-def set_state(enabled: bool, relay_url: str = "") -> dict:
+def set_state(enabled: bool, relay_url: str = "", relay_mode=None) -> dict:
+    """持久化订阅状态。relay_mode 省略时按地址推断，兼容既有调用与回归脚本。"""
     if enabled:
         # 已开启订阅的身份标记为 bound：此后凭旧恢复码/备份不能意外覆盖真身。
         try:
@@ -423,7 +447,14 @@ def set_state(enabled: bool, relay_url: str = "") -> dict:
                     _write_both(_finalize(cur))
         except Exception:
             pass
-    st = {"enabled": bool(enabled), "relay_url": str(relay_url or "")[:200], "updated_at": _now()}
+    url = str(relay_url or "")[:200].strip().rstrip("/")
+    mode = str(relay_mode or "").strip().lower()
+    if mode not in RELAY_MODES:
+        mode = RELAY_MODE_SELF if url and url != DEFAULT_RELAY_URL else RELAY_MODE_OFFICIAL
+    if mode == RELAY_MODE_OFFICIAL:
+        url = DEFAULT_RELAY_URL
+    st = {"enabled": bool(enabled), "relay_mode": mode,
+          "relay_url": url, "updated_at": _now()}
     _write(state_path(), st)
     return st
 

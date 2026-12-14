@@ -5688,7 +5688,7 @@ EN.update({
     "menu.subscription": "Subscription",
     "sub.title": "Subscription",
     "sub.subtitle": "Bind mobile app and cloud relay",
-    "sub.free_hint": "The backend is permanently free and open source, fully functional offline. Enabling subscription only adds the cloud relay and mobile channel; local inspections, reports and history are unaffected. Expiry only pauses the mobile channel.",
+    "sub.free_hint": "The backend is permanently free and open source, fully functional offline. Enabling subscription only adds the cloud relay and mobile channel: the relay merely helps establish pairing and the long-lived connection, stores no database credentials, raw reports or SQL text, and original reports are pulled from the local node on demand. Local inspections, reports and history are unaffected; expiry only pauses the mobile channel.",
     "sub.card_identity": "Node identity",
     "sub.node_id": "Node ID (UUID)",
     "sub.created_at": "Created at",
@@ -5744,4 +5744,21 @@ EN.update({
 # 订阅开关按钮：固定文案「保存」（不再随状态显示「保存并开启/保存并关闭」）
 EN.update({
     "sub.btn_save": "Save",
+})
+
+# 订阅绑定页：官方 / 自建中继二选一（官方地址由配置读取，界面不展示）
+EN.update({
+    "sub.mode_label": "Relay service",
+    "sub.mode_official": "Official relay",
+    "sub.mode_official_desc": "Ready to use; the service URL is read automatically from local config.",
+    "sub.mode_recommended": "Recommended",
+    "sub.mode_self": "Self-hosted relay",
+    "sub.mode_self_desc": "Connect to your own relay deployment; a service URL is required.",
+    "sub.mode_dev": "In Dev",
+    "sub.official_note": "Official relay selected. It only relays connections and stores no user data, so it is safe and reliable.",
+    "sub.self_url_label": "Self-hosted relay URL",
+    "sub.self_url_ph": "https://your-relay.example.com/relay",
+    "sub.self_hint": "Only the official relay is supported for now; self-hosted relay is not available yet and the URL will not take effect.",
+    "sub.save_hint": "Save to apply changes to the switch or relay mode",
+    "sub.msg_self_unavailable": "Self-hosted relay is not available yet; only the official relay is supported",
 })
