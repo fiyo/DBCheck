@@ -173,6 +173,9 @@ modules/data/**
 # 临时脚本/片段（一次性任务产物，不入库）
 _tmp_*.py
 _tmp_*.js
+# i18n wave3 接线期一次性工具脚本与待办清单：本地保留、不入库
+scripts/i18n_wave3_*.py
+scripts/wave3_remaining.txt
 data/drivers.db-shm
 data/drivers.db-wal
 data/monitor_history.db*
