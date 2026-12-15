@@ -467,6 +467,28 @@ def apply_mode_preset(cfg):
     return mode, brand, ent
 
 
+def preset_brand_for_mode(mode, cfg=None, logo_uri=None):
+    """按模板模式生成 9 项品牌开关预设，口径与前端 rtApplyModePreset 一致。
+
+    供导出/报告页临时切换模式时重置品牌开关使用：报告模板页保存的开关
+    只属于它自己那个模式，不能被别的模式继承。本函数不读盘、不修改 cfg。
+
+    - standard：全关（无品牌报告）；
+    - enterprise：按已填内容开企业 Logo / 企业名称；
+    - original：只开 5 项平台品牌开关，企业品牌保持关闭。
+    """
+    brand = {k: False for k in BRAND_TOGGLES}
+    if mode == 'enterprise':
+        ent = (cfg or {}).get('enterprise') or {}
+        brand['show_enterprise_logo'] = bool(logo_uri)
+        brand['show_enterprise_name'] = bool(
+            str(ent.get('enterprise_name') or '').strip())
+    elif mode == 'original':
+        for k in PLATFORM_BRAND_TOGGLES:
+            brand[k] = True
+    return brand
+
+
 def build_render_meta(report, from_ts, to_ts, group_label='', cfg=None):
     """组装 render_sla_html 所需的模板渲染元数据。
 

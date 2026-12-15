@@ -7224,10 +7224,19 @@ def _sla_render_cfg(mode_override=None):
 
     mode_override 非空时仅改内存中的 cfg（不落盘），全局报告模板配置保持
     不变——导出窗口的临时模式选择只影响当前报告。
+
+    临时模式与全局模式不同时，同步按该模式的品牌预设重置 9 项开关（口径与
+    前端 rtApplyModePreset 一致）：报告模板页保存的开关属于它自己那个模式，
+    不能残留到别的模式，否则会出现「标准报告版仍有企业 Logo」「原始品牌版
+    企业 Logo 与平台 Logo 双重展示」。临时模式与全局模式相同时保留用户在该
+    模式下的自定义开关。
     """
-    from modules.monitor.report_template import get_config
-    cfg = get_config()
+    from modules.monitor import report_template as rt
+    cfg = rt.get_config()
     if mode_override:
+        if mode_override != cfg.get('mode'):
+            cfg['brand'] = rt.preset_brand_for_mode(
+                mode_override, cfg, rt.load_logo_data_uri())
         cfg['mode'] = mode_override
     return cfg
 
