@@ -12075,6 +12075,29 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
             <!-- 左列：配置表单 -->
             <div style="flex:1.2;min-width:360px">
+              <!-- 报告类型选择（2026-12-15）：全局品牌配置 + 各报告类型独立模板配置；
+                   切换类型自动加载对应配置及预览（仅含真实具备报告生成/导出的类型） -->
+              <div style="margin-bottom:14px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="webui.rt.report_type">报告类型</label>
+                <div id="rt-type-group" style="display:flex;gap:10px;flex-wrap:wrap" role="radiogroup" aria-label="报告类型">
+                  <label style="flex:1;min-width:150px;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+                    <input type="radio" name="rt-report-type" value="sla" checked onchange="rtSwitchReportType(this.value)" style="margin-top:2px" />
+                    <span><b style="display:block" data-i18n="webui.rt.type_sla">SLA 在线率报表</b><span style="font-size:11px;color:var(--text-muted)" data-i18n="webui.rt.type_status_integrated">已接入模板：配置、预览与 HTML/PDF 导出共用此配置</span></span>
+                  </label>
+                  <label style="flex:1;min-width:150px;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+                    <input type="radio" name="rt-report-type" value="inspection" onchange="rtSwitchReportType(this.value)" style="margin-top:2px" />
+                    <span><b style="display:block" data-i18n="webui.rt.type_inspection">数据库巡检报告</b><span style="font-size:11px;color:var(--text-muted)" data-i18n="webui.rt.type_status_reserved">具备报告生成/导出；模板配置按类型独立保存</span></span>
+                  </label>
+                  <label style="flex:1;min-width:150px;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+                    <input type="radio" name="rt-report-type" value="awr" onchange="rtSwitchReportType(this.value)" style="margin-top:2px" />
+                    <span><b style="display:block" data-i18n="webui.rt.type_awr">AWR 分析报告</b><span style="font-size:11px;color:var(--text-muted)" data-i18n="webui.rt.type_status_reserved">具备报告生成/导出；模板配置按类型独立保存</span></span>
+                  </label>
+                  <label style="flex:1;min-width:150px;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:12px">
+                    <input type="radio" name="rt-report-type" value="dm8_offline" onchange="rtSwitchReportType(this.value)" style="margin-top:2px" />
+                    <span><b style="display:block" data-i18n="webui.rt.type_dm8_offline">DM8 离线存储检查报告</b><span style="font-size:11px;color:var(--text-muted)" data-i18n="webui.rt.type_status_reserved">具备报告生成/导出；模板配置按类型独立保存</span></span>
+                  </label>
+                </div>
+              </div>
               <!-- 模板模式 -->
               <div style="margin-bottom:14px">
                 <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="webui.rt.mode">模板模式</label>
@@ -19717,6 +19740,18 @@ async function deleteSchemaDict(dbType, viewName, fieldName) {
 // ───────────────────────────── 报告模板配置（Report Template） ─────────────────────────────
 // 全局公共功能：不绑定 SLA 单一报表，未来巡检/容量报告可复用同一套模板配置。
 // 三种模板模式：standard（标准，默认无品牌）/ enterprise（企业定制）/ original（原始品牌）。
+// 报告类型机制（2026-12-15）：全局品牌配置（企业 Logo/名称等跨类型复用）
+// + 各报告类型独立模板配置（标题/副标题/模板模式/编制审核人员/页眉页脚）。
+// 切换报告类型自动加载对应配置及预览；导出时临时选择的模板模式不覆盖默认配置。
+
+// 当前报告类型（报告模板配置页；与后端 REPORT_TYPES 注册表一致）
+var rtCurrentType = 'sla';
+
+// 切换报告类型：按新类型重新加载配置（全局品牌 + 类型独立覆盖）并刷新预览
+async function rtSwitchReportType(type) {
+  rtCurrentType = type || 'sla';
+  await loadReportTemplate();
+}
 
 const RT_BRAND_LABELS = {
   show_enterprise_logo: i18n("webui.rt.brand_show_enterprise_logo") || '企业 Logo',
@@ -19748,7 +19783,7 @@ const isReportTemplateAdmin = () => (window.__userRole || '').toLowerCase() === 
 // 进入页面：加载配置回显表单 + 刷新预览
 async function loadReportTemplate() {
   try {
-    const res = await fetch('/api/report/template');
+    const res = await fetch('/api/report/template?report_type=' + encodeURIComponent(rtCurrentType));
     if (res.status === 401) { toastError(rtMsg('webui.rt.msg_login_required', i18n("webui.rt.msg_login_required") || '请先登录后再操作。')); return; }
     const data = await res.json();
     if (!data.success) { toastError(rtMsg('webui.rt.msg_load_failed', i18n("webui.rt.msg_load_failed") || '加载报告模板配置失败：') + (data.message || rtMsg('webui.rt.msg_unknown_error', i18n("webui.rt.msg_unknown_error") || '未知错误'))); return; }
@@ -19766,6 +19801,9 @@ async function loadReportTemplate() {
 function applyReportTemplateForm(cfg) {
   const ent = cfg.enterprise || {};
   const brand = cfg.brand || {};
+  // 报告类型单选回显（跟随接口返回的 report_type，缺省用当前选择）
+  const _rtTypeEl = document.querySelector('input[name="rt-report-type"][value="' + (cfg.report_type || rtCurrentType) + '"]');
+  if (_rtTypeEl && !_rtTypeEl.checked) _rtTypeEl.checked = true;
   // 模板模式单选（动态渲染，语言切换时由 rtLocalize 重渲染）
   rtRenderModeGroup(cfg.mode || 'standard');
   // 文本字段
@@ -19912,6 +19950,7 @@ function rtCollectForm() {
   if (!/^#[0-9a-fA-F]{6}$/.test(color)) color = '#0A2A6E';
   const orientEl = document.getElementById('rt-page-orientation');
   return {
+    report_type: rtCurrentType,
     mode: modeEl ? modeEl.value : 'standard',
     brand: brand,
     enterprise: {
@@ -19990,7 +20029,7 @@ async function rtResetConfig() {
   const ok = await toastConfirm(rtMsg('webui.rt.msg_reset_confirm', '恢复默认报告模板配置？\n将清空自定义设置并删除已上传的企业 Logo，此操作不可撤销。'));
   if (!ok) return;
   try {
-    const res = await fetch('/api/report/template/reset', {method: 'POST'});
+    const res = await fetch('/api/report/template/reset', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({report_type: rtCurrentType})});
     if (res.status === 403) { toastError(rtMsg('webui.rt.msg_admin_required', i18n("webui.rt.msg_admin_required") || '权限不足（需要 admin）。')); return; }
     const data = await res.json();
     if (!data.success) { toastError(rtMsg('webui.rt.msg_reset_failed', i18n("webui.rt.msg_reset_failed") || '恢复默认失败：') + (data.message || rtMsg('webui.rt.msg_unknown_error', i18n("webui.rt.msg_unknown_error") || '未知错误'))); return; }

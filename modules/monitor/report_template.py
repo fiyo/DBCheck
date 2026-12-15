@@ -60,6 +60,34 @@ TEMPLATE_MODES = {
     'original': '原始品牌模式',
 }
 
+#: 报告类型注册表（key → 中文名）。仅登记项目中真实具备报告生成/导出
+#: 能力的类型（2026-12-15 源码核查结论），尚无报告生成功能的功能不列入：
+#: - sla:         SLA 在线率报表 — Excel/CSV/HTML 导出 + PDF 报告页（/report/sla）
+#: - inspection:  数据库巡检报告 — DOCX 生成 + PDF 转换（modules/web/pdf_export）
+#: - awr:         AWR 分析报告 — Word DOCX 生成（modules/web/build_awr_word_report）
+#: - dm8_offline: DM8 离线存储检查报告 — Word DOCX 生成（generate_offline_report_word）
+REPORT_TYPES = {
+    'sla': 'SLA 在线率报表',
+    'inspection': '数据库巡检报告',
+    'awr': 'AWR 分析报告',
+    'dm8_offline': 'DM8 离线存储检查报告',
+}
+
+#: 各报告类型独立配置的 enterprise 字段（其余 enterprise 字段属全局品牌
+#: 配置，跨报告类型复用：企业名称/部门/宣传语/报告编号/密级/主色调/
+#: 排版方向/Logo）。
+_PER_REPORT_ENTERPRISE_KEYS = (
+    'report_title', 'report_title_en',
+    'prepared_by', 'reviewed_by', 'header_text', 'footer_text',
+)
+
+#: 各报告类型独立配置 enterprise 字段的长度上限（与全局字段口径一致）
+_PER_REPORT_ENTERPRISE_MAXLEN = {
+    'report_title': 120, 'report_title_en': 160,
+    'prepared_by': 60, 'reviewed_by': 60,
+    'header_text': 160, 'footer_text': 160,
+}
+
 #: 9 项独立品牌显示开关（key → 默认值；全部默认关闭 = 标准无品牌报告模式）。
 #: 开启原始品牌展示能力时，须保留原项目许可证及署名（AGENTS.md 约束）。
 BRAND_TOGGLES = {
@@ -201,6 +229,64 @@ def _merge_defaults(node):
     return {'mode': mode, 'brand': brand, 'enterprise': ent}
 
 
+def _merge_report_node(node):
+    """清洗单个报告类型独立配置节点（只保留白名单字段）。
+
+    独立节点只覆盖它显式声明的字段；未声明字段在 ``resolve_config`` 中
+    继承全局配置。未知键丢弃，字段清洗与全局节点同口径。
+    """
+    node = node if isinstance(node, dict) else {}
+    out = {}
+    mode = node.get('mode')
+    if mode in TEMPLATE_MODES:
+        out['mode'] = mode
+    brand_in = node.get('brand')
+    if isinstance(brand_in, dict):
+        brand = {k: bool(brand_in[k]) for k in BRAND_TOGGLES
+                 if k in brand_in}
+        if brand:
+            out['brand'] = brand
+    ent_in = node.get('enterprise')
+    if isinstance(ent_in, dict):
+        ent = {}
+        for k in _PER_REPORT_ENTERPRISE_KEYS:
+            if k in ent_in:
+                ent[k] = _text(ent_in.get(k),
+                               _PER_REPORT_ENTERPRISE_MAXLEN[k])
+        if ent:
+            out['enterprise'] = ent
+    return out
+
+
+def resolve_config(report_type=None):
+    """合并全局配置与报告类型独立配置，返回该报告类型的生效配置。
+
+    继承规则（全局品牌配置 + 各报告独立模板配置机制）：
+    - 全局节点（mode/brand/enterprise）跨报告类型复用；
+    - ``reports.<type>`` 独立节点只覆盖显式声明的字段（mode/brand/报告
+      标题/副标题/编制审核人员/页眉页脚），未声明字段继承全局；
+    - 类型无独立节点（含旧版无 reports 节点的配置）→ 原样返回全局配置，
+      完全向后兼容既有已保存的企业信息。
+    """
+    raw = _load_raw() or {}
+    base = _merge_defaults(raw)
+    if not report_type:
+        return base
+    reports = raw.get('reports')
+    rep = reports.get(report_type) if isinstance(reports, dict) else None
+    if not isinstance(rep, dict):
+        return base
+    rep = _merge_report_node(rep)
+    out = dict(base)
+    if 'mode' in rep:
+        out['mode'] = rep['mode']
+    if 'brand' in rep:
+        out['brand'] = {**base['brand'], **rep['brand']}
+    if 'enterprise' in rep:
+        out['enterprise'] = {**base['enterprise'], **rep['enterprise']}
+    return out
+
+
 def _text(v, maxlen):
     """字符串字段清洗：非 str → 空串；strip + 截断。"""
     if not isinstance(v, str):
@@ -210,9 +296,18 @@ def _text(v, maxlen):
 
 # ── 对外 API ─────────────────────────────────────────────────────────────────
 
-def get_config():
-    """返回合并默认值后的完整配置（含 Logo 存在性信息，供前端回显）。"""
-    cfg = _merge_defaults(_load_raw() or {})
+def get_config(report_type=None):
+    """返回合并默认值后的完整配置（含 Logo 存在性信息，供前端回显）。
+
+    传入 report_type 时返回该报告类型的生效配置（全局品牌 + 类型独立
+    覆盖），并附带 report_type / available_types 供前端渲染报告类型
+    选择器。不传时按全局配置返回（report_type 缺省为 sla）。
+    """
+    cfg = resolve_config(report_type)
+    cfg['report_type'] = (report_type if report_type in REPORT_TYPES
+                          else next(iter(REPORT_TYPES)))
+    cfg['available_types'] = [
+        {'key': k, 'label': v} for k, v in REPORT_TYPES.items()]
     logo_info = {'exists': False, 'type': '', 'data_uri': ''}
     if LOGO_FILE.exists():
         try:
@@ -230,8 +325,15 @@ def get_config():
     return cfg
 
 
-def save_config(cfg):
+def save_config(cfg, report_type=None):
     """保存配置（白名单字段；只替换 report_template 节点）。
+
+    全局品牌配置 + 各报告独立模板配置机制：
+    - 全局字段（企业名称/部门/宣传语/报告编号/密级/主色调/排版方向/Logo）
+      写入全局节点，跨报告类型复用；
+    - 传入合法 report_type 时，mode/brand 及标题/副标题/编制审核人员/
+      页眉页脚另写入 ``reports.<type>`` 独立节点，不影响其他报告类型；
+    - 旧版无 reports 节点的配置照常兼容（独立节点缺失时继承全局）。
 
     成功返回合并默认值后的完整配置 dict，失败返回 None（含日志）。
     配置文件持续不可读时放弃保存，不覆盖原文件。
@@ -247,7 +349,41 @@ def save_config(cfg):
     data = _read_config_file()
     if data is None:
         return None
-    node = _merge_defaults({**(data.get('report_template') or {}), **merged})
+    old = data.get('report_template') or {}
+    node = _merge_defaults({**old, **merged})
+    # 保留并清洗既有的报告类型独立节点（旧版配置无此节点时置空字典）
+    old_reports = old.get('reports')
+    if isinstance(old_reports, dict):
+        node['reports'] = {k: _merge_report_node(v)
+                           for k, v in old_reports.items()
+                           if isinstance(v, dict)}
+    else:
+        node['reports'] = {}
+    # 报告类型独立配置：mode/brand 及独立 enterprise 字段拆分写入 reports.<type>
+    if report_type and report_type in REPORT_TYPES:
+        # 全局 mode/brand 保持为无独立节点类型的继承默认值，不随单类型
+        # 保存漂移（各报告类型的 mode/brand 只写入 reports.<type>）
+        old_mode = old.get('mode')
+        node['mode'] = (old_mode if old_mode in TEMPLATE_MODES
+                        else DEFAULT_CONFIG['mode'])
+        old_brand = old.get('brand')
+        if isinstance(old_brand, dict):
+            node['brand'] = {k: bool(old_brand.get(k, default))
+                             for k, default in BRAND_TOGGLES.items()}
+        rep_in = {}
+        if 'mode' in merged:
+            rep_in['mode'] = merged['mode']
+        if 'brand' in merged:
+            rep_in['brand'] = merged['brand']
+        ent_in = merged.get('enterprise')
+        if isinstance(ent_in, dict):
+            rep_ent = {k: ent_in[k] for k in _PER_REPORT_ENTERPRISE_KEYS
+                       if k in ent_in}
+            if rep_ent:
+                rep_in['enterprise'] = rep_ent
+        rep_node = _merge_report_node(rep_in)
+        if rep_node:
+            node['reports'][report_type] = rep_node
     data['report_template'] = node
     try:
         _atomic_write_json(DBC_CONFIG_PATH, data)
@@ -256,22 +392,26 @@ def save_config(cfg):
     return node
 
 
-def reset_config():
+def reset_config(report_type=None):
     """恢复默认配置并删除已存 Logo；返回恢复后的配置。
 
+    全局节点与各报告类型独立节点（reports.*）一并恢复默认。
     读取失败保护与 save_config 同口径：配置文件持续不可读（返回 None）
     时跳过写入，避免用仅含默认值的空配置覆盖原有其他配置节点；
     Logo 仍被删除，返回值仍为合并默认后的配置（下次读取按默认合并）。
+    传入 report_type 时返回该报告类型的生效配置（供前端回显当前类型）。
     """
     data = _read_config_file()
     if data is not None:
-        data['report_template'] = _merge_defaults({})
+        reset_node = _merge_defaults({})
+        reset_node['reports'] = {}  # 同时清空各报告类型独立配置
+        data['report_template'] = reset_node
         try:
             _atomic_write_json(DBC_CONFIG_PATH, data)
         except OSError:
             pass  # 恢复默认失败不阻断（下次读取仍按默认合并）
     delete_logo()
-    return get_config()
+    return get_config(report_type)
 
 
 # ── Logo 存储 ─────────────────────────────────────────────────────────────────
@@ -420,14 +560,19 @@ def delete_logo():
 
 # ── 渲染元数据组装（供 app.py 导出/报告页调用）───────────────────────────────
 
-def merge_preview_config(cfg):
+def merge_preview_config(cfg, report_type=None):
     """把表单草稿合并到已保存配置，仅用于实时预览（不落盘）。
 
-    ``get_config()`` 已包含 Logo 存在性信息；这里只覆盖 mode / brand /
-    enterprise 三个白名单节点，未知键丢弃，字段清洗沿用 ``_merge_defaults``，
-    与保存路径口径完全一致。
+    ``get_config(report_type)`` 已包含 Logo 存在性信息；这里只覆盖
+    mode / brand / enterprise 三个白名单节点，未知键丢弃，字段清洗沿用
+    ``_merge_defaults``，与保存路径口径完全一致。草稿中的 report_type
+    键仅用于选择继承基线（全局 + 类型独立覆盖），不写入配置节点。
     """
-    base = get_config()
+    if isinstance(cfg, dict) and not report_type:
+        draft_type = cfg.get('report_type')
+        if isinstance(draft_type, str) and draft_type in REPORT_TYPES:
+            report_type = draft_type
+    base = get_config(report_type)
     if not isinstance(cfg, dict):
         return base
     merged = {}
@@ -436,6 +581,8 @@ def merge_preview_config(cfg):
             merged[k] = cfg[k]
     node = _merge_defaults({**base, **merged})
     node['logo'] = base.get('logo') or {'exists': False, 'type': '', 'data_uri': ''}
+    node['report_type'] = base.get('report_type')
+    node['available_types'] = base.get('available_types')
     return node
 
 
