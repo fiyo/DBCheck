@@ -3388,32 +3388,6 @@ async function executeFixSql(taskId, sql) {
 }
 
   
-        /* ═══ 用户管理内嵌模态框 ═══ */
-        .um-modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 9999;
-            align-items: center;
-            justify-content: center;
-        }
-        .um-modal-overlay.active { display: flex; }
-        .um-modal {
-            background: var(--bg);
-            border-radius: var(--radius);
-            width: 95vw;
-            height: 90vh;
-            display: flex;
-            flex-direction: column;
-            box-shadow: var(--shadow);
-            animation: umFadeIn 0.25s ease;
-        }
-        @keyframes umFadeIn {
-            from { opacity: 0; transform: translateY(-12px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
         /* ═══ 智能诊断中心 · 科技感 ═══ */
         .intel-hero {
             position: relative;
@@ -3980,6 +3954,55 @@ async function executeFixSql(taskId, sql) {
   border-top: 1px dashed var(--border); font-weight: 600; color: var(--text); font-size: 13.5px;
 }
 .dn-story-body p.dn-story-sign { font-size: 12.5px; color: var(--text-muted); }
+
+/* ── 合并后的信笺：一封感谢信，也是我的故事 ── */
+.dn-letter.dn-letter-merged { padding: 30px 34px 30px; background:
+  radial-gradient(1100px 260px at 8% -10%, rgba(0,168,132,.10), transparent 62%),
+  radial-gradient(900px 240px at 100% 0%, rgba(56,189,248,.08), transparent 60%),
+  var(--surface);
+}
+.dn-letter-head {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px dashed var(--border);
+}
+.dn-letter-seal {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 23px;
+  background: linear-gradient(135deg, rgba(0,168,132,.20), rgba(56,189,248,.16));
+  border: 1px solid rgba(0,168,132,.32);
+}
+.dn-letter-head h2 {
+  font-size: 19px; font-weight: 800; color: var(--text); margin: 0 0 6px; letter-spacing: -.01em;
+}
+.dn-letter-head .dn-letter-intro { font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.6; }
+.dn-chapter { margin: 26px 0 14px; display: flex; align-items: center; gap: 12px; }
+.dn-chapter:first-of-type { margin-top: 4px; }
+.dn-chapter-no {
+  flex: 0 0 auto; min-width: 28px; height: 28px; padding: 0 8px;
+  display: grid; place-items: center; border-radius: 9px;
+  font-size: 12px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #00a884, #0ea5a4);
+  box-shadow: 0 4px 12px rgba(0,168,132,.22);
+}
+.dn-chapter h3 { font-size: 15px; font-weight: 700; color: var(--text); margin: 0; }
+.dn-chapter::after { content: ''; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+.dn-letter-merged > p, .dn-letter-merged .dn-letter-body p {
+  font-size: 14px; line-height: 2; color: var(--text-main); margin: 0 0 15px;
+}
+.dn-letter-merged .dn-story-body { margin-top: 2px; }
+.dn-letter-merged .dn-story-body::before {
+  content: '“'; position: absolute; left: 12px; top: -14px;
+  font-size: 44px; line-height: 1; color: rgba(0,168,132,.20); font-family: Georgia, serif;
+}
+.dn-letter-merged .dn-story-body p { line-height: 2.05; }
+.dn-letter-closing {
+  margin: 26px 0 18px; padding: 20px 24px; border-radius: 14px;
+  background: linear-gradient(120deg, rgba(0,168,132,.14), rgba(56,189,248,.10) 55%, rgba(245,158,11,.10));
+  border: 1px solid rgba(0,168,132,.26);
+  font-size: 15px; font-weight: 700; line-height: 1.8; color: var(--text);
+  text-align: center; letter-spacing: .01em;
+}
+.dn-letter-merged .dn-sign { margin-top: 8px; }
 
 /* 底部：参与方式 + 说明 */
 .dn-free {
@@ -9681,7 +9704,7 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('report-template')" id="nav-report-template">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span> <span data-i18n="webui.nav_report_template">报告模板配置</span>
     </div>
-    <div class="nav-item" onclick="showUserManagement()" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
+    <div class="nav-item" onclick="showPage('um-admin')" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> <span data-i18n="webui.nav_user_management">系统设置</span>
     </div>
     <div class="nav-item" onclick="showPage('notifier')" id="nav-notifier" data-page-node-id="GDnl2HhMCqnPYTJc1CAoeV">
@@ -9749,7 +9772,7 @@ function wfCloseRunDrawer() {
         <div style="padding:6px 14px;font-size:11px;color:var(--text-muted);border-bottom:1px solid var(--border);margin-bottom:4px;" data-i18n="webui.user_menu_logged_in" data-page-node-id="dEQFym1RmxtxIOBLWkVJ2D">已登录</div>
         <div class="dropdown-item" onclick="showPage('account');toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_account" data-page-node-id="U7bt9hgl1qXHUi6vDup8kK">👤 用户中心</div>
         {% if user_role == 'admin' %}
-        <div class="dropdown-item" onclick="showUserManagement();toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_admin" data-page-node-id="UTv6Spd1wDmdybPeg17lha">⚙️ 账户与安全</div>
+        <div class="dropdown-item" onclick="showPage('um-admin');toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_admin" data-page-node-id="UTv6Spd1wDmdybPeg17lha">⚙️ 账户与安全</div>
         {% endif %}
         <div class="dropdown-item" onclick="showAboutModal();toggleUserMenu()" style="padding:6px 14px;font-size:12px;cursor:pointer;" data-i18n="webui.user_menu_about" data-page-node-id="bicqaAboutX1">ℹ️ 关于</div>
         <script>window.__userRole = "{{ user_role }}";</script>
@@ -11348,13 +11371,10 @@ function wfCloseRunDrawer() {
         </div>
       </div>
 
-      <!-- ══ Page: 系统管理 ══ -->
+      <!-- ══ Page: 系统管理（RBAC 用户管理页以 iframe 内嵌，与其它页面一样在右侧切换）══ -->
       <div class="page" id="page-um-admin" data-page-node-id="aDLlA5k91hs2AeuMbQEfFN">
-        <div class="card" data-page-node-id="pxnWUcaCDW7NbGTnyJ9dEm">
-          <div class="card-title" data-i18n="webui.um_title" data-page-node-id="CX5LNJrrL3bCjYHETc2YfJ"><span data-page-node-id="H2iBlC18oAJ5Zkc4wiDoNp">⚙️</span> 系统管理</div>
-          <div id="um-admin-content" style="font-size:13px;" data-page-node-id="WOmGJpiTSGDPQEY56Ld67x">
-            <div style="color:var(--text-muted);text-align:center;padding:20px;" data-i18n="webui.account_loading" data-page-node-id="QgM8439bGAsJd0EVGUsLnl">加载中...</div>
-          </div>
+        <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden;" data-page-node-id="pxnWUcaCDW7NbGTnyJ9dEm">
+          <iframe id="userManagementIframe" title="系统管理" style="flex:1;width:100%;border:none;min-height:0;" data-page-node-id="xlH5hDjnu8EnBlINSMTZgi"></iframe>
         </div>
       </div>
 
@@ -14845,29 +14865,38 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
 
           <div class="dn-layout">
             <div class="dn-main">
-              <section class="dn-card dn-letter" id="dn-sec-letter">
-                <h2 data-i18n="webui.donate_letter_title">一封感谢信</h2>
-                <p data-i18n="webui.donate_p1">如果 RaccoonX 曾帮你少熬一次夜、提前发现一个快要撑爆的表空间，或者只是把一份周报从两小时压缩到十分钟——那些周末就没有白过。</p>
-                <p data-i18n="webui.donate_p2">代码以 Apache License 2.0 开源，社区版永久免费，以后也一样。</p>
-                <p data-i18n="webui.donate_p3">这些年它一直按自己的节奏长：issue 来了就复现，规则不准就改，版本到点就发。没有排期表，也没有路线图，更多是想到一处、补上一处。</p>
-                <p data-i18n="webui.donate_p4">这些年没什么惊天动地的事，就是一件件补过来。它哪天帮上忙，写个 issue 或点个 Star，我就知道了。</p>
-                <p data-i18n="webui.donate_p5">偶尔收到一句「我在用它」，比什么都让人踏实。</p>
-                <p data-i18n="webui.donate_p6">也谢谢提 PR 和反馈 issue 的人：一段补丁、一张截图、一句「这里不对」，都让它少走弯路。名字记在下面，这里再谢一次。</p>
-                <blockquote class="dn-quote" data-i18n="webui.donate_quote">谢谢你把它用在真实的生产环境里，也谢谢你读到这里。</blockquote>
-                <div class="dn-sign" data-i18n="webui.donate_sign">— Jack Ge，RaccoonX 维护者</div>
-              </section>
+              <!-- 一封感谢信，也是我的故事：两篇合并为一封信笺，积极向上基调 -->
+              <section class="dn-card dn-letter dn-letter-merged" id="dn-sec-letter">
+                <header class="dn-letter-head">
+                  <span class="dn-letter-seal" aria-hidden="true">✉</span>
+                  <div>
+                    <h2 data-i18n="webui.donate_letter_title">一封感谢信，也是我的故事</h2>
+                    <p class="dn-letter-intro" data-i18n="webui.donate_letter_intro">写给每一个认真生活、也认真写代码的人。</p>
+                  </div>
+                </header>
 
-              <section class="dn-card dn-story" id="dn-sec-story">
-                <h2 data-i18n="webui.donate_story_title">我的故事</h2>
+                <div class="dn-chapter" id="dn-sec-story"><span class="dn-chapter-no">01</span><h3 data-i18n="webui.donate_chapter_why">为什么做它</h3></div>
+                <p data-i18n="webui.donate_p1">如果 RaccoonX 曾帮你少熬一次夜、提前发现一个快要撑爆的表空间，或者把一份周报从两小时缩短到十分钟——那些投入过的周末，就都有了回响。正是这些时刻，让一切坚持都值得。</p>
+                <p data-i18n="webui.donate_p2">代码以 Apache License 2.0 开源，社区版永久免费。技术本该让更多人受益，这份开放会一直延续下去。</p>
+                <p data-i18n="webui.donate_p3">它一直在按自己的节奏成长：issue 来了就认真复现，规则不准就反复打磨，版本成熟就稳稳发布。没有宏大的排期，只有「想到一处、做好一处」的踏实。</p>
+
+                <div class="dn-chapter"><span class="dn-chapter-no">02</span><h3 data-i18n="webui.donate_chapter_story">走廊上的那些年</h3></div>
                 <div class="dn-story-body">
-                  <p class="dn-story-lead" data-i18n="webui.donate_story_lead">这一节和代码无关，但和这个项目的每一行代码都有关。犹豫了很久，还是写下来。</p>
-                  <p data-i18n="webui.donate_story_p1">我的儿子是一位「星星的孩子」，医学上叫孤独症（也就是自闭症）。他不太看人的眼睛，也不太用语言回应这个世界；他有自己的秩序和节奏，我们得学着走进去，而不是把他拉出来。</p>
-                  <p data-i18n="webui.donate_story_p2">孤独症没有一针见效的办法，靠的是长期、重复、按年计算的康复训练。每周固定的几趟课，一节课几十分钟，家长在教室外的走廊上等。我有很多时间是在那条走廊的椅子上度过的：包里装着电脑，手机开着热点，等他上课的间隙复现一个 issue、改一条巡检 SQL；下课了，合上盖子，牵他回家。等他睡了，再打开电脑打包、发版、写文档。</p>
-                  <p data-i18n="webui.donate_story_p3">RaccoonX 就是在这些间隙里一点点长出来的。22 种数据库、839 条巡检项、几十个版本，不少规则是在走廊上改完、在深夜里打包的。它不是某个冲刺出来的产品，更像是一天一天攒下来的——他在教室里一遍遍练习一个我们看着很简单的动作，我在门外把一条巡检 SQL 改到能真跑通。我们都在做很慢、但每天都得做的事。</p>
-                  <p data-i18n="webui.donate_story_p4">康复是一场长跑。课程、评估、往返、请假，一件件排进一周又一周。我很少对外提这些，不是难以启齿，只是习惯了把日子一天天过下去。</p>
-                  <p class="dn-story-line" data-i18n="webui.donate_story_line">写下这些，只是想让你知道，屏幕那头也有人在过很慢、但每天都得做的事。</p>
-                  <p class="dn-story-sign" data-i18n="webui.donate_story_sign">日子照常过，代码也照常写。</p>
+                  <p class="dn-story-lead" data-i18n="webui.donate_story_lead">这一节关于我的儿子，也关于这个项目为什么总能往前走。犹豫了很久，还是决定把它写下来——因为他的每一次进步，都在教我怎么把一件事认真做下去。</p>
+                  <p data-i18n="webui.donate_story_p1">我的儿子是一位「星星的孩子」，医学上叫孤独症。他不太看人的眼睛，也不太用语言回应世界；他有自己独特的秩序和节奏。走近他、理解他，成了我最珍贵的一课——原来爱有这么多表达方式，成长也有这么多不同的形状。</p>
+                  <p data-i18n="webui.donate_story_p2">康复训练靠的是长期、重复、按年计算的练习。每周固定的几趟课，我常坐在教室外的走廊等他：包里装着电脑，手机开着热点，趁着间隙复现一个 issue、改一条巡检 SQL。下课了，合上盖子，牵着他回家；等他睡了，再打开电脑打包、发版、写文档。那段普通的走廊，见证了他的每一次小进步，也见证了这个项目的一行行代码。</p>
+                  <p data-i18n="webui.donate_story_p3">RaccoonX 就是在这些间隙里一点点长出来的。22 种数据库、839 条巡检项、几十个版本，不少规则是在走廊上改完、在深夜里打包的。他在教室里一遍遍练习一个我们看着很简单的动作，我在门外把一条巡检 SQL 改到能真正跑通——我们都在认真做着每天都值得做、也终会有回报的事。</p>
+                  <p data-i18n="webui.donate_story_p4">康复是一场长跑，课程、评估、往返，一件件排进每一周。他每学会一件小事，都让我更加确信：慢一点没关系，只要一直在向前。这份「每天都在变好一点」的信念，也成了我做这个项目的底色。</p>
                 </div>
+
+                <div class="dn-chapter"><span class="dn-chapter-no">03</span><h3 data-i18n="webui.donate_chapter_together">我们一起走得更远</h3></div>
+                <p data-i18n="webui.donate_p4">它哪天帮上了忙，写个 issue 或点个 Star，我就知道了。每一份反馈都是把它往前推一把的力量。</p>
+                <p data-i18n="webui.donate_p5">偶尔收到一句「我在用它」，都会开心很久。原来认真做的东西，真的会被看见。</p>
+                <p data-i18n="webui.donate_p6">也谢谢每一位提 PR、反馈 issue 的朋友：一段补丁、一张截图、一句「这里可以更周全」，都让它少走许多弯路。正是这些人，让开源变成了双向奔赴。</p>
+                <blockquote class="dn-quote" data-i18n="webui.donate_quote">谢谢你把它用在真实的生产环境里，也谢谢你读到这里。愿我们把认真的日子，过成闪闪发光的样子。</blockquote>
+                <p class="dn-story-line" data-i18n="webui.donate_story_line">写下这些，是想告诉你：屏幕这头，有人始终相信认真和坚持的力量。也愿每一个正在努力的你，都在自己的节奏里稳步向前，越来越好。</p>
+                <div class="dn-letter-closing" data-i18n="webui.donate_story_sign">日子在向前，代码在生长，我们都在成为更好的自己。</div>
+                <div class="dn-sign" data-i18n="webui.donate_sign">— Jack Ge，RaccoonX 维护者</div>
               </section>
 
               <section class="dn-section" id="dn-sec-free">
@@ -15923,6 +15952,11 @@ function showPage(name) {
   } catch (e) {}
   var navEl = document.getElementById('nav-' + name);
   if (navEl) navEl.classList.add('active');
+  // um-admin 是系统管理页的页面码，侧边栏菜单 id 为 nav-user-management（RBAC 菜单码一致）
+  if (name === 'um-admin') {
+    var umNav = document.getElementById('nav-user-management');
+    if (umNav) umNav.classList.add('active');
+  }
   // 别名入口（data-rbac-follow）：与目标菜单同步高亮，避免从系统管理进入时无高亮
   document.querySelectorAll('.nav-item[data-rbac-follow="' + name + '"]').forEach(function(el) {
     el.classList.add('active');
@@ -15948,6 +15982,7 @@ function showPage(name) {
     backup:  ['💾 ' + (i18n('webui.backup_title') || '数据库备份管理'),  i18n('webui.backup_desc') || ''],
     apikey:  ['🔐 ' + (i18n('webui.nav_apikey') || 'API KEY管理'),       i18n('webui.apikey_desc') || '创建和管理 API 访问密钥'],
     account: ['👤 用户中心',                                         i18n('webui.account_desc') || '管理账户信息和安全设置'],
+    'um-admin': [i18n('webui.um_title') || '⚙️ 系统管理',            i18n('webui.um_desc') || '用户、角色与安全管理'],
     'server-inspect': [i18n('webui.server_inspect_title') || '🖥️ 服务器巡检', i18n('webui.server_inspect_desc') || 'SSH 远程采集主机指标'],
     'sql-editor': [i18n('webui.nav_sql_editor') || 'SQL 编辑器', ''],
     'server-history': [i18n('webui.nav_server_history') || '📜 服务器巡检历史', i18n('webui.server_history_desc') || '查看历史服务器巡检记录'],
@@ -16015,7 +16050,8 @@ function showPage(name) {
   if (name === 'apikey') loadApiKeys();
   if (name === 'server-history') loadServerHistory();
   if (name === 'account') loadAccountPage();
-  // 用户管理统一由 showUserManagement() 以模态框打开，不走 showPage 页面分支
+  // 系统管理：与其它页面一样在右侧切换，iframe 懒加载 + 主题同步
+  if (name === 'um-admin') loadUmAdminPage();
   if (name === 'oracle-client') loadDrivers();
   if (name === 'plugin-market') loadMarketPlugins();
   if (name === 'run-log') loadRunLog();
@@ -33651,21 +33687,21 @@ function mkdirRemote() {
     }     catch(e) { toastError((i18n('plugin_market.reload_fail') || '重载失败') + ': ' + e.message); }
   }
 
-  // ═══ 用户管理内嵌模态框 ═══
-  function showUserManagement() {
-      var iframe = document.getElementById('userManagementIframe');
-      iframe.src = '/um/admin?embed=1';
-      // iframe 加载完成后同步主题
+  // ═══ 系统管理：RBAC 用户管理页内嵌到右侧 page ═══
+  // 与其它菜单统一走 showPage('um-admin')；iframe 懒加载，避免每次切换都重载。
+  function loadUmAdminPage() {
+    var iframe = document.getElementById('userManagementIframe');
+    if (!iframe) return;
+    if (!iframe.src || iframe.src.indexOf('/um/admin') < 0) {
       iframe.onload = function() {
         var theme = document.documentElement.getAttribute('data-theme') || 'light';
-        iframe.contentWindow.postMessage({ type: 'theme-sync', theme: theme }, '*');
+        try { iframe.contentWindow.postMessage({ type: 'theme-sync', theme: theme }, '*'); } catch (e) {}
       };
-      document.getElementById('userManagementModal').classList.add('active');
+      iframe.src = '/um/admin?embed=1';
+    }
   }
-  function closeUserManagement() {
-      document.getElementById('userManagementModal').classList.remove('active');
-      document.getElementById('userManagementIframe').src = '';
-  }
+  // 兼容旧入口：任何遗留的 showUserManagement() 调用都改为右侧页面打开
+  function showUserManagement() { showPage('um-admin'); }
 
   // 响应 iframe 的主题请求
   window.addEventListener('message', function(event) {
@@ -33735,17 +33771,6 @@ function mkdirRemote() {
   loadVisibleMenus();
   </script>
 </div><!-- .app-layout -->
-
-    <!-- 用户管理内嵌模态框 -->
-    <div id="userManagementModal" class="um-modal-overlay" data-page-node-id="rhEgvczqnAmFayM4ThgsoK">
-      <div class="um-modal" style="width:880px;max-width:90vw;height:84vh;display:flex;flex-direction:column;" data-page-node-id="vj28Ef7JD0Ig2OpKatBycI">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);" data-page-node-id="SmBRYPK8Vzu9VUjyIa73a4">
-          <strong style="font-size:15px;" data-i18n="webui.um_title" data-page-node-id="j0KRyr7JtO7mXhcz9AOVB2">系统管理</strong>
-          <button onclick="closeUserManagement()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--text);" data-page-node-id="nE7iB5rKqFqhxvIlMpfs2V">×</button>
-        </div>
-        <iframe id="userManagementIframe" style="flex:1;border:none;" data-page-node-id="xlH5hDjnu8EnBlINSMTZgi"></iframe>
-      </div>
-    </div>
 
   <!-- 动态加载数据库类型（内置 + 插件） -->
   <script>
