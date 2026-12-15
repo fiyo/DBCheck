@@ -24,8 +24,16 @@
     RaccoonX 品牌后缀），保留企业自定义主色；
   - original（原始品牌）：强制展示 RaccoonX Logo/名称/版本/社区版/标语，
     恢复默认标题与主色，``<title>`` 保留 `` - RaccoonX`` 后缀。
-  模式是渲染预设：9 项品牌开关处于默认状态（全关）时按模式语义自动开启
-  （见 ``build_render_meta``）；用户有任何自定义勾选时以用户值为准。
+  模式是渲染预设，品牌开关覆盖规则按模式区分（见 ``build_render_meta``）：
+  - enterprise：企业品牌三项开关（Logo/名称/页脚）全为默认（关）时，
+    按已填内容自动开启；用户已有任意自定义勾选（True）则以用户值为准。
+    配置会把所有开关补默认 False，服务端无法区分「显式关闭」与「未设置」，
+    故三项全关一律按默认态推导；要单独隐藏某项须改用 standard 模式。
+  - standard：保持开关原值（默认全关，即无品牌报告）；
+  - original：无条件强制开启 5 项平台品牌开关（Logo/名称/版本/版次/标语），
+    **会覆盖用户在该模式下的自定义勾选**——这是「原始品牌」模式的明确语义：
+    选择 original 即代表要完整恢复平台品牌展示，不提供在该模式下隐藏
+    平台品牌的选项；如需隐藏请改用 standard / enterprise 模式。
   必要的版权声明（页脚最小署名行）在所有模式保留——版权声明与视觉品牌
   展示分离，不删除许可证要求保留的版权及归属声明。
 - **安全**：Logo 上传校验文件类型/大小，SVG 做安全净化（剥离脚本、事件属性、
@@ -468,17 +476,26 @@ def build_render_meta(report, from_ts, to_ts, group_label='', cfg=None):
     不修改 report 中的任何统计数字。
 
     品牌展示隔离（预览 / HTML 导出 / PDF 报告页共用同一入口，保证一致）：
-    - 9 项品牌开关处于默认状态（全关）时，按模式语义自动开启：
-      enterprise → 企业 Logo（已上传）/企业名称（已填写）/自定义页脚
-      （已填写）开关；original → 平台 Logo/名称/版本/版次/标语开关；
-      standard → 保持全关（无品牌报告）。
-    - 用户有任何自定义勾选时以用户值为准，模式不强制覆盖。
+    - standard：品牌开关保持用户配置原值（默认全关，即无品牌报告）。
+    - enterprise：仅当 3 项企业品牌开关（Logo/名称/自定义页脚）全为默认
+      （关）时，按已填内容自动开启；用户已勾选其中任意一项则以用户值为
+      准。其余无关开关（如 show_staff_info）不参与该判断，避免用户勾选
+      编制信息后企业 Logo/名称意外不再自动展示。注意配置结构会把所有开关
+      补默认 False，服务端无法区分「显式关闭」与「未设置」，因此三项全关
+      一律视为默认态并按内容推导；要单独隐藏某项须先开启任意一项进入
+      自定义态，或改用 standard 模式。
+    - original：无条件强制开启 5 项平台品牌开关（Logo/名称/版本/版次/
+      标语），覆盖用户自定义值。原始品牌模式的语义就是完整恢复平台品牌，
+      选择该模式即放弃在该模式下隐藏平台品牌的能力。
     """
     cfg = cfg or get_config()
     mode, brand, ent = apply_mode_preset(cfg)
     raw_brand = cfg.get('brand') if isinstance(cfg.get('brand'), dict) else {}
     logo_uri = load_logo_data_uri()
-    if mode == 'enterprise' and not any(bool(v) for v in raw_brand.values()):
+    ent_brand_keys = ('show_enterprise_logo', 'show_enterprise_name',
+                      'show_custom_footer')
+    if mode == 'enterprise' and not any(
+            bool(raw_brand.get(k)) for k in ent_brand_keys):
         # 企业定制模式：按已填内容自动开启企业品牌开关
         brand['show_enterprise_logo'] = bool(logo_uri)
         brand['show_enterprise_name'] = bool(

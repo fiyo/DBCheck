@@ -16218,8 +16218,18 @@ async function confirmSLAExport() {
         slaExportSetStatus('ok', i18n('sla.export_dialog.pdf_opened') ||
           '报告已在新窗口打开，请在打印对话框中选择「另存为 PDF」');
       } else {
-        slaExportSetStatus('err', i18n('sla.export_dialog.popup_blocked') ||
-          '浏览器拦截了弹出窗口，请允许本站弹出窗口后重试');
+        // 主报告页被拦时降级到自包含报告弹窗，并沿用本次选择的模板模式，
+        // 保证降级路径与 /report/sla?mode= 的品牌口径一致（P2）。
+        // 同步直调：弹窗必须开在用户手势栈内；再失败则由当前页打印兜底。
+        slaExportSetStatus('busy', i18n('sla.export_dialog.exporting') ||
+          '正在导出报告，请稍候…');
+        exportSLAPDFPopup(mode).then(function () {
+          slaExportSetStatus('ok', i18n('sla.export_dialog.pdf_opened') ||
+            '报告已在新窗口打开，请在打印对话框中选择「另存为 PDF」');
+        }).catch(function () {
+          slaExportSetStatus('err', i18n('sla.export_dialog.popup_blocked') ||
+            '浏览器拦截了弹出窗口，请允许本站弹出窗口后重试');
+        });
       }
     }
   } catch (e) {
@@ -16391,9 +16401,11 @@ function slaChartPNG() {
 // tplCfg：全局报告模板配置（GET /api/report/template 的 data.config，可为 null）。
 // 品牌规则与主渲染器 render_sla_html 对齐：enterprise 用企业 Logo/名称/标题，
 // original 展示 RaccoonX 品牌，standard 无品牌；版权署名行始终保留。
-function buildSLAReportHTML(tplCfg) {
+function buildSLAReportHTML(tplCfg, modeOverride) {
   tplCfg = tplCfg || {};
-  var mode = tplCfg.mode || 'standard';
+  // modeOverride 来自导出对话框本次选择，优先级高于全局配置（与后端
+  // _sla_render_cfg 的内存覆盖口径一致）；不传则跟随全局模板配置。
+  var mode = modeOverride || tplCfg.mode || 'standard';
   var ent = tplCfg.enterprise || {};
   var brand = tplCfg.brand || {};
   var logo = tplCfg.logo || {};
@@ -16532,9 +16544,11 @@ function exportSLAPDF() {
   var url = '/report/sla?' + slaQueryString() + '&autoPrint=1';
   var w = window.open(url, '_blank', 'width=1280,height=880');
   if (!w) {
-    // 弹窗被拦截时退回 about:blank 弹窗方案（品牌跟随全局报告模板配置）；
-    // 再不行（弹窗同样被拦截）退回当前页打印
-    Promise.resolve().then(exportSLAPDFPopup).catch(function () {
+    // 主窗口被拦截时退回自包含报告弹窗（品牌跟随全局报告模板配置）。
+    // 必须同步直调：exportSLAPDFPopup 内部第一步就是 window.open，若经
+    // Promise.resolve().then() 进入微任务，会丢失用户手势同样被拦截。
+    // 再不行（占位窗口同样被拦截）退回当前页打印。
+    exportSLAPDFPopup().catch(function () {
       toastError(i18n("toast.print_blocked") || '打印窗口被浏览器拦截，已改用当前页打印；建议允许本站弹出窗口以导出完整报表');
       exportSLAPDFLegacy();
     });
@@ -16544,38 +16558,50 @@ function exportSLAPDF() {
     w.addEventListener('afterprint', function () { try { w.close(); } catch (e) {} });
   } catch (e) {}
 }
-async function exportSLAPDFPopup() {
-  // 品牌配置与主导出路径一致：先取全局报告模板配置（失败回退默认品牌）
-  var tpl = null;
-  try {
-    var base = window.__ctxUrl ? window.__ctxUrl('/api/report/template')
-                               : '/api/report/template';
-    var res = await fetch(base, { cache: 'no-store' });
-    if (res.ok) {
-      var d = await res.json();
-      if (d && d.success) tpl = (d.data && d.data.config) || null;
-    }
-  } catch (e) { tpl = null; }
-  var html = buildSLAReportHTML(tpl);
+// 生成自包含报告 HTML 并在新窗口打印。
+// 关键：window.open 必须在用户点击的同步调用栈里执行——浏览器只允许在用户手势
+// 的直接响应中打开弹窗，await fetch 之后再 open 会被拦截。因此先同步开一个空白
+// 窗口占位（并立即写入加载提示），再异步取配置、填充内容并唤起打印。
+// modeOverride：导出对话框本次选择的模板模式（standard/enterprise/original），
+// 传入后与主路径 /report/sla?mode= 行为一致；不传则跟随全局报告模板配置。
+function exportSLAPDFPopup(modeOverride) {
   var w = window.open('', '_blank', 'width=1200,height=860');
-  if (!w) throw new Error('popup blocked');
+  if (!w) return Promise.reject(new Error('popup blocked'));
   try {
-    w.document.open(); w.document.write(html); w.document.close();
-  } catch (e) {
-    try { w.close(); } catch (e2) {}
-    throw e;
-  }
-  var fired = false;
-  function doPrint() {
-    if (fired) return;
-    fired = true;
-    try { w.focus(); w.print(); } catch (e) {}
-  }
-  w.onload = function () { setTimeout(doPrint, 150); };
-  // 大 dataURL 图片偶尔不触发 onload，兜底
-  setTimeout(function () {
-    if (!fired && w.document && w.document.readyState === 'complete') doPrint();
-  }, 900);
+    w.document.open();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8">' +
+      '<title>报告生成中…</title></head><body style="font:14px sans-serif;' +
+      'padding:24px;color:#666">正在生成报告，请稍候…</body></html>');
+    w.document.close();
+  } catch (e) { /* 占位页写失败不影响后续填充 */ }
+  var base = window.__ctxUrl ? window.__ctxUrl('/api/report/template')
+                             : '/api/report/template';
+  return fetch(base, { cache: 'no-store' })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (d) {
+      var tpl = (d && d.success) ? ((d.data && d.data.config) || null) : null;
+      var html = buildSLAReportHTML(tpl, modeOverride);
+      try {
+        w.document.open(); w.document.write(html); w.document.close();
+      } catch (e) {
+        try { w.close(); } catch (e2) {}
+        throw e;
+      }
+      var fired = false;
+      function doPrint() {
+        if (fired) return;
+        fired = true;
+        try { w.focus(); w.print(); } catch (e3) {}
+      }
+      w.onload = function () { setTimeout(doPrint, 150); };
+      // 大 dataURL 图片偶尔不触发 onload，兜底
+      setTimeout(function () {
+        if (!fired && w.document && w.document.readyState === 'complete') doPrint();
+      }, 900);
+    }, function () {
+      try { w.close(); } catch (e) {}
+      throw new Error('template load failed');
+    });
 }
 
 // ─── 数据管理 ─────────────────────────────────────

@@ -7400,9 +7400,9 @@ def api_dashboard_sla_export():
                 or DEFAULT_FILE_NAME_PREFIX
             fname = build_file_name(prefix, group_code, from_ts, to_ts) + '.html'
             resp = Response(html_body.encode('utf-8'), mimetype='text/html')
-            # WSGI 响应头须 latin-1 可编码（http.server send_header 用
-            # encode('latin-1','strict')）。默认文件名含中文，直接赋值会在写
-            # 响应头时抛 UnicodeEncodeError → 导出 500/超时。把 UTF-8 文件名
+            # WSGI/HTTP 响应头值须 latin-1 可编码（Werkzeug 写 header 时按
+            # latin-1 编码，非 latin-1 字符会抛 UnicodeEncodeError）。默认
+            # 文件名含中文，直接赋值会导致导出 500/超时。把 UTF-8 文件名
             # 转成「字节=字符」的 latin-1 串（线上字节仍是 UTF-8），前端
             # slaExportDecodeName 以 decodeURIComponent(escape(...)) 还原。
             fname_header = fname.encode('utf-8').decode('latin-1')
