@@ -7825,6 +7825,22 @@ def api_monitor_connections():
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 
+@app.route('/api/monitor/coverage', methods=['GET'])
+def api_monitor_coverage():
+    """监控覆盖统计：数据源 × 采集状态的统一口径（慢查询 / 活跃连接共用）。
+
+    返回汇总指标（总数 / 启用 / 应纳入采集 / 正常采集 / 采集异常 /
+    暂不支持 / 等待首次采集 / 已停用 / 覆盖率）与每数据源明细。
+    全部统计来自真实后端采集状态（统一采集器帧 + 维护状态），不是前端
+    按「有慢查询记录的数据源」反推。实现见 modules/monitor/coverage.py。
+    """
+    try:
+        from modules.monitor.coverage import collect_coverage_report
+        report = collect_coverage_report()
+        return jsonify({'ok': True, **report})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
 @app.route('/api/monitor/history', methods=['GET'])
 def api_monitor_history():
     """获取连接数历史记录（用于热力图）"""
