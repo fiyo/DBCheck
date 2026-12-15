@@ -7194,10 +7194,12 @@ def _sla_export_mode_override():
 
 
 def _sla_render_cfg(mode_override=None):
-    """组装 build_render_meta 用配置：全局配置 + 本次导出的临时模式覆盖。
+    """组装 build_render_meta 用配置：SLA 报告类型配置 + 本次导出的临时模式覆盖。
 
-    mode_override 非空时仅改内存中的 cfg（不落盘），全局报告模板配置保持
-    不变——导出窗口的临时模式选择只影响当前报告。
+    基础配置取 sla 报告类型（全局品牌配置 + reports.sla 独立覆盖），与报告
+    模板配置页的 SLA 类型口径一致。mode_override 非空时仅改内存中的 cfg
+    （不落盘），全局报告模板配置保持不变——导出窗口的临时模式选择只影响
+    当前报告。
 
     临时模式与全局模式不同时，同步按该模式的品牌预设重置 9 项开关（口径与
     前端 rtApplyModePreset 一致）：报告模板页保存的开关属于它自己那个模式，
@@ -7206,7 +7208,7 @@ def _sla_render_cfg(mode_override=None):
     模式下的自定义开关。
     """
     from modules.monitor import report_template as rt
-    cfg = rt.get_config()
+    cfg = rt.get_config('sla')  # SLA 报告类型：全局品牌 + reports.sla 独立覆盖
     if mode_override:
         if mode_override != cfg.get('mode'):
             cfg['brand'] = rt.preset_brand_for_mode(
@@ -7456,12 +7458,20 @@ def api_dashboard_sla_export():
 def api_get_report_template():
     """获取报告模板配置（全局公共；所有登录用户可读，用于预览）。"""
     try:
-        from modules.monitor.report_template import get_config, TEMPLATE_MODES, BRAND_TOGGLES
-        cfg = get_config()
+        from modules.monitor.report_template import (
+            get_config, TEMPLATE_MODES, BRAND_TOGGLES, REPORT_TYPES)
+        report_type = (request.args.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        cfg = get_config(report_type or None)
         return jsonify({'success': True, 'data': {
             'config': cfg,
             'modes': [{'key': k, 'label': v} for k, v in TEMPLATE_MODES.items()],
             'brand_toggles': list(BRAND_TOGGLES.keys()),
+            'report_types': [{'key': k, 'label': v}
+                             for k, v in REPORT_TYPES.items()],
         }})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
@@ -7474,9 +7484,14 @@ def api_save_report_template():
         if not session.get("is_admin", False):
             return jsonify({'success': False,
                             'message': '只有管理员才能修改全局报告模板配置'}), 403
-        from modules.monitor.report_template import save_config
+        from modules.monitor.report_template import save_config, REPORT_TYPES
         d = request.json or {}
-        node = save_config(d)
+        report_type = (d.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        node = save_config(d, report_type or None)
         if node is None:
             return jsonify({'success': False, 'message': '报告模板配置保存失败'}), 400
         return jsonify({'success': True, 'message': '报告模板配置已保存',
@@ -7492,8 +7507,14 @@ def api_reset_report_template():
         if not session.get("is_admin", False):
             return jsonify({'success': False,
                             'message': '只有管理员才能修改全局报告模板配置'}), 403
-        from modules.monitor.report_template import reset_config
-        cfg = reset_config()
+        from modules.monitor.report_template import reset_config, REPORT_TYPES
+        d = request.get_json(silent=True) or {}
+        report_type = (d.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        cfg = reset_config(report_type or None)
         return jsonify({'success': True, 'message': '已恢复默认报告模板配置',
                         'data': cfg})
     except Exception as e:
@@ -7558,10 +7579,22 @@ def api_preview_report_template():
     """
     try:
         from modules.monitor.report_template import (
-            get_config, merge_preview_config, build_render_meta)
+            get_config, merge_preview_config, build_render_meta, REPORT_TYPES)
         from modules.monitor.sla_html_report import render_sla_html
         draft = request.get_json(silent=True) if request.method == 'POST' else None
-        cfg = merge_preview_config(draft) if draft else get_config()
+        # 报告类型（可选）：POST 草稿体或 GET 查询参数；决定预览继承哪套
+        # 独立配置（全局品牌 + 类型独立覆盖），未传时按缺省类型处理
+        report_type = None
+        if isinstance(draft, dict):
+            report_type = (draft.get('report_type') or '').strip()
+        if not report_type:
+            report_type = (request.args.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'ok': False,
+                            'error': 'report_type 仅支持 %s'
+                                     % '、'.join(REPORT_TYPES)}), 400
+        cfg = (merge_preview_config(draft, report_type or None) if draft
+               else get_config(report_type or None))
         # 示例数据中的展示名也要跟随界面语言，避免非中文界面出现中文残留
         _demo_prod = _t('webui.rt.demo_instance_prod', default='生产实例-示例')
         _demo_test = _t('webui.rt.demo_instance_test', default='测试实例-示例')
