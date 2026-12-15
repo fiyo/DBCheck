@@ -10850,6 +10850,97 @@ function wfCloseRunDrawer() {
           </div>
           <div id="webhook-msg" style="margin-top:10px;font-size:13px;" data-page-node-id="XhjCHxXj7upKWVPSvzYzKX"></div>
         </div>
+
+        <!-- 告警通知策略（Alert Notification Policy）：只控制外部消息发送，
+             不影响监控采集 / 大屏状态 / 告警历史 / SLA 统计 -->
+        <div class="card" id="alert-policy-card" data-page-node-id="AlrtPolicyCard00001">
+          <div class="card-title" data-page-node-id="AlrtPolicyTitle0001">
+            <span data-page-node-id="AlrtPolicyTitleIcon01">🎯</span>
+            <span data-i18n="webui.policy_title" data-page-node-id="AlrtPolicyTitleSpan01">告警通知策略</span>
+            <span class="badge" id="policy-source-badge" data-i18n="webui.policy_badge_legacy" data-page-node-id="AlrtPolicyBadge00001">旧版配置推导</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6"
+               data-i18n="webui.policy_desc" data-page-node-id="AlrtPolicyDesc00001">选择需要发送外部通知（邮件 / 企业微信 / 钉钉等 Webhook）的告警事件与环境。策略仅控制外部消息发送，不影响监控数据采集、大屏异常状态、告警历史记录与 SLA 统计。</div>
+
+          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_preset_label" data-page-node-id="AlrtPolicyPresetLbl01">快捷策略</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" data-page-node-id="AlrtPolicyPresetRow01">
+            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="down_only" onclick="applyPolicyPreset('down_only')" data-i18n="webui.policy_preset_down_only" data-page-node-id="AlrtPresetDown00001">仅宕机</button>
+            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="high_risk" onclick="applyPolicyPreset('high_risk')" data-i18n="webui.policy_preset_high_risk" data-page-node-id="AlrtPresetHighRisk01">高风险及宕机</button>
+            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="crit_up" onclick="applyPolicyPreset('crit_up')" data-i18n="webui.policy_preset_crit_up" data-page-node-id="AlrtPresetCritUp001">严重及以上</button>
+            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="all" onclick="applyPolicyPreset('all')" data-i18n="webui.policy_preset_all" data-page-node-id="AlrtPresetAll00001">全部告警</button>
+            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="custom" onclick="applyPolicyPreset('custom')" data-i18n="webui.policy_preset_custom" data-page-node-id="AlrtPresetCustom001">自定义策略</button>
+          </div>
+
+          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_events_label" data-page-node-id="AlrtPolicyEventsLbl01">通知事件（多选）</label>
+          <div id="policy-events" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 16px;margin-bottom:8px;" data-page-node-id="AlrtPolicyEventsGrid01">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvWarn0001">
+              <input type="checkbox" class="policy-event-cb" value="warn" data-page-node-id="AlrtPolicyEvWarnCb01" />
+              <span data-i18n="webui.policy_event_warn" data-page-node-id="AlrtPolicyEvWarnSp01">预警告警</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvCrit0001">
+              <input type="checkbox" class="policy-event-cb" value="crit" data-page-node-id="AlrtPolicyEvCritCb001" />
+              <span data-i18n="webui.policy_event_crit" data-page-node-id="AlrtPolicyEvCritSp01">严重告警</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvRisk0001">
+              <input type="checkbox" class="policy-event-cb" value="down_risk" data-page-node-id="AlrtPolicyEvRiskCb001" />
+              <span data-i18n="webui.policy_event_down_risk" data-page-node-id="AlrtPolicyEvRiskSp001">宕机风险</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvDown0001">
+              <input type="checkbox" class="policy-event-cb" value="down" data-page-node-id="AlrtPolicyEvDownCb001" />
+              <span data-i18n="webui.policy_event_down" data-page-node-id="AlrtPolicyEvDownSp001">数据库宕机</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvRecov0001">
+              <input type="checkbox" class="policy-event-cb" value="recovery" data-page-node-id="AlrtPolicyEvRecovCb01" />
+              <span data-i18n="webui.policy_event_recovery" data-page-node-id="AlrtPolicyEvRecovSp01">故障恢复</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvCollErr01">
+              <input type="checkbox" class="policy-event-cb" value="collect_error" data-page-node-id="AlrtPolicyEvCollCb001" />
+              <span data-i18n="webui.policy_event_collect_error" data-page-node-id="AlrtPolicyEvCollSp001">监控采集异常</span>
+            </label>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin:0 0 18px;line-height:1.6"
+               data-i18n="webui.policy_events_hint" data-page-node-id="AlrtPolicyEventsHint01">宕机风险：连接利用率 / 表空间剩余率 / 复制延迟等关键指标连续恶化并外推将触及严重阈值（可解释规则，非预测模型）；监控采集异常：实例可达但 SQL / 权限导致采集不完整，不代表数据库宕机；故障恢复为独立选项，仅对已发送过异常通知的事件发送恢复通知。</div>
+
+          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_groups_label" data-page-node-id="AlrtPolicyGroupsLbl01">环境筛选（多选，全部不勾 = 全部环境）</label>
+          <div id="policy-groups" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px;" data-page-node-id="AlrtPolicyGroupsRow01">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpProd001">
+              <input type="checkbox" class="policy-group-cb" value="production" data-page-node-id="AlrtPolicyGrpProdCb01" />
+              <span data-i18n="webui.group.production" data-page-node-id="AlrtPolicyGrpProdSp01">生产</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpTest001">
+              <input type="checkbox" class="policy-group-cb" value="test" data-page-node-id="AlrtPolicyGrpTestCb001" />
+              <span data-i18n="webui.group.test" data-page-node-id="AlrtPolicyGrpTestSp001">测试</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpDev0001">
+              <input type="checkbox" class="policy-group-cb" value="development" data-page-node-id="AlrtPolicyGrpDevCb001" />
+              <span data-i18n="webui.group.development" data-page-node-id="AlrtPolicyGrpDevSp001">开发</span>
+            </label>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px;" data-page-node-id="AlrtPolicyNoiseGrid01">
+            <div class="field" data-page-node-id="AlrtPolicyConfirmFld01">
+              <label data-i18n="webui.policy_confirm_label" data-page-node-id="AlrtPolicyConfirmLbl01">连续异常确认次数</label>
+              <input type="number" id="policy-confirm-count" min="1" max="10" value="1" data-page-node-id="AlrtPolicyConfirmIn01" />
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_confirm_hint" data-page-node-id="AlrtPolicyConfirmHint01">同一告警需连续 N 轮采集都异常才发送通知，过滤瞬时抖动；1 = 立即通知。</div>
+            </div>
+            <div class="field" data-page-node-id="AlrtPolicyRepeatFld01">
+              <label data-i18n="webui.policy_repeat_label" data-page-node-id="AlrtPolicyRepeatLbl001">重复通知间隔（秒）</label>
+              <input type="number" id="policy-repeat-interval" min="0" max="86400" value="0" data-page-node-id="AlrtPolicyRepeatIn001" />
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_repeat_hint" data-page-node-id="AlrtPolicyRepeatHint01">持续异常每隔 N 秒再提醒一次；0 = 不重复（同一告警只发送一次，避免每轮采集重复推送）。</div>
+            </div>
+            <div class="field" data-page-node-id="AlrtPolicyDownCfmFld01">
+              <label data-i18n="webui.policy_down_confirm_label" data-page-node-id="AlrtPolicyDownCfmLbl01">宕机事件独立确认次数</label>
+              <input type="number" id="policy-down-confirm" min="1" max="10" value="1" data-page-node-id="AlrtPolicyDownCfmIn001" />
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_down_confirm_hint" data-page-node-id="AlrtPolicyDownCfmHint01">宕机事件使用独立确认次数，避免普通指标的防抖配置延迟重大故障通知；1 = 宕机立即通知。</div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:4px;" data-page-node-id="AlrtPolicyBtnRow0001">
+            <button class="btn btn-primary" onclick="saveAlertPolicy()" data-i18n="webui.policy_btn_save" data-page-node-id="AlrtPolicyBtnSave001">💾 保存策略</button>
+            <button class="btn btn-ghost" onclick="resetAlertPolicy()" data-i18n="webui.policy_btn_reset" data-page-node-id="AlrtPolicyBtnReset001">↩️ 恢复默认策略</button>
+          </div>
+          <div id="policy-msg" style="margin-top:10px;font-size:13px;" data-page-node-id="AlrtPolicyMsg00001"></div>
+        </div>
       </div>
 
       <!-- ══ Page: Backup ══ -->
@@ -23828,8 +23919,151 @@ async function loadNotifierConfig() {
         onWebhookTypeChange();
         document.getElementById('webhook-status').textContent = cfg.webhook.url ? i18n('webui.webhook_status_ok') : i18n('webui.webhook_status_fail');
       }
+
+      // 告警通知策略（alert_policy；未保存过策略时后端从旧版 monitor_alert 推导）
+      await loadAlertPolicy(cfg.alert_policy);
     }
   } catch(e) { console.error(e); }
+}
+
+// ─── 告警通知策略 ───────────────────────────────────────────
+// 快捷策略 → 自动勾选的事件集合。「自定义策略」不改动勾选，由用户手动调整；
+// 故障恢复（recovery）作为独立选项，预设里默认一并勾选，用户可单独取消。
+const POLICY_PRESETS = {
+  down_only: ['down', 'recovery'],
+  high_risk: ['down_risk', 'down', 'recovery'],
+  crit_up:   ['crit', 'down', 'recovery'],
+  all:       ['warn', 'crit', 'down_risk', 'down', 'recovery', 'collect_error'],
+};
+let _policyGroupsLoaded = false;
+
+function applyPolicyPreset(key) {
+  document.querySelectorAll('.policy-preset-btn').forEach(b => b.classList.remove('btn-primary'));
+  const btn = document.querySelector('.policy-preset-btn[data-preset="' + key + '"]');
+  if (btn) btn.classList.add('btn-primary');
+  const evs = POLICY_PRESETS[key];
+  if (!evs) return;   // custom：保留用户当前勾选，自由调整
+  document.querySelectorAll('.policy-event-cb').forEach(cb => {
+    cb.checked = evs.includes(cb.value);
+  });
+}
+
+// 环境选项来自数据源真实分组（/api/pro/groups），失败时回退三套标准环境。
+async function ensurePolicyGroups() {
+  if (_policyGroupsLoaded) return;
+  _policyGroupsLoaded = true;
+  const wrap = document.getElementById('policy-groups');
+  if (!wrap) return;
+  let groups = ['production', 'test', 'development'];
+  try {
+    const res = await fetch('/api/pro/groups');
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.groups) && data.groups.length) {
+      groups = data.groups
+        .map(g => (g && (g.name || g.code)) || g)
+        .filter(Boolean);
+    }
+  } catch (e) { /* 回退标准环境 */ }
+  wrap.innerHTML = groups.map(g =>
+    '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">' +
+    '<input type="checkbox" class="policy-group-cb" value="' + g + '" /> ' +
+    '<span>' + (i18n('webui.group.' + g) || g) + '</span></label>').join('');
+}
+
+async function loadAlertPolicy(policy) {
+  const p = policy || {};
+  await ensurePolicyGroups();
+  const evs = p.events || [];
+  document.querySelectorAll('.policy-event-cb').forEach(cb => {
+    cb.checked = evs.includes(cb.value);
+  });
+  const grps = p.groups || [];
+  document.querySelectorAll('.policy-group-cb').forEach(cb => {
+    cb.checked = grps.includes(cb.value);
+  });
+  const cc = document.getElementById('policy-confirm-count');
+  if (cc) cc.value = p.confirm_count || 1;
+  const ri = document.getElementById('policy-repeat-interval');
+  if (ri) ri.value = p.repeat_interval_s || 0;
+  const dc = document.getElementById('policy-down-confirm');
+  if (dc) dc.value = p.down_confirm_count || 1;
+  const badge = document.getElementById('policy-source-badge');
+  if (badge) {
+    badge.textContent = p.source === 'legacy'
+      ? (i18n('webui.policy_badge_legacy') || '旧版配置推导')
+      : (i18n('webui.policy_badge_saved') || '已配置策略');
+  }
+  // 回显快捷策略高亮（与勾选集合完全一致的预设才高亮）
+  document.querySelectorAll('.policy-preset-btn').forEach(b => b.classList.remove('btn-primary'));
+  for (const key of Object.keys(POLICY_PRESETS)) {
+    const preset = POLICY_PRESETS[key];
+    if (preset.length === evs.length && preset.every(e => evs.includes(e))) {
+      const btn = document.querySelector('.policy-preset-btn[data-preset="' + key + '"]');
+      if (btn) btn.classList.add('btn-primary');
+      break;
+    }
+  }
+}
+
+async function saveAlertPolicy() {
+  const msg = document.getElementById('policy-msg');
+  const events = Array.from(document.querySelectorAll('.policy-event-cb'))
+    .filter(cb => cb.checked).map(cb => cb.value);
+  const groups = Array.from(document.querySelectorAll('.policy-group-cb'))
+    .filter(cb => cb.checked).map(cb => cb.value);
+  const num = (id, dflt) => {
+    const v = parseInt(document.getElementById(id).value, 10);
+    return isNaN(v) ? dflt : v;
+  };
+  // 无效或空策略：明确提示，不静默保存
+  if (!events.length) {
+    msg.textContent = '⚠️ ' + (i18n('webui.policy_empty_error') || '请至少选择一个通知事件');
+    msg.style.color = '#F59E0B';
+    return;
+  }
+  const policy = {
+    events: events,
+    groups: groups,   // 空 = 全部环境
+    confirm_count: num('policy-confirm-count', 1),
+    repeat_interval_s: num('policy-repeat-interval', 0),
+    down_confirm_count: num('policy-down-confirm', 1),
+  };
+  try {
+    const res = await fetch('/api/notifier/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({alert_policy: policy})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      msg.textContent = '✅ ' + (i18n('webui.policy_save_ok') || '告警通知策略已保存，重启后继续生效');
+      msg.style.color = '#00C8A0';
+      await loadNotifierConfig();   // 刷新徽章与回显
+    } else {
+      msg.textContent = '❌ ' + (data.error || (i18n('webui.policy_save_fail') || '保存失败'));
+      msg.style.color = '#EF4444';
+    }
+  } catch (e) {
+    msg.textContent = '❌ ' + (i18n('webui.policy_save_fail') || '保存失败：') + e.message;
+    msg.style.color = '#EF4444';
+  }
+}
+
+async function resetAlertPolicy() {
+  // 恢复默认策略：预填推荐口径（严重 + 宕机 + 恢复、全部环境、立即通知），
+  // 用户确认后点「保存策略」才生效，避免未经确认突然改变通知行为。
+  applyPolicyPreset('crit_up');
+  document.querySelectorAll('.policy-group-cb').forEach(cb => { cb.checked = false; });
+  const cc = document.getElementById('policy-confirm-count');
+  if (cc) cc.value = 1;
+  const ri = document.getElementById('policy-repeat-interval');
+  if (ri) ri.value = 0;
+  const dc = document.getElementById('policy-down-confirm');
+  if (dc) dc.value = 1;
+  const msg = document.getElementById('policy-msg');
+  msg.textContent = 'ℹ️ ' + (i18n('webui.policy_reset_filled') ||
+    '已填入默认策略（严重 + 宕机 + 恢复，全部环境），点击「保存策略」后生效');
+  msg.style.color = '#3B82F6';
 }
 
 // ─── 一键修复建议功能 ───────────────────────────────────────

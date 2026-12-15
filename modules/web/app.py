@@ -6560,7 +6560,11 @@ def api_notifier_get():
 
 @app.route('/api/notifier/config', methods=['POST'])
 def api_notifier_save():
-    """保存通知配置"""
+    """保存通知配置（邮件 / Webhook / 报告基址 / 告警通知策略）。
+
+    alert_policy 无效或为空时抛 ValueError → 400 + 明确中文提示，
+    不会静默写入破坏原有策略。
+    """
     try:
         data = request.json or {}
         from modules.notify import save_notifier_config
@@ -6569,9 +6573,12 @@ def api_notifier_save():
             webhook_cfg=data.get('webhook'),
             # 用 in 区分「未传」（邮件 / Webhook 各自的保存请求，不能误清空）
             # 与「传空串」（管理员主动清空，回退到自动探测）
-            report_base_url=data.get('report_base_url') if 'report_base_url' in data else None
+            report_base_url=data.get('report_base_url') if 'report_base_url' in data else None,
+            alert_policy=data.get('alert_policy') if 'alert_policy' in data else None
         )
         return jsonify({'ok': True, 'msg': 'Configuration saved'})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
