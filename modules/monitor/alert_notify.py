@@ -269,7 +269,12 @@ class AlertTracker:
                     st = self._mk_state(level, alerting, now)
                     self._state[iid] = st
                     if first and alerting:
-                        if notify_ok:
+                        # 与启动摘要发送口径一致：必须同时过环境过滤与事件类型过滤。
+                        # 否则不在策略内的等级（如仅选 down 时的 warn）会被标记
+                        # notified=True，但 _notify_startup 实际并不发送，待其恢复时
+                        # 反而误发一条「恢复通知」（声称曾发过异常通知）。
+                        code = _EVENT_OF_STATUS.get(level)
+                        if notify_ok and code in selected:
                             st['notified'] = True
                             startup_alerts.append(s)
                     elif alerting and notify_ok:

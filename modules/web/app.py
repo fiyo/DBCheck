@@ -949,7 +949,9 @@ try:
     from modules.user_management import relay_agent as _relay_agent
     _relay_agent.start_agent_thread()
 except Exception as e:
-    print(f'[relay-agent][WARN] 后台线程启动跳过（不阻断启动）: {e}', flush=True)
+    # 不写共享 stdout：巡检任务同进程并发，print 会混入巡检日志。
+    logging.getLogger('dbcheck.monitor.relay_agent').warning(
+        '后台线程启动跳过（不阻断启动）: %s', e)
 
 def get_admin_token():
     return _ADMIN_TOKEN
@@ -6539,6 +6541,10 @@ def api_notifier_save():
     alert_policy 无效或为空时抛 ValueError → 400 + 明确中文提示，
     不会静默写入破坏原有策略。
     """
+    # 写操作仅管理员：邮件凭据 / Webhook 密钥 / 告警策略均为全局敏感配置，
+    # 普通用户不得改动（与 /api/report/template、/api/inspection/templates 同口径）。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能修改通知配置'}), 403
     try:
         data = request.json or {}
         from modules.notify import save_notifier_config
@@ -6560,6 +6566,9 @@ def api_notifier_save():
 @app.route('/api/notifier/test-email', methods=['POST'])
 def api_notifier_test_email():
     """测试邮件发送（真正发送测试邮件）"""
+    # 与配置保存同口径：真正对外发信的操作仅管理员，避免被滥用群发。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能发送测试邮件'}), 403
     try:
         data = request.json or {}
         from modules.notify import EmailNotifier, _load_config
@@ -6590,6 +6599,9 @@ def api_notifier_test_email():
 @app.route('/api/notifier/test-webhook', methods=['POST'])
 def api_notifier_test_webhook():
     """测试 Webhook"""
+    # 与配置保存同口径：真正对外发送请求的操作仅管理员。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能发送测试 Webhook'}), 403
     try:
         data = request.json or {}
         from modules.notify import WebhookNotifier
