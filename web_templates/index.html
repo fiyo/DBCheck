@@ -1173,6 +1173,7 @@ async function executeFixSql(taskId, sql) {
 input[type="text"],
 input[type="password"],
 input[type="number"],
+input[type="email"],
 select {
   background: var(--surface2);
   border: 1px solid var(--border);
@@ -1518,6 +1519,111 @@ select option { background: var(--surface2); }
   border-color: var(--accent);
   color: #fff;
 }
+
+/* ── 告警通知配置页：内容较多，统一分区 / 密度，避免长页面松散 ── */
+#page-notifier > .ntf-panel { padding: 18px 22px; border-radius: 0 0 var(--radius) var(--radius); }
+#page-notifier .card-title { margin-bottom: 14px; padding-bottom: 10px; }
+#page-notifier .form-grid { gap: 12px 18px; }
+#page-notifier .field { gap: 5px; }
+#page-notifier .btn-row { margin-top: 14px !important; }
+#page-notifier .badge.ntf-badge-ok {
+  background: rgba(0,200,160,.15); color: var(--accent);
+}
+
+/* 顶部标签：短文案自适应宽度，一次只展示一块，避免页面过长 */
+.ntf-overview {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 4px; margin-bottom: 0; border-bottom: 1px solid var(--border);
+}
+.ntf-overview-item {
+  display: flex; align-items: center; gap: 7px; width: auto;
+  background: transparent; border: 1px solid transparent;
+  border-bottom: none; border-radius: 8px 8px 0 0;
+  padding: 8px 14px; cursor: pointer; transition: all var(--trans);
+  position: relative; top: 1px; white-space: nowrap;
+}
+.ntf-overview-item:hover { background: var(--surface2); }
+.ntf-overview-item.active {
+  background: var(--surface2); border-color: var(--border);
+  border-bottom-color: var(--surface2);
+}
+.ntf-overview-item .ntf-ico { font-size: 15px; line-height: 1; }
+.ntf-overview-item .ntf-txt { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ntf-overview-item .ntf-name { font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.ntf-overview-item .ntf-state { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ntf-state.ok   { color: var(--accent); }
+.ntf-state.idle { color: var(--text-muted); }
+#page-notifier > .ntf-panel { display: none; }
+#page-notifier > .ntf-panel.active { display: block; }
+
+/* 卡片内分区 */
+.ntf-sec { margin-bottom: 16px; }
+.ntf-sec + .ntf-sec { padding-top: 16px; border-top: 1px dashed var(--border); }
+.ntf-sec-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; margin-bottom: 10px;
+}
+.ntf-sec-title .ntf-idx {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 6px;
+  background: var(--accent2); color: #fff; font-size: 11px; font-weight: 600;
+}
+.ntf-sec-title .ntf-hint { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+
+/* 快捷策略分段控件：选中态用主题强调色，区别于普通 ghost 按钮 */
+.ntf-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ntf-seg .policy-preset-btn.btn-primary {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+
+/* 事件 / 环境卡片式复选：比裸 checkbox 更易扫读，选中整块高亮 */
+.ntf-picks { display: grid; gap: 8px; }
+.ntf-picks.events { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.ntf-picks.groups { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.ntf-pick {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface2);
+  cursor: pointer; transition: all var(--trans);
+}
+.ntf-pick:hover { border-color: var(--accent); }
+.ntf-pick:has(input:checked) {
+  border-color: var(--accent);
+  background: rgba(0,200,160,.08);
+}
+.ntf-pick input { margin-top: 2px; accent-color: var(--accent); width: 15px; height: 15px; }
+.ntf-pick .ntf-pick-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ntf-pick .ntf-pick-name { font-size: 13px; font-weight: 500; }
+.ntf-pick .ntf-pick-desc { font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+.ntf-pick.groups { align-items: center; padding: 8px 12px; }
+.ntf-pick.groups input { margin-top: 0; }
+
+/* 防抖参数：三项并排并加浅底，和上面的选择区拉开层次 */
+.ntf-tuning {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px; padding: 14px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+}
+.ntf-tuning .field label { font-size: 12px; }
+
+/* 长说明折叠：默认收起，需要时点开，避免整页被文字占满 */
+.ntf-details {
+  margin-top: 12px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface2);
+}
+.ntf-details > summary {
+  list-style: none; cursor: pointer; padding: 9px 12px;
+  font-size: 12px; color: var(--text-muted); user-select: none;
+}
+.ntf-details > summary::-webkit-details-marker { display: none; }
+.ntf-details > summary::before { content: '▸ '; color: var(--accent); }
+.ntf-details[open] > summary::before { content: '▾ '; }
+.ntf-details > summary:hover { color: var(--text); }
+.ntf-details .ntf-details-body {
+  padding: 0 12px 12px; font-size: 12px;
+  color: var(--text-muted); line-height: 1.7;
+}
+
 /* 批量操作栏 */
 #batch-bar { display: none; align-items: center; gap: 10px; }
 #batch-bar.show { display: flex; }
@@ -10743,7 +10849,39 @@ function wfCloseRunDrawer() {
 
       <!-- ══ Page: Notifier ══ -->
       <div class="page" id="page-notifier" data-page-node-id="W8oMwP8x9X8q9Xgf0UimhO">
-        <div class="card">
+        <!-- 概览标签：短文案 + 自适应宽度；报告基址用得少，放最后 -->
+        <div class="ntf-overview" id="ntf-overview">
+          <div class="ntf-overview-item active" data-ntf-tab="email" onclick="ntfSwitchTab('email')">
+            <span class="ntf-ico">📧</span>
+            <span class="ntf-txt">
+              <span class="ntf-name" data-i18n="webui.ntf_tab_email">邮件通知</span>
+              <span class="ntf-state idle" id="ntf-state-email">—</span>
+            </span>
+          </div>
+          <div class="ntf-overview-item" data-ntf-tab="webhook" onclick="ntfSwitchTab('webhook')">
+            <span class="ntf-ico">🔔</span>
+            <span class="ntf-txt">
+              <span class="ntf-name" data-i18n="webui.ntf_tab_webhook">Webhook</span>
+              <span class="ntf-state idle" id="ntf-state-webhook">—</span>
+            </span>
+          </div>
+          <div class="ntf-overview-item" data-ntf-tab="policy" onclick="ntfSwitchTab('policy')">
+            <span class="ntf-ico">🎯</span>
+            <span class="ntf-txt">
+              <span class="ntf-name" data-i18n="webui.ntf_tab_policy">告警策略</span>
+              <span class="ntf-state idle" id="ntf-state-policy">—</span>
+            </span>
+          </div>
+          <div class="ntf-overview-item" data-ntf-tab="base" onclick="ntfSwitchTab('base')">
+            <span class="ntf-ico">🔗</span>
+            <span class="ntf-txt">
+              <span class="ntf-name" data-i18n="webui.ntf_tab_base">报告基址</span>
+              <span class="ntf-state idle" id="ntf-state-base">—</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="card ntf-panel" data-ntf-panel="base" id="ntf-card-base">
           <div class="card-title">
             <span>🔗</span> <span data-i18n="webui.report_base_title">报告访问基址</span>
           </div>
@@ -10763,7 +10901,7 @@ function wfCloseRunDrawer() {
           <div id="report-base-msg" style="margin-top:10px;font-size:13px;"></div>
         </div>
 
-        <div class="card" data-page-node-id="R3379DlU7SJfB56oTklEgg">
+        <div class="card ntf-panel active" data-ntf-panel="email" id="ntf-card-email" data-page-node-id="R3379DlU7SJfB56oTklEgg">
           <div class="card-title" data-page-node-id="j9UdIJV3BkcNN7cAd298uV">
             <span data-page-node-id="svPCFoMkx7n7dlwcxYNW2r">📧</span> <span data-i18n="webui.email_title">邮件通知配置</span>
             <span class="badge" id="email-status" data-i18n="webui.email_status_fail" data-page-node-id="96CauxQ9gKmmPzyPmHSMC4">未配置</span>
@@ -10803,7 +10941,7 @@ function wfCloseRunDrawer() {
           <div id="email-msg" style="margin-top:10px;font-size:13px;" data-page-node-id="qzUJxSWUNKyqUJeGIFud6p"></div>
         </div>
 
-        <div class="card" data-page-node-id="Ht8Bf2Zgpb9dUiOPJnpgmX">
+        <div class="card ntf-panel" data-ntf-panel="webhook" id="ntf-card-webhook" data-page-node-id="Ht8Bf2Zgpb9dUiOPJnpgmX">
           <div class="card-title" data-page-node-id="G6Tf3bf1AtQzz8FoA6QBaC">
             <span data-page-node-id="DsmjxpK5hsGkgNYD1P8ZyI">🔔</span> <span data-i18n="webui.webhook_title" data-page-node-id="PRA06qoDk97YT4eFeptpqy">Webhook 告警配置</span>
             <span class="badge" id="webhook-status" data-i18n="webui.webhook_status_fail" data-page-node-id="Qe1n8kHCpxI0FPMhBlQ8wH">未配置</span>
@@ -10821,6 +10959,10 @@ function wfCloseRunDrawer() {
               <label data-i18n="webui.webhook_url_label" data-page-node-id="1ETCoPfpr4vD6ApNfDjpjZ">Webhook 地址</label>
               <input type="text" id="webhook-url" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx" data-page-node-id="0rdD2dVSQkMxo6iJloYIK1" />
             </div>
+          </div>
+          <details class="ntf-details" id="webhook-advanced">
+            <summary data-i18n="webui.notifier_advanced">高级设置（代理 / CA / 签名）</summary>
+            <div class="form-grid" style="padding:12px;">
             <div class="field full" data-page-node-id="WpXr4ProxyField00001">
               <label data-i18n="webui.webhook_proxy_label" data-page-node-id="WpXr4ProxyLabel00001">网络代理（可选）</label>
               <input type="text" id="webhook-proxy" placeholder="http://user:pass@192.168.1.10:8080" data-i18n-placeholder="webui.webhook_proxy_placeholder" data-page-node-id="WpXr4ProxyInput00001" />
@@ -10843,7 +10985,8 @@ function wfCloseRunDrawer() {
               <label data-page-node-id="ec6xUSpDQJ60JJJMF8MyyL" data-i18n="notifier.at_mobiles">需要 @ 的手机号（逗号分隔）</label>
               <input type="text" id="dingtalk-phones" placeholder="13800138000, 13900139000" data-page-node-id="5YNAUsJfkh5LtQ5l6BEKYE" />
             </div>
-          </div>
+            </div>
+          </details>
           <div class="btn-row" style="margin-top:20px;" data-page-node-id="IPeo3oFAGnmFZsbT9x3imi">
             <button class="btn btn-primary" onclick="saveWebhookConfig()" data-page-node-id="hZv9FiN6EWqp9BLAID0HB6" data-i18n="webui.ai_save_btn">💾 保存配置</button>
             <button class="btn btn-ghost" onclick="testWebhookConfig()" data-page-node-id="y0TBbhLJGbpxECzFkk3lwK" data-i18n="webui.email_btn_test">🧪 测试发送</button>
@@ -10853,85 +10996,104 @@ function wfCloseRunDrawer() {
 
         <!-- 告警通知策略（Alert Notification Policy）：只控制外部消息发送，
              不影响监控采集 / 大屏状态 / 告警历史 / SLA 统计 -->
-        <div class="card" id="alert-policy-card" data-page-node-id="AlrtPolicyCard00001">
+        <div class="card ntf-panel" data-ntf-panel="policy" id="alert-policy-card" data-page-node-id="AlrtPolicyCard00001">
           <div class="card-title" data-page-node-id="AlrtPolicyTitle0001">
             <span data-page-node-id="AlrtPolicyTitleIcon01">🎯</span>
             <span data-i18n="webui.policy_title" data-page-node-id="AlrtPolicyTitleSpan01">告警通知策略</span>
             <span class="badge" id="policy-source-badge" data-i18n="webui.policy_badge_legacy" data-page-node-id="AlrtPolicyBadge00001">旧版配置推导</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6"
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.6"
                data-i18n="webui.policy_desc" data-page-node-id="AlrtPolicyDesc00001">选择需要发送外部通知（邮件 / 企业微信 / 钉钉等 Webhook）的告警事件与环境。策略仅控制外部消息发送，不影响监控数据采集、大屏异常状态、告警历史记录与 SLA 统计。</div>
 
-          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_preset_label" data-page-node-id="AlrtPolicyPresetLbl01">快捷策略</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" data-page-node-id="AlrtPolicyPresetRow01">
-            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="down_only" onclick="applyPolicyPreset('down_only')" data-i18n="webui.policy_preset_down_only" data-page-node-id="AlrtPresetDown00001">仅宕机</button>
-            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="high_risk" onclick="applyPolicyPreset('high_risk')" data-i18n="webui.policy_preset_high_risk" data-page-node-id="AlrtPresetHighRisk01">高风险及宕机</button>
-            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="crit_up" onclick="applyPolicyPreset('crit_up')" data-i18n="webui.policy_preset_crit_up" data-page-node-id="AlrtPresetCritUp001">严重及以上</button>
-            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="all" onclick="applyPolicyPreset('all')" data-i18n="webui.policy_preset_all" data-page-node-id="AlrtPresetAll00001">全部告警</button>
-            <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="custom" onclick="applyPolicyPreset('custom')" data-i18n="webui.policy_preset_custom" data-page-node-id="AlrtPresetCustom001">自定义策略</button>
-          </div>
-
-          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_events_label" data-page-node-id="AlrtPolicyEventsLbl01">通知事件（多选）</label>
-          <div id="policy-events" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 16px;margin-bottom:8px;" data-page-node-id="AlrtPolicyEventsGrid01">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvWarn0001">
-              <input type="checkbox" class="policy-event-cb" value="warn" data-page-node-id="AlrtPolicyEvWarnCb01" />
-              <span data-i18n="webui.policy_event_warn" data-page-node-id="AlrtPolicyEvWarnSp01">预警告警</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvCrit0001">
-              <input type="checkbox" class="policy-event-cb" value="crit" data-page-node-id="AlrtPolicyEvCritCb001" />
-              <span data-i18n="webui.policy_event_crit" data-page-node-id="AlrtPolicyEvCritSp01">严重告警</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvRisk0001">
-              <input type="checkbox" class="policy-event-cb" value="down_risk" data-page-node-id="AlrtPolicyEvRiskCb001" />
-              <span data-i18n="webui.policy_event_down_risk" data-page-node-id="AlrtPolicyEvRiskSp001">宕机风险</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvDown0001">
-              <input type="checkbox" class="policy-event-cb" value="down" data-page-node-id="AlrtPolicyEvDownCb001" />
-              <span data-i18n="webui.policy_event_down" data-page-node-id="AlrtPolicyEvDownSp001">数据库宕机</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvRecov0001">
-              <input type="checkbox" class="policy-event-cb" value="recovery" data-page-node-id="AlrtPolicyEvRecovCb01" />
-              <span data-i18n="webui.policy_event_recovery" data-page-node-id="AlrtPolicyEvRecovSp01">故障恢复</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyEvCollErr01">
-              <input type="checkbox" class="policy-event-cb" value="collect_error" data-page-node-id="AlrtPolicyEvCollCb001" />
-              <span data-i18n="webui.policy_event_collect_error" data-page-node-id="AlrtPolicyEvCollSp001">监控采集异常</span>
-            </label>
-          </div>
-          <div style="font-size:12px;color:var(--text-muted);margin:0 0 18px;line-height:1.6"
-               data-i18n="webui.policy_events_hint" data-page-node-id="AlrtPolicyEventsHint01">宕机风险：连接利用率 / 表空间剩余率 / 复制延迟等关键指标连续恶化并外推将触及严重阈值（可解释规则，非预测模型）；监控采集异常：实例可达但 SQL / 权限导致采集不完整，不代表数据库宕机；故障恢复为独立选项，仅对已发送过异常通知的事件发送恢复通知。</div>
-
-          <label style="font-size:13px;font-weight:500;display:block;margin-bottom:6px;" data-i18n="webui.policy_groups_label" data-page-node-id="AlrtPolicyGroupsLbl01">环境筛选（多选，全部不勾 = 全部环境）</label>
-          <div id="policy-groups" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px;" data-page-node-id="AlrtPolicyGroupsRow01">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpProd001">
-              <input type="checkbox" class="policy-group-cb" value="production" data-page-node-id="AlrtPolicyGrpProdCb01" />
-              <span data-i18n="webui.group.production" data-page-node-id="AlrtPolicyGrpProdSp01">生产</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpTest001">
-              <input type="checkbox" class="policy-group-cb" value="test" data-page-node-id="AlrtPolicyGrpTestCb001" />
-              <span data-i18n="webui.group.test" data-page-node-id="AlrtPolicyGrpTestSp001">测试</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;" data-page-node-id="AlrtPolicyGrpDev0001">
-              <input type="checkbox" class="policy-group-cb" value="development" data-page-node-id="AlrtPolicyGrpDevCb001" />
-              <span data-i18n="webui.group.development" data-page-node-id="AlrtPolicyGrpDevSp001">开发</span>
-            </label>
-          </div>
-
-          <div class="form-grid" style="margin-bottom:14px;" data-page-node-id="AlrtPolicyNoiseGrid01">
-            <div class="field" data-page-node-id="AlrtPolicyConfirmFld01">
-              <label data-i18n="webui.policy_confirm_label" data-page-node-id="AlrtPolicyConfirmLbl01">连续异常确认次数</label>
-              <input type="number" id="policy-confirm-count" min="1" max="10" value="1" data-page-node-id="AlrtPolicyConfirmIn01" />
-              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_confirm_hint" data-page-node-id="AlrtPolicyConfirmHint01">同一告警需连续 N 轮采集都异常才发送通知，过滤瞬时抖动；1 = 立即通知。</div>
+          <!-- ① 快捷策略 -->
+          <div class="ntf-sec">
+            <div class="ntf-sec-title">
+              <span class="ntf-idx">1</span>
+              <span data-i18n="webui.policy_preset_label" data-page-node-id="AlrtPolicyPresetLbl01">快捷策略</span>
             </div>
-            <div class="field" data-page-node-id="AlrtPolicyRepeatFld01">
-              <label data-i18n="webui.policy_repeat_label" data-page-node-id="AlrtPolicyRepeatLbl001">重复通知间隔（秒）</label>
-              <input type="number" id="policy-repeat-interval" min="0" max="86400" value="0" data-page-node-id="AlrtPolicyRepeatIn001" />
-              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_repeat_hint" data-page-node-id="AlrtPolicyRepeatHint01">持续异常每隔 N 秒再提醒一次；0 = 不重复（同一告警只发送一次，避免每轮采集重复推送）。</div>
+            <div class="ntf-seg" data-page-node-id="AlrtPolicyPresetRow01">
+              <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="down_only" onclick="applyPolicyPreset('down_only')" data-i18n="webui.policy_preset_down_only" data-page-node-id="AlrtPresetDown00001">仅宕机</button>
+              <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="high_risk" onclick="applyPolicyPreset('high_risk')" data-i18n="webui.policy_preset_high_risk" data-page-node-id="AlrtPresetHighRisk01">高风险及宕机</button>
+              <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="crit_up" onclick="applyPolicyPreset('crit_up')" data-i18n="webui.policy_preset_crit_up" data-page-node-id="AlrtPresetCritUp001">严重及以上</button>
+              <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="all" onclick="applyPolicyPreset('all')" data-i18n="webui.policy_preset_all" data-page-node-id="AlrtPresetAll00001">全部告警</button>
+              <button type="button" class="btn btn-ghost btn-sm policy-preset-btn" data-preset="custom" onclick="applyPolicyPreset('custom')" data-i18n="webui.policy_preset_custom" data-page-node-id="AlrtPresetCustom001">自定义策略</button>
             </div>
-            <div class="field" data-page-node-id="AlrtPolicyDownCfmFld01">
-              <label data-i18n="webui.policy_down_confirm_label" data-page-node-id="AlrtPolicyDownCfmLbl01">宕机事件独立确认次数</label>
-              <input type="number" id="policy-down-confirm" min="1" max="10" value="1" data-page-node-id="AlrtPolicyDownCfmIn001" />
-              <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_down_confirm_hint" data-page-node-id="AlrtPolicyDownCfmHint01">宕机事件使用独立确认次数，避免普通指标的防抖配置延迟重大故障通知；1 = 宕机立即通知。</div>
+          </div>
+
+          <!-- ② 通知事件：卡片式复选，选中整块高亮 -->
+          <div class="ntf-sec">
+            <div class="ntf-sec-title">
+              <span class="ntf-idx">2</span>
+              <span data-i18n="webui.policy_events_label" data-page-node-id="AlrtPolicyEventsLbl01">通知事件（多选）</span>
+            </div>
+            <div id="policy-events" class="ntf-picks events" data-page-node-id="AlrtPolicyEventsGrid01">
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvWarn0001">
+                <input type="checkbox" class="policy-event-cb" value="warn" data-page-node-id="AlrtPolicyEvWarnCb01" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">⚠️ <span data-i18n="webui.policy_event_warn" data-page-node-id="AlrtPolicyEvWarnSp01">预警告警</span></span></span>
+              </label>
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvCrit0001">
+                <input type="checkbox" class="policy-event-cb" value="crit" data-page-node-id="AlrtPolicyEvCritCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">🔴 <span data-i18n="webui.policy_event_crit" data-page-node-id="AlrtPolicyEvCritSp01">严重告警</span></span></span>
+              </label>
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvRisk0001">
+                <input type="checkbox" class="policy-event-cb" value="down_risk" data-page-node-id="AlrtPolicyEvRiskCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">📉 <span data-i18n="webui.policy_event_down_risk" data-page-node-id="AlrtPolicyEvRiskSp001">宕机风险</span></span></span>
+              </label>
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvDown0001">
+                <input type="checkbox" class="policy-event-cb" value="down" data-page-node-id="AlrtPolicyEvDownCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">⛔ <span data-i18n="webui.policy_event_down" data-page-node-id="AlrtPolicyEvDownSp001">数据库宕机</span></span></span>
+              </label>
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvRecov0001">
+                <input type="checkbox" class="policy-event-cb" value="recovery" data-page-node-id="AlrtPolicyEvRecovCb01" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">✅ <span data-i18n="webui.policy_event_recovery" data-page-node-id="AlrtPolicyEvRecovSp01">故障恢复</span></span></span>
+              </label>
+              <label class="ntf-pick" data-page-node-id="AlrtPolicyEvCollErr01">
+                <input type="checkbox" class="policy-event-cb" value="collect_error" data-page-node-id="AlrtPolicyEvCollCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name">🛠️ <span data-i18n="webui.policy_event_collect_error" data-page-node-id="AlrtPolicyEvCollSp001">监控采集异常</span></span></span>
+              </label>
+            </div>
+            <details class="ntf-details">
+              <summary data-i18n="webui.notifier_notes">事件说明</summary>
+              <div class="ntf-details-body" data-i18n="webui.policy_events_hint" data-page-node-id="AlrtPolicyEventsHint01">宕机风险：连接利用率 / 表空间剩余率 / 复制延迟等关键指标连续恶化并外推将触及严重阈值（可解释规则，非预测模型）；监控采集异常：实例可达但 SQL / 权限导致采集不完整，不代表数据库宕机；故障恢复为独立选项，仅对已发送过异常通知的事件发送恢复通知。</div>
+            </details>
+          </div>
+
+          <!-- ③ 环境筛选 + 防抖参数 -->
+          <div class="ntf-sec">
+            <div class="ntf-sec-title">
+              <span class="ntf-idx">3</span>
+              <span data-i18n="webui.policy_groups_label" data-page-node-id="AlrtPolicyGroupsLbl01">环境筛选（多选，全部不勾 = 全部环境）</span>
+            </div>
+            <div id="policy-groups" class="ntf-picks groups" data-page-node-id="AlrtPolicyGroupsRow01">
+              <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpProd001">
+                <input type="checkbox" class="policy-group-cb" value="production" data-page-node-id="AlrtPolicyGrpProdCb01" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.production" data-page-node-id="AlrtPolicyGrpProdSp01">生产</span></span>
+              </label>
+              <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpTest001">
+                <input type="checkbox" class="policy-group-cb" value="test" data-page-node-id="AlrtPolicyGrpTestCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.test" data-page-node-id="AlrtPolicyGrpTestSp01">测试</span></span>
+              </label>
+              <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpDev0001">
+                <input type="checkbox" class="policy-group-cb" value="development" data-page-node-id="AlrtPolicyGrpDevCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.development" data-page-node-id="AlrtPolicyGrpDevSp01">开发</span></span>
+              </label>
+            </div>
+            <div class="ntf-tuning" style="margin-top:14px;" data-page-node-id="AlrtPolicyNoiseGrid01">
+              <div class="field" data-page-node-id="AlrtPolicyConfirmFld01">
+                <label data-i18n="webui.policy_confirm_label" data-page-node-id="AlrtPolicyConfirmLbl01">连续异常确认次数</label>
+                <input type="number" id="policy-confirm-count" min="1" max="10" value="1" data-page-node-id="AlrtPolicyConfirmIn01" />
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_confirm_hint" data-page-node-id="AlrtPolicyConfirmHint01">同一告警需连续 N 轮采集都异常才发送通知，过滤瞬时抖动；1 = 立即通知。</div>
+              </div>
+              <div class="field" data-page-node-id="AlrtPolicyRepeatFld01">
+                <label data-i18n="webui.policy_repeat_label" data-page-node-id="AlrtPolicyRepeatLbl001">重复通知间隔（秒）</label>
+                <input type="number" id="policy-repeat-interval" min="0" max="86400" value="0" data-page-node-id="AlrtPolicyRepeatIn001" />
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_repeat_hint" data-page-node-id="AlrtPolicyRepeatHint01">持续异常每隔 N 秒再提醒一次；0 = 不重复（同一告警只发送一次，避免每轮采集重复推送）。</div>
+              </div>
+              <div class="field" data-page-node-id="AlrtPolicyDownCfmFld01">
+                <label data-i18n="webui.policy_down_confirm_label" data-page-node-id="AlrtPolicyDownCfmLbl01">宕机事件独立确认次数</label>
+                <input type="number" id="policy-down-confirm" min="1" max="10" value="1" data-page-node-id="AlrtPolicyDownCfmIn001" />
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px" data-i18n="webui.policy_down_confirm_hint" data-page-node-id="AlrtPolicyDownCfmHint01">宕机事件使用独立确认次数，避免普通指标的防抖配置延迟重大故障通知；1 = 宕机立即通知。</div>
+              </div>
             </div>
           </div>
 
@@ -23915,6 +24077,25 @@ async function executeFixSql(taskId, sql) {
 // ══════════════════════════════════════════════════════════════
 
 // ─── Notifier ───────────────────────────────────────────────────
+// 标签切换：四块配置互斥展示，避免长页面；状态标签保留已配置/未配置。
+function ntfSwitchTab(name) {
+  document.querySelectorAll('#ntf-overview .ntf-overview-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.ntfTab === name));
+  document.querySelectorAll('#page-notifier > .ntf-panel').forEach(el =>
+    el.classList.toggle('active', el.dataset.ntfPanel === name));
+}
+
+// 概览状态：保存后即时刷新，避免只改某块文本导致顶部状态不同步。
+function ntfSetOverview(id, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = ok
+    ? (i18n('webui.email_status_ok') || '已配置')
+    : (i18n('webui.email_status_fail') || '未配置');
+  el.classList.toggle('ok', !!ok);
+  el.classList.toggle('idle', !ok);
+}
+
 async function loadNotifierConfig() {
   try {
     const res = await fetch('/api/notifier/config');
@@ -23961,6 +24142,18 @@ async function loadNotifierConfig() {
 
       // 告警通知策略（alert_policy；未保存过策略时后端从旧版 monitor_alert 推导）
       await loadAlertPolicy(cfg.alert_policy);
+
+      // 顶部概览 + 卡片徽标：四处配置状态集中刷新
+      const emailReady = !!(cfg.email && cfg.email.host);
+      const hookReady = !!(cfg.webhook && cfg.webhook.url);
+      ntfSetOverview('ntf-state-base', !!cfg.report_base_url);
+      ntfSetOverview('ntf-state-email', emailReady);
+      ntfSetOverview('ntf-state-webhook', hookReady);
+      ntfSetOverview('ntf-state-policy', !!(cfg.alert_policy && (cfg.alert_policy.events || []).length));
+      const eb = document.getElementById('email-status');
+      if (eb) eb.classList.toggle('ntf-badge-ok', emailReady);
+      const wb = document.getElementById('webhook-status');
+      if (wb) wb.classList.toggle('ntf-badge-ok', hookReady);
     }
   } catch(e) { console.error(e); }
 }
@@ -24003,10 +24196,15 @@ async function ensurePolicyGroups() {
         .filter(Boolean);
     }
   } catch (e) { /* 回退标准环境 */ }
-  wrap.innerHTML = groups.map(g =>
-    '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;">' +
-    '<input type="checkbox" class="policy-group-cb" value="' + g + '" /> ' +
-    '<span>' + (i18n('webui.group.' + g) || g) + '</span></label>').join('');
+  wrap.innerHTML = groups.map(g => {
+    // 分组名来自 /api/pro/groups，写入 value 前转义，避免恶意分组名注入 DOM
+    const value = String(g).replace(/[&<>"']/g, c =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return '<label class="ntf-pick groups">' +
+      '<input type="checkbox" class="policy-group-cb" value="' + value + '" />' +
+      '<span class="ntf-pick-body"><span class="ntf-pick-name">' +
+      (i18n('webui.group.' + g) || value) + '</span></span></label>';
+  }).join('');
 }
 
 async function loadAlertPolicy(policy) {
@@ -24175,6 +24373,9 @@ function onWebhookTypeChange() {
   
   secretWrap.style.display = (type === 'wecom' || type === 'dingtalk') ? 'block' : 'none';
   dingtalkWrap.style.display = type === 'dingtalk' ? 'block' : 'none';
+  // 企业微信 / 钉钉需要填签名密钥，自动展开高级区，避免字段藏在折叠里找不到
+  const adv = document.getElementById('webhook-advanced');
+  if (adv && (type === 'wecom' || type === 'dingtalk')) adv.open = true;
 }
 
 // ─── 报告访问基址 ───────────────────────────────────────────
@@ -24238,6 +24439,8 @@ async function saveEmailConfig() {
       msg.textContent = '✅ ' + i18n('webui.email_save_ok');
       msg.style.color = '#00C8A0';
       document.getElementById('email-status').textContent = i18n('webui.email_status_ok');
+      document.getElementById('email-status').classList.add('ntf-badge-ok');
+      ntfSetOverview('ntf-state-email', true);
     } else {
       msg.textContent = '❌ ' + i18n('webui.email_save_fail').replace('{}', data.error || '');
       msg.style.color = '#EF4444';
@@ -24434,6 +24637,8 @@ async function saveWebhookConfig() {
       msg.textContent = '✅ ' + i18n('webui.webhook_save_ok');
       msg.style.color = '#00C8A0';
       document.getElementById('webhook-status').textContent = i18n('webui.webhook_status_ok');
+      document.getElementById('webhook-status').classList.add('ntf-badge-ok');
+      ntfSetOverview('ntf-state-webhook', !!cfg.url);
     } else {
       msg.textContent = '❌ ' + i18n('webui.webhook_save_fail').replace('{}', data.error || '');
       msg.style.color = '#EF4444';
