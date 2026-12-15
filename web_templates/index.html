@@ -12873,6 +12873,35 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <div class="mon-count-sub" id="mon-slow-overview-slowest-sub" data-page-node-id="EOXaXFLvarJ6VCdVGeff4b">-</div>
           </div>
         </div>
+        <!-- 监控覆盖统计面板：统一口径来自 /api/monitor/coverage（真实后端采集状态），
+             点击指标芯片可筛选下方数据源明细 -->
+        <div class="mon-coverage-panel" style="margin-bottom:14px" data-page-node-id="CovPanel0001">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+            <h3 style="font-size:13px;font-weight:600;color:var(--text);margin:0" data-i18n="monitor.cov_panel_title" data-page-node-id="CovPanelTitle01">慢查询监控覆盖</h3>
+            <span id="mon-cov-rate" style="font-size:12px;color:var(--text-muted)" data-page-node-id="CovRate00001">-</span>
+          </div>
+          <div id="mon-cov-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px" data-page-node-id="CovChips00001">
+            <span style="font-size:12px;color:var(--text-muted)" data-i18n="monitor.cov_loading">正在加载采集状态…</span>
+          </div>
+          <div class="table-wrap" style="max-height:280px;overflow:auto" data-page-node-id="CovTableWrap1">
+            <table class="data-table" id="monitor-coverage-table" data-page-node-id="CovTable00001">
+              <thead data-page-node-id="CovThead0001">
+                <tr data-page-node-id="CovTr0000001">
+                  <th style="min-width:120px" data-i18n="monitor.cov_col_name" data-page-node-id="CovColName01">实例名称</th>
+                  <th style="min-width:90px" data-i18n="monitor.cov_col_dbtype" data-page-node-id="CovColDbType1">数据库类型</th>
+                  <th style="min-width:80px" data-i18n="monitor.cov_col_env" data-page-node-id="CovColEnv0001">所属环境</th>
+                  <th style="min-width:80px" data-i18n="monitor.cov_col_lifecycle" data-page-node-id="CovColLife01">生命周期状态</th>
+                  <th style="min-width:110px" data-i18n="monitor.cov_col_state" data-page-node-id="CovColState01">慢查询采集状态</th>
+                  <th style="min-width:130px" data-i18n="monitor.cov_col_last_time" data-page-node-id="CovColLastTm1">最后采集时间</th>
+                  <th style="min-width:180px" data-i18n="monitor.cov_col_reason" data-page-node-id="CovColReason1">未采集或采集失败原因</th>
+                </tr>
+              </thead>
+              <tbody id="monitor-coverage-table-body" data-page-node-id="CovTbody0001">
+                <tr data-page-node-id="CovEmpty0001"><td colspan="7" style="text-align:center;color:var(--text-muted);padding:16px" data-i18n="monitor.cov_loading">正在加载采集状态…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
         <!-- 筛选栏 -->
         <div class="mon-filter-bar" data-page-node-id="HpyMph33c1rDmddcchKEBs">
           <select id="mon-slow-filter-source" onchange="renderMonitorSlowTable()" data-page-node-id="02Rh4nSlpzVjaOQHgjc8cn">
@@ -30421,6 +30450,10 @@ async function deleteBackupHistory(recordId) {
   let monitorAllSources = [];
   let monitorHistData = [];
   let monitorPollTimer = null;
+  // 监控覆盖统计（/api/monitor/coverage）：统一采集状态口径，
+  // 慢查询页与活跃连接页共用；monitorCoverageFilter 为明细表当前筛选芯片。
+  let monitorCoverageData = null;
+  let monitorCoverageFilter = 'all';
 
   // ─── 通用监控状态更新 ───────────────────────────────────
   function updateMonitorStatus(status) {
@@ -30550,8 +30583,143 @@ async function deleteBackupHistory(recordId) {
         renderMonitorSlowFilterSources();
         renderMonitorSlowTable();
         resetMonitorCountdown();
+        // 覆盖统计与慢查询数据同轮刷新（卡片口径依赖它）
+        loadMonitorCoverage();
       }
     } catch(e) { console.error('loadMonitorSlow failed', e); }
+  }
+
+  // ─── 监控覆盖统计（慢查询 / 活跃连接共用）─────────────────
+  // 数据全部来自后端真实采集状态（/api/monitor/coverage），前端不再用
+  // 「窗口期内有慢查询记录的数据源」反推监控数量。
+  async function loadMonitorCoverage() {
+    try {
+      const res = await fetch('/api/monitor/coverage');
+      const data = await res.json();
+      if (data.ok) {
+        monitorCoverageData = data;
+        renderMonitorSlowOverview();      // 「监控数据源」卡片改用真实采集口径
+        renderMonitorCoveragePanel();     // 覆盖统计芯片 + 数据源明细
+        if (monitorConnData.length) renderMonitorConnOverview();  // 活跃连接页副标题复用同一口径
+      }
+    } catch(e) { console.error('loadMonitorCoverage failed', e); }
+  }
+
+  // 采集状态 → i18n 键（后端返回状态码，中文文案由前端按语言翻译）
+  function covStateLabel(state) {
+    var map = {
+      collecting: 'monitor.cov_state_collecting',
+      collect_error: 'monitor.cov_state_collect_error',
+      unsupported: 'monitor.cov_state_unsupported',
+      pending: 'monitor.cov_state_pending',
+      monitor_paused: 'monitor.cov_state_monitor_paused',
+      maintenance_paused: 'monitor.cov_state_maintenance_paused',
+      disabled: 'monitor.cov_state_disabled'
+    };
+    var key = map[state] || state;
+    return i18n(key) || state;
+  }
+
+  function covStateColor(state) {
+    var map = {
+      collecting: '#22C55E',
+      collect_error: '#ef4444',
+      unsupported: '#3788DD',
+      pending: '#f59e0b',
+      monitor_paused: '#64748B',
+      maintenance_paused: '#3788DD',
+      disabled: '#64748B'
+    };
+    return map[state] || 'var(--text-muted)';
+  }
+
+  // 指标芯片 → 明细行过滤（与后端 build_coverage_report 分类一一对应）
+  function covMatchesFilter(d, key) {
+    switch (key) {
+      case 'all': return true;
+      case 'enabled': return !!d.enabled;
+      case 'should': return ['collecting', 'collect_error', 'unsupported', 'pending'].indexOf(d.slow_state) > -1;
+      case 'normal': return d.slow_state === 'collecting';
+      case 'error': return d.slow_state === 'collect_error';
+      case 'unsupported': return d.slow_state === 'unsupported';
+      case 'pending': return d.slow_state === 'pending';
+      case 'paused': return d.slow_state === 'monitor_paused' || d.slow_state === 'maintenance_paused';
+      case 'disabled': return d.slow_state === 'disabled';
+      default: return true;
+    }
+  }
+
+  function renderMonitorCoveragePanel() {
+    if (!monitorCoverageData) return;
+    var s = monitorCoverageData.summary || {};
+    var details = monitorCoverageData.details || [];
+
+    // 覆盖率：分母为 0（应纳入采集的数据源全部不支持）时显示「—」而非 0%
+    var rateEl = document.getElementById('mon-cov-rate');
+    if (rateEl) {
+      rateEl.textContent = (i18n('monitor.cov_rate') || '慢查询监控覆盖率') + '：'
+        + (s.coverage_pct != null ? s.coverage_pct + '%' : '—')
+        + ' · ' + (i18n('monitor.cov_rate_tip') || '正常采集 ÷（应纳入采集 − 暂不支持）');
+    }
+
+    // 指标芯片（点击筛选明细表）
+    var chipsEl = document.getElementById('mon-cov-chips');
+    if (chipsEl) {
+      var chips = [
+        { key: 'all', label: i18n('monitor.cov_total') || '数据源总数', count: s.total_sources || 0 },
+        { key: 'enabled', label: i18n('monitor.cov_enabled') || '已启用数据源', count: s.enabled_sources || 0 },
+        { key: 'should', label: i18n('monitor.cov_should_collect') || '应纳入慢查询采集', count: s.should_collect_sources || 0 },
+        { key: 'normal', label: i18n('monitor.cov_state_collecting') || '正常采集', count: s.normal_collect_sources || 0 },
+        { key: 'error', label: i18n('monitor.cov_state_collect_error') || '采集异常', count: s.error_collect_sources || 0 },
+        { key: 'unsupported', label: i18n('monitor.cov_state_unsupported') || '暂不支持慢查询采集', count: s.unsupported_sources || 0 },
+        { key: 'pending', label: i18n('monitor.cov_state_pending') || '等待首次采集', count: s.pending_sources || 0 },
+        { key: 'paused', label: i18n('monitor.cov_paused') || '监控暂停', count: s.paused_sources || 0 },
+        { key: 'disabled', label: i18n('monitor.cov_state_disabled') || '已停用数据源', count: s.disabled_sources || 0 }
+      ];
+      chipsEl.innerHTML = chips.map(function(c) {
+        var on = monitorCoverageFilter === c.key;
+        return '<span class="group-chip' + (on ? ' active' : '') + '" onclick="filterMonitorCoverage(\'' + c.key + '\')" '
+          + 'style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;border:1px solid '
+          + (on ? 'var(--accent)' : 'transparent') + '">'
+          + escHtml(c.label) + '<span style="margin-left:4px;opacity:.72">(' + c.count + ')</span></span>';
+      }).join('');
+    }
+
+    renderMonitorCoverageTable();
+  }
+
+  function filterMonitorCoverage(key) {
+    monitorCoverageFilter = key || 'all';
+    renderMonitorCoveragePanel();
+  }
+
+  function renderMonitorCoverageTable() {
+    var tbody = document.getElementById('monitor-coverage-table-body');
+    if (!tbody || !monitorCoverageData) return;
+    var details = (monitorCoverageData.details || []).filter(function(d) {
+      return covMatchesFilter(d, monitorCoverageFilter);
+    });
+    if (details.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:16px">'
+        + escHtml(i18n('monitor.cov_detail_empty') || '该指标下暂无数据源') + '</td></tr>';
+      return;
+    }
+    tbody.innerHTML = details.map(function(d) {
+      var lastTs = parseFloat(d.slow_last_collect_ts) || 0;
+      var lastTxt = lastTs > 0 ? new Date(lastTs * 1000).toLocaleString() : '-';
+      var lifeTxt = d.enabled ? (i18n('webui.ds_status_enabled') || '启用')
+                              : (i18n('webui.ds_status_disabled') || '已停用');
+      var reason = d.slow_reason || '-';
+      return '<tr>'
+        + '<td>' + escHtml(d.name || d.id) + '</td>'
+        + '<td>' + escHtml(d.db_type || '-') + '</td>'
+        + '<td>' + escHtml(groupLabelText(d.group)) + '</td>'
+        + '<td>' + escHtml(lifeTxt) + '</td>'
+        + '<td><span style="color:' + covStateColor(d.slow_state) + '">● ' + escHtml(covStateLabel(d.slow_state)) + '</span></td>'
+        + '<td style="font-size:12px">' + escHtml(lastTxt) + '</td>'
+        + '<td style="font-size:12px;color:var(--text-muted)" title="' + escHtml(reason) + '">' + escHtml(reason) + '</td>'
+        + '</tr>';
+    }).join('');
   }
 
   function renderMonitorSlowBars() {
@@ -30610,8 +30778,24 @@ async function deleteBackupHistory(recordId) {
     var srcNames = srcKeys.join('·');
     if (srcNames.length > 28) srcNames = srcNames.substring(0, 28) + '...';
 
-    document.getElementById('mon-slow-overview-sources').textContent = srcKeys.length;
-    document.getElementById('mon-slow-overview-sources-sub').textContent = srcNames || '-';
+    // 「监控数据源」卡片改用后端统一覆盖统计口径：显示正常采集的数据源数
+    // （含窗口内无慢查询记录的数据源），而非「窗口期内有慢查询记录的数据源数」。
+    // 覆盖统计未就绪时退回原口径，保证旧行为不回归。
+    var cov = (monitorCoverageData && monitorCoverageData.summary) || null;
+    if (cov) {
+      document.getElementById('mon-slow-overview-sources').textContent = cov.normal_collect_sources || 0;
+      var subParts = [];
+      if (cov.coverage_pct != null) subParts.push((i18n('monitor.cov_rate') || '覆盖率') + ' ' + cov.coverage_pct + '%');
+      if (cov.error_collect_sources) subParts.push((i18n('monitor.cov_state_collect_error') || '采集异常') + ' ' + cov.error_collect_sources);
+      if (cov.unsupported_sources) subParts.push((i18n('monitor.cov_state_unsupported') || '暂不支持') + ' ' + cov.unsupported_sources);
+      if (cov.pending_sources) subParts.push((i18n('monitor.cov_state_pending') || '等待首次采集') + ' ' + cov.pending_sources);
+      if (cov.paused_sources) subParts.push((i18n('monitor.cov_paused') || '监控暂停') + ' ' + cov.paused_sources);
+      if (cov.disabled_sources) subParts.push((i18n('monitor.cov_state_disabled') || '已停用') + ' ' + cov.disabled_sources);
+      document.getElementById('mon-slow-overview-sources-sub').textContent = subParts.length ? subParts.join(' · ') : '-';
+    } else {
+      document.getElementById('mon-slow-overview-sources').textContent = srcKeys.length;
+      document.getElementById('mon-slow-overview-sources-sub').textContent = srcNames || '-';
+    }
 
     document.getElementById('mon-slow-overview-title').textContent = (i18n('monitor.slow_title_fmt') || '{range}慢查询').replace('{range}', rangeLabel);
     document.getElementById('mon-slow-overview-count').textContent = monitorSlowData.length;
@@ -30620,7 +30804,11 @@ async function deleteBackupHistory(recordId) {
 
     // 按执行次数加权，避免 exec_count=1 的离群 digest 把均值带偏
     var avgTime = totalExec > 0 ? (totalTime / totalExec) : 0;
-    document.getElementById('mon-slow-overview-avg').textContent = avgTime > 0 ? avgTime.toFixed(1) + 's' : '-';
+    // 显示精度与表格一致：≥1s 用秒（1 位小数），<1s 用毫秒，避免亚秒级
+    // 均值被 toFixed(1) 压成「0.0s」丢失精度
+    document.getElementById('mon-slow-overview-avg').textContent = avgTime > 0
+      ? (avgTime >= 1 ? avgTime.toFixed(1) + 's' : (avgTime * 1000).toFixed(0) + 'ms')
+      : '-';
     document.getElementById('mon-slow-overview-avg-sub').textContent = avgTime > 0 ? '平均耗时 / 次' : '-';
 
     document.getElementById('mon-slow-overview-slowest').textContent = maxAvg > 0 ? maxAvg.toFixed(1) + 's' : '-';
@@ -30823,7 +31011,21 @@ async function deleteBackupHistory(recordId) {
 
     var srcCount = monitorConnData.length;
     document.getElementById('mon-conn-overview-total').textContent = totalConn;
-    document.getElementById('mon-conn-overview-total-sub').textContent = srcCount + '个数据源合计';
+    // 副标题复用统一覆盖统计（/api/monitor/coverage）：此前只报「有连接帧的
+    // 数据源数」，采集异常 / 暂不支持 / 等待首次采集的数据源被静默漏计且无原因。
+    var cov = (monitorCoverageData && monitorCoverageData.summary) || null;
+    var srcSub = srcCount + (i18n('monitor.conn_total_suffix') || '个数据源合计');
+    if (cov) {
+      var covParts = [
+        (i18n('monitor.cov_state_collecting') || '正常采集') + ' ' + (cov.conn_normal_sources || 0),
+        (i18n('monitor.cov_state_collect_error') || '采集异常') + ' ' + (cov.conn_error_sources || 0),
+        (i18n('monitor.cov_state_unsupported') || '暂不支持') + ' ' + (cov.conn_unsupported_sources || 0),
+        (i18n('monitor.cov_state_pending') || '等待首次采集') + ' ' + (cov.conn_pending_sources || 0)
+      ];
+      srcSub += ' · ' + covParts.join(' · ');
+      if (cov.conn_coverage_pct != null) srcSub += ' · ' + (i18n('monitor.cov_rate') || '覆盖率') + ' ' + cov.conn_coverage_pct + '%';
+    }
+    document.getElementById('mon-conn-overview-total-sub').textContent = srcSub;
 
     document.getElementById('mon-conn-overview-highest-pct').textContent = highestPct > 0 ? highestPct.toFixed(0) + '%' : '-';
     document.getElementById('mon-conn-overview-highest-name').textContent = highestPct > 0

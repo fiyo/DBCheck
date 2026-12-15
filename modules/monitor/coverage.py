@@ -128,14 +128,24 @@ def _classify_channel(inst, frame, channel, paused_iids, maint_status,
         else:
             reason = '等待首次采集轮次（新增或刚恢复的数据源）'
         return STATE_PENDING, reason, 0.0, supported
-    if frame.get('pending') or not frame.get(channel):
+    if frame.get('pending'):
         if not _has_host(inst):
             reason = '未配置主机地址，数据源未参与采集，请补全连接配置'
         else:
             reason = '等待首次采集轮次完成（占位帧）'
         return STATE_PENDING, reason, 0.0, supported
 
-    # 5) 有采集帧：按采集结果区分 正常 / 异常 / 暂不支持
+    # 5) 真实帧但本通道结果为空：采集线程异常路径（_error_frame 或
+    #    _collect_instance 的 except 分支）——conn/slow 为空 dict，错误
+    #    信息在 home.error / screen.err 中，应归类采集异常而非等待首轮。
+    if not frame.get(channel):
+        err = ((frame.get('home') or {}).get('error')
+               or (frame.get('screen') or {}).get('err')
+               or '采集线程异常，未产出该通道采集结果')
+        return STATE_COLLECT_ERROR, str(err), \
+            float(frame.get('ts_epoch') or 0.0), supported
+
+    # 6) 有采集结果：按采集结果区分 正常 / 异常 / 暂不支持
     col = frame.get(channel) or {}
     err = col.get('error')
     last_ts = float(col.get('ts') or frame.get('ts_epoch') or 0.0)
