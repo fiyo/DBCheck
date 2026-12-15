@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
 # Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
+
 """IP 维度登录失败限流（um_login_guard 表）。
 
 P1 修复背景：账号锁定（um_user.failed_login_count）可被滥用为 DoS——

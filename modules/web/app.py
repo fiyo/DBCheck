@@ -7169,6 +7169,11 @@ def _sla_html_context(report, group_raw):
             '估计；监控异常与采样空洞按排除处理，不认定为正常在线。本报告为导出'
             '时刻的静态数据快照，不随平台实时数据变化。')),
         'print_btn': T('sla.html.print_btn', default='打印 / 另存为 PDF'),
+        'print_hint': T('sla.html.print_hint', default=(
+            '打印提示：浏览器默认页眉页脚（网页标题、访问 IP、URL、请求参数）'
+            '由浏览器打印设置控制，代码无法强制关闭。如需隐藏：打印对话框 → '
+            '更多设置 → 取消勾选「页眉和页脚」；报告自身的页眉页脚仍每页显示，'
+            '页码由浏览器默认页脚提供。')),
         'search_ph': T('sla.html.search_ph', default='搜索实例名称…'),
         'footer_static': T('sla.html.footer_static',
                            default='静态数据快照 · 可离线打开 · 无需登录平台'),
@@ -7196,6 +7201,37 @@ def _sla_html_context(report, group_raw):
     }
 
 
+def _sla_export_mode_override():
+    """解析导出请求里的临时模板模式参数 ``mode``。
+
+    返回 ``(mode, None)`` 或 ``(None, 错误消息)``：
+    - 未传 mode → (None, None)，走全局已保存配置；
+    - mode 合法（standard/enterprise/original）→ 仅覆盖本次导出的渲染模式，
+      不写回全局配置（导出窗口里临时切换模板模式用）；
+    - mode 非法 → (None, 错误消息)，调用方返回 400。
+    """
+    from modules.monitor.report_template import TEMPLATE_MODES
+    mode = (request.args.get('mode') or '').strip().lower()
+    if not mode:
+        return None, None
+    if mode not in TEMPLATE_MODES:
+        return None, 'mode 仅支持 %s' % '、'.join(TEMPLATE_MODES)
+    return mode, None
+
+
+def _sla_render_cfg(mode_override=None):
+    """组装 build_render_meta 用配置：全局配置 + 本次导出的临时模式覆盖。
+
+    mode_override 非空时仅改内存中的 cfg（不落盘），全局报告模板配置保持
+    不变——导出窗口的临时模式选择只影响当前报告。
+    """
+    from modules.monitor.report_template import get_config
+    cfg = get_config()
+    if mode_override:
+        cfg['mode'] = mode_override
+    return cfg
+
+
 @app.route('/report/sla', methods=['GET'])
 def report_sla_page():
     """SLA 在线率专业报告页（浏览器打开并打印/另存为 PDF）。
@@ -7203,9 +7239,12 @@ def report_sla_page():
     与 HTML 导出（/api/dashboard/sla/export?format=html）共用同一套数据
     逻辑与渲染器，但以内联方式渲染（非附件下载）：URL 不再是 about:blank，
     浏览器打印页眉只显示本路径；携带 ``autoPrint=1`` 时页面加载完成后
-    自动唤起打印对话框。
+    自动唤起打印对话框。可选 ``mode`` 参数临时覆盖模板模式（不写全局配置）。
     """
     try:
+        mode_override, mode_err = _sla_export_mode_override()
+        if mode_err:
+            return jsonify({'ok': False, 'error': mode_err}), 400
         from_ts, to_ts = _sla_request_range()
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
@@ -7216,10 +7255,12 @@ def report_sla_page():
         generated = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         ctx = _sla_html_context(report, request.args.get('group'))
         from modules.monitor.sla_html_report import render_sla_html
-        # 报告模板配置（全局公共）：模式/品牌开关/企业字段/Logo data URI
+        # 报告模板配置（全局公共）：模式/品牌开关/企业字段/Logo data URI；
+        # mode 参数仅覆盖本次渲染，不修改已保存的全局配置
         from modules.monitor.report_template import build_render_meta
         tpl_meta = build_render_meta(report, from_ts, to_ts,
-                                     group_label=ctx['scope_label'])
+                                     group_label=ctx['scope_label'],
+                                     cfg=_sla_render_cfg(mode_override))
         html_body = render_sla_html(report, {
             'from_ts': from_ts, 'to_ts': to_ts,
             'generated': generated,
@@ -7252,6 +7293,10 @@ def api_dashboard_sla_export():
         fmt = (request.args.get('format') or 'xlsx').lower()
         if fmt not in ('xlsx', 'csv', 'html'):
             return jsonify({'ok': False, 'error': 'format 仅支持 xlsx、csv 或 html'}), 400
+        # 临时模板模式（可选）：仅影响本次导出的报告渲染，不写全局配置
+        mode_override, mode_err = _sla_export_mode_override()
+        if mode_err:
+            return jsonify({'ok': False, 'error': mode_err}), 400
         from_ts, to_ts = _sla_request_range()
         _user, mapping = _sla_visible_instances()
         iids = _sla_filter_iids(mapping, request.args.get('group'))
@@ -7331,8 +7376,10 @@ def api_dashboard_sla_export():
             from modules.monitor.report_template import (
                 build_render_meta, build_file_name, DEFAULT_FILE_NAME_PREFIX)
             ctx = _sla_html_context(report, request.args.get('group'))
+            # mode 参数仅覆盖本次导出的模板模式；未传时走全局已保存配置
             tpl_meta = build_render_meta(report, from_ts, to_ts,
-                                         group_label=ctx['scope_label'])
+                                         group_label=ctx['scope_label'],
+                                         cfg=_sla_render_cfg(mode_override))
             html_body = render_sla_html(report, {
                 'from_ts': from_ts, 'to_ts': to_ts,
                 'generated': generated,
@@ -7353,7 +7400,14 @@ def api_dashboard_sla_export():
                 or DEFAULT_FILE_NAME_PREFIX
             fname = build_file_name(prefix, group_code, from_ts, to_ts) + '.html'
             resp = Response(html_body.encode('utf-8'), mimetype='text/html')
-            resp.headers['Content-Disposition'] = 'attachment; filename="%s"' % fname
+            # WSGI 响应头须 latin-1 可编码（http.server send_header 用
+            # encode('latin-1','strict')）。默认文件名含中文，直接赋值会在写
+            # 响应头时抛 UnicodeEncodeError → 导出 500/超时。把 UTF-8 文件名
+            # 转成「字节=字符」的 latin-1 串（线上字节仍是 UTF-8），前端
+            # slaExportDecodeName 以 decodeURIComponent(escape(...)) 还原。
+            fname_header = fname.encode('utf-8').decode('latin-1')
+            resp.headers['Content-Disposition'] = \
+                'attachment; filename="%s"' % fname_header
             return resp
 
         if fmt == 'xlsx':

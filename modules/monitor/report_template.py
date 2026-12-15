@@ -16,11 +16,18 @@
     读写模式与 ``modules/notify`` 一致：读-改-写只替换本节点、原子写回。
   - 企业 Logo 二进制单独存 ``data/report_logo/logo.bin``（图片属二进制资产，
     不混入 JSON；独立文件便于替换且不污染配置结构）。内嵌报告时转 data URI。
-- **三种模板模式**：standard（标准报告：关闭全部品牌开关、默认标题/主色）/
-  enterprise（企业定制：隐藏平台品牌，按已填内容展示企业 Logo/名称，保留
-  企业标题与主色）/ original（原始品牌：强制展示 RaccoonX Logo/名称/版本/
-  社区版/标语，恢复默认标题与主色）。模式是渲染预设，9 项品牌开关仍作为
-  可保存的细粒度配置存在。
+- **三种模板模式**（品牌展示隔离机制）：
+  - standard（标准报告）：品牌开关默认全部关闭，使用默认业务标题与默认主色；
+  - enterprise（企业定制）：不显示 RaccoonX Logo 及非必要的平台品牌名称，
+    按已填内容展示企业 Logo/企业名称/自定义页脚，报告标题用企业自定义
+    标题（为空时用默认业务标题「数据库运行可用性分析报告」，不附加
+    RaccoonX 品牌后缀），保留企业自定义主色；
+  - original（原始品牌）：强制展示 RaccoonX Logo/名称/版本/社区版/标语，
+    恢复默认标题与主色，``<title>`` 保留 `` - RaccoonX`` 后缀。
+  模式是渲染预设：9 项品牌开关处于默认状态（全关）时按模式语义自动开启
+  （见 ``build_render_meta``）；用户有任何自定义勾选时以用户值为准。
+  必要的版权声明（页脚最小署名行）在所有模式保留——版权声明与视觉品牌
+  展示分离，不删除许可证要求保留的版权及归属声明。
 - **安全**：Logo 上传校验文件类型/大小，SVG 做安全净化（剥离脚本、事件属性、
   危险协议与容器元素），杜绝嵌入可执行内容；配置字段白名单过滤，未知键忽略。
 - **口径忠实**：本模块只提供渲染元数据（模式/品牌/企业字段），不触碰任何
@@ -433,6 +440,8 @@ def apply_mode_preset(cfg):
     模式仍决定标题/主色调口径：
     - standard / original：恢复默认报告标题与主色调（干净报告）。
     - enterprise：保留企业自定义标题与主色调。
+    品牌隔离的默认态补全（enterprise 按内容开企业品牌开关、original 强制
+    开平台品牌开关）在 ``build_render_meta`` 中执行，预览与导出共用。
     """
     cfg = cfg or {}
     mode = cfg.get('mode')
@@ -456,16 +465,36 @@ def build_render_meta(report, from_ts, to_ts, group_label='', cfg=None):
     :param cfg: 可选，已合并好的配置（实时预览用未保存草稿）；None 时读已保存配置。
     返回 dict：mode / brand（9 开关）/ enterprise（品牌字段）/
     logo_data_uri（内嵌 data URI，无 Logo 为 ''）。
-    不修改 report 中的任何统计数字；品牌开关以配置为准（模式仅作切换时预设）。
+    不修改 report 中的任何统计数字。
+
+    品牌展示隔离（预览 / HTML 导出 / PDF 报告页共用同一入口，保证一致）：
+    - 9 项品牌开关处于默认状态（全关）时，按模式语义自动开启：
+      enterprise → 企业 Logo（已上传）/企业名称（已填写）/自定义页脚
+      （已填写）开关；original → 平台 Logo/名称/版本/版次/标语开关；
+      standard → 保持全关（无品牌报告）。
+    - 用户有任何自定义勾选时以用户值为准，模式不强制覆盖。
     """
     cfg = cfg or get_config()
     mode, brand, ent = apply_mode_preset(cfg)
+    raw_brand = cfg.get('brand') if isinstance(cfg.get('brand'), dict) else {}
+    logo_uri = load_logo_data_uri()
+    if mode == 'enterprise' and not any(bool(v) for v in raw_brand.values()):
+        # 企业定制模式：按已填内容自动开启企业品牌开关
+        brand['show_enterprise_logo'] = bool(logo_uri)
+        brand['show_enterprise_name'] = bool(
+            (ent.get('enterprise_name') or '').strip())
+        brand['show_custom_footer'] = bool(
+            (ent.get('footer_text') or '').strip())
+    elif mode == 'original':
+        # 原始品牌模式：无条件恢复平台品牌元素（版权署名行始终保留）
+        for k in ('show_platform_logo', 'show_platform_name',
+                  'show_version', 'show_edition', 'show_slogan'):
+            brand[k] = True
     meta = {
         'mode': mode,
         'brand': brand,
         'enterprise': ent,
-        'logo_data_uri': load_logo_data_uri() if brand.get(
-            'show_enterprise_logo') else '',
+        'logo_data_uri': logo_uri if brand.get('show_enterprise_logo') else '',
     }
     return meta
 
