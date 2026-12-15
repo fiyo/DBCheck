@@ -12064,6 +12064,10 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <div style="font-size:12px;color:var(--text-muted);line-height:1.6" data-i18n="webui.rt.intro">
             配置企业级报告模板：模板模式（标准 / 企业定制 / 原始品牌）、企业品牌字段（Logo、名称、主色调、页眉页脚、密级、A4 横纵向）。配置持久化保存，重启后仍生效；右侧实时预览按当前表单内容即时渲染示例报告，保存后导出（HTML/PDF）即使用该配置。
           </div>
+          <!-- 打印设置提示：浏览器默认页眉页脚属浏览器级设置，代码无法强制关闭 -->
+          <div style="margin-top:10px;font-size:12px;color:var(--text-muted);line-height:1.6;padding:8px 12px;background:var(--surface2);border-radius:6px" data-i18n="webui.rt.print_hint">
+            打印提示：浏览器打印对话框默认勾选「页眉和页脚」，导出的 PDF 每页会显示网页标题、访问 IP、URL 及请求参数——该行为由浏览器控制，代码无法强制关闭。如需隐藏，请在打印对话框「更多设置」中取消勾选「页眉和页脚」；报告自身的自定义页眉页脚仍会逐页显示（页码由浏览器默认页脚提供）。
+          </div>
         </div>
 
         <!-- 配置表单 + 实时预览 -->
@@ -13060,9 +13064,60 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="mon-filter-btn" onclick="loadSLAPage()" data-i18n="sla.btn_refresh">刷新</button>
             <button class="mon-filter-btn" onclick="exportSLA('xlsx')" data-i18n="sla.btn_export_xlsx">导出 Excel</button>
             <button class="mon-filter-btn" onclick="exportSLA('csv')" data-i18n="sla.btn_export_csv">导出 CSV</button>
-            <button class="mon-filter-btn" onclick="exportSLA('html')" data-i18n="sla.btn_export_html" data-i18n-title="sla.btn_export_html_tip" title="导出独立 HTML 可视化报告（单文件，可离线打开）" >导出 HTML</button>
-            <button class="mon-filter-btn sla-pdf-btn" onclick="exportSLAPDF()" data-i18n="sla.btn_export_pdf" data-i18n-title="sla.btn_export_pdf_tip" title="把当前完整页面导出为 PDF（打印对话框中选择“另存为 PDF”）" >导出 PDF</button>
+            <button class="mon-filter-btn sla-export-report-btn" onclick="openSLAExportDialog()" data-i18n="sla.btn_export_report" data-i18n-title="sla.btn_export_report_tip" title="选择报告版本（标准 / 企业定制 / 原始品牌）与导出格式（PDF / HTML）" >导出报告</button>
             <button class="mon-filter-btn" onclick="showPage('report-template')" data-i18n="sla.btn_report_config" data-i18n-title="sla.btn_report_config_tip" title="配置报告模板与品牌（Logo、名称、主色调、排版）" >报告配置</button>
+          </div>
+        </div>
+
+        <!-- ══ 统一导出报告配置窗口（报告版本 × 导出格式；不写全局配置）══ -->
+        <div class="modal-overlay" id="sla-export-modal" style="display:none" onclick="if(event.target===this)closeSLAExportDialog()">
+          <div class="modal-box" style="max-width:520px" role="dialog" aria-labelledby="sla-export-modal-title">
+            <div class="modal-header">
+              <span id="sla-export-modal-title">📤 <span data-i18n="sla.export_dialog.title">导出报告</span></span>
+              <button type="button" class="modal-close" onclick="closeSLAExportDialog()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body">
+              <!-- 报告版本：默认全局报告模板配置的当前模式，仅影响本次导出 -->
+              <div style="margin-bottom:16px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:8px" data-i18n="sla.export_dialog.version_label">报告版本</label>
+                <div id="sla-export-modes" style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="sla-export-opt" data-value="standard" onclick="slaExportPickMode(this)">
+                    <span class="so-title" data-i18n="sla.export_dialog.mode_standard">标准报告版</span>
+                    <span class="so-desc" data-i18n="sla.export_dialog.mode_standard_desc">简洁通用风格，无平台品牌元素</span>
+                  </button>
+                  <button type="button" class="sla-export-opt" data-value="enterprise" onclick="slaExportPickMode(this)">
+                    <span class="so-title" data-i18n="sla.export_dialog.mode_enterprise">企业定制版</span>
+                    <span class="so-desc" data-i18n="sla.export_dialog.mode_enterprise_desc">使用已配置的企业 Logo、名称与品牌信息</span>
+                  </button>
+                  <button type="button" class="sla-export-opt" data-value="original" onclick="slaExportPickMode(this)">
+                    <span class="so-title" data-i18n="sla.export_dialog.mode_original">原始品牌版</span>
+                    <span class="so-desc" data-i18n="sla.export_dialog.mode_original_desc">保留 RaccoonX 原始品牌与展示风格</span>
+                  </button>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:8px" data-i18n="sla.export_dialog.mode_hint">本次导出选择仅影响当前报告，不会修改全局报告模板配置。</div>
+              </div>
+              <!-- 导出格式 -->
+              <div style="margin-bottom:16px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:8px" data-i18n="sla.export_dialog.format_label">导出格式</label>
+                <div id="sla-export-formats" style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="sla-export-opt" data-value="pdf" onclick="slaExportPickFmt(this)">
+                    <span class="so-title">PDF</span>
+                    <span class="so-desc" data-i18n="sla.export_dialog.fmt_pdf_desc">适用于正式汇报、打印及归档</span>
+                  </button>
+                  <button type="button" class="sla-export-opt" data-value="html" onclick="slaExportPickFmt(this)">
+                    <span class="so-title">HTML</span>
+                    <span class="so-desc" data-i18n="sla.export_dialog.fmt_html_desc">适用于离线浏览及报告分享</span>
+                  </button>
+                </div>
+              </div>
+              <!-- 当前选择摘要 + 导出状态/错误 -->
+              <div id="sla-export-summary" style="font-size:12px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px"></div>
+              <div id="sla-export-status" style="display:none;font-size:12px;margin-top:8px;padding:8px 12px;border-radius:6px"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" onclick="closeSLAExportDialog()" data-i18n="sla.export_dialog.cancel">取消</button>
+              <button type="button" class="btn btn-primary" id="sla-export-confirm" onclick="confirmSLAExport()" data-i18n="sla.export_dialog.confirm">确认导出</button>
+            </div>
           </div>
         </div>
 
@@ -16015,6 +16070,167 @@ function exportSLA(fmt) {
   window.location.href = window.__ctxUrl('/api/dashboard/sla/export?') + slaQueryString(fmt);
 }
 
+// ─── 统一导出报告配置窗口（报告版本 × 导出格式）───────────────────────
+// 报告版本三选与后端 build_render_meta / render_sla_html 的模式一一对应：
+// standard（标准报告版）/ enterprise（企业定制版）/ original（原始品牌版）。
+// 打开窗口时拉取全局报告模板配置，默认选中其当前模式（只读不写回）；
+// 本次选择仅作为查询参数拼进导出 URL（后端 _sla_export_mode_override 内存
+// 覆盖），不修改全局配置。时间范围与分组筛选沿用 slaQueryString()，
+// 与页面当前过滤条件同源。
+var slaExportState = { busy: false, mode: 'standard', fmt: 'pdf' };
+var SLA_EXPORT_MODES = ['standard', 'enterprise', 'original'];
+
+function slaExportModeLabel(mode) {
+  var map = {
+    standard: i18n('sla.export_dialog.mode_standard') || '标准报告版',
+    enterprise: i18n('sla.export_dialog.mode_enterprise') || '企业定制版',
+    original: i18n('sla.export_dialog.mode_original') || '原始品牌版',
+  };
+  return map[mode] || mode;
+}
+
+function slaExportSetStatus(cls, text) {
+  var el = document.getElementById('sla-export-status');
+  if (!el) return;
+  el.className = cls || '';
+  el.textContent = text || '';
+  el.style.display = text ? 'block' : 'none';
+}
+
+function slaExportSyncOpts() {
+  var box = document.getElementById('sla-export-modes');
+  if (box) box.querySelectorAll('.sla-export-opt').forEach(function (b) {
+    b.classList.toggle('active',
+      b.getAttribute('data-value') === slaExportState.mode);
+  });
+  box = document.getElementById('sla-export-formats');
+  if (box) box.querySelectorAll('.sla-export-opt').forEach(function (b) {
+    b.classList.toggle('active',
+      b.getAttribute('data-value') === slaExportState.fmt);
+  });
+}
+
+function slaExportSyncSummary() {
+  var box = document.getElementById('sla-export-summary');
+  if (!box) return;
+  box.textContent = (i18n('sla.export_dialog.summary_prefix') || '当前选择：') +
+    slaExportModeLabel(slaExportState.mode) + ' · ' +
+    slaExportState.fmt.toUpperCase();
+}
+
+function slaExportPickMode(btn) {
+  if (slaExportState.busy) return;
+  slaExportState.mode = btn.getAttribute('data-value') || 'standard';
+  slaExportSyncOpts();
+  slaExportSyncSummary();
+}
+
+function slaExportPickFmt(btn) {
+  if (slaExportState.busy) return;
+  slaExportState.fmt = (btn.getAttribute('data-value') || 'pdf').toLowerCase();
+  slaExportSyncOpts();
+  slaExportSyncSummary();
+}
+
+async function openSLAExportDialog() {
+  slaExportState.busy = false;
+  var btn = document.getElementById('sla-export-confirm');
+  if (btn) btn.disabled = false;
+  slaExportSetStatus('', '');
+  slaExportSyncOpts();
+  slaExportSyncSummary();
+  var modal = document.getElementById('sla-export-modal');
+  if (modal) modal.style.display = 'flex';
+  // 默认选中全局报告模板配置当前使用的模式（GET 只读，不回写配置）
+  try {
+    var res = await fetch(window.__ctxUrl('/api/report/template'),
+                          { cache: 'no-store' });
+    var data = await res.json();
+    var mode = data && data.data && data.data.config && data.data.config.mode;
+    if (mode && SLA_EXPORT_MODES.indexOf(mode) >= 0) {
+      slaExportState.mode = mode;
+      slaExportSyncOpts();
+      slaExportSyncSummary();
+    }
+  } catch (e) { /* 配置接口不可用时保持默认「标准报告版」 */ }
+}
+
+function closeSLAExportDialog() {
+  if (slaExportState.busy) return;  // 导出进行中不允许关闭，避免状态错乱
+  var modal = document.getElementById('sla-export-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+// 响应头文件名解码：Werkzeug 以 UTF-8 原始字节写入 Content-Disposition，
+// fetch 按 latin-1 读出，这里转回 UTF-8（escape 为浏览器通用兼容写法）。
+function slaExportDecodeName(s) {
+  try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+}
+
+async function confirmSLAExport() {
+  if (slaExportState.busy) return;  // 防重复点击造成重复请求
+  slaExportState.busy = true;
+  var btn = document.getElementById('sla-export-confirm');
+  if (btn) btn.disabled = true;
+  slaExportSetStatus('busy',
+    i18n('sla.export_dialog.exporting') || '正在导出报告，请稍候…');
+  var mode = slaExportState.mode, fmt = slaExportState.fmt;
+  // 保留页面当前的统计时间范围与分组筛选（与 SLA 页面过滤条件同源）
+  var base = slaQueryString(fmt === 'html' ? 'html' : '') +
+    '&mode=' + encodeURIComponent(mode);
+  try {
+    if (fmt === 'html') {
+      // HTML：fetch 下载（可捕获后端错误并给出明确提示），Blob 触发下载
+      var resp = await fetch(window.__ctxUrl('/api/dashboard/sla/export?') + base);
+      if (!resp.ok) {
+        var msg = '';
+        try {
+          var j = await resp.json();
+          msg = j.error || j.message || '';
+        } catch (e2) {}
+        throw new Error(msg || ('HTTP ' + resp.status));
+      }
+      var blob = await resp.blob();
+      var cd = resp.headers.get('Content-Disposition') || '';
+      var m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = m ? slaExportDecodeName(m[1]) : 'sla-report.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      slaExportSetStatus('ok', i18n('sla.export_dialog.download_started') ||
+        'HTML 报告已开始下载，可离线打开');
+      // 下载已触发，短暂展示成功状态后自动关闭窗口
+      setTimeout(function () {
+        if (!slaExportState.busy) closeSLAExportDialog();
+      }, 1200);
+    } else {
+      // PDF：新窗口打开服务端报告页（与 HTML 导出同一渲染器），
+      // autoPrint=1 加载完成后自动唤起打印对话框（另存为 PDF）
+      var w = null;
+      try {
+        w = window.open(window.__ctxUrl('/report/sla?') + base + '&autoPrint=1',
+                        '_blank', 'width=1280,height=880');
+      } catch (e3) {}
+      if (w) {
+        slaExportSetStatus('ok', i18n('sla.export_dialog.pdf_opened') ||
+          '报告已在新窗口打开，请在打印对话框中选择「另存为 PDF」');
+      } else {
+        slaExportSetStatus('err', i18n('sla.export_dialog.popup_blocked') ||
+          '浏览器拦截了弹出窗口，请允许本站弹出窗口后重试');
+      }
+    }
+  } catch (e) {
+    slaExportSetStatus('err',
+      (i18n('sla.export_dialog.failed') || '导出失败') + '：' +
+      (e.message || e));
+  }
+  slaExportState.busy = false;
+  if (btn) btn.disabled = false;
+}
+
 // 导出 PDF：走浏览器打印，把当前完整页面另存为 PDF。
 // 打印期间临时做三件事，结束后全部还原，不写 localStorage（不改用户菜单偏好）：
 //   1) 左侧菜单折叠成窄条，给正文多留宽度；
@@ -16172,15 +16388,52 @@ function slaChartPNG() {
     } catch (e3) { return ''; }
   }
 }
-function buildSLAReportHTML() {
-  var title = slaTxt('#page-sla .sla-head h2', i18n("webui.sla_title3") || '在线率报表（SLA）')
+// tplCfg：全局报告模板配置（GET /api/report/template 的 data.config，可为 null）。
+// 品牌规则与主渲染器 render_sla_html 对齐：enterprise 用企业 Logo/名称/标题，
+// original 展示 RaccoonX 品牌，standard 无品牌；版权署名行始终保留。
+function buildSLAReportHTML(tplCfg) {
+  tplCfg = tplCfg || {};
+  var mode = tplCfg.mode || 'standard';
+  var ent = tplCfg.enterprise || {};
+  var brand = tplCfg.brand || {};
+  var logo = tplCfg.logo || {};
+  var entName = (ent.enterprise_name || '').trim();
+  var headerText = (ent.header_text || '').trim();
+  var footerText = (ent.footer_text || '').trim();
+  // standard/original 模式使用默认业务标题（与后端 apply_mode_preset 口径一致）
+  var rptTitle = (mode === 'enterprise') ? (ent.report_title || '').trim() : '';
+  var title = rptTitle || slaTxt('#page-sla .sla-head h2', i18n("webui.sla_title3") || '在线率报表（SLA）')
     .replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+\s*/, '');
+  if (mode === 'original') title = title + ' - RaccoonX';
   var desc = slaTxt('#page-sla .sla-head-desc', '');
   var range = slaTxt('#sla-range-text', '');
   var now = new Date();
   var stamp = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
     ('0' + now.getDate()).slice(-2) + ' ' + ('0' + now.getHours()).slice(-2) +
     ':' + ('0' + now.getMinutes()).slice(-2);
+
+  // 品牌行：企业 Logo/名称（enterprise）或 RaccoonX 品牌名（original）
+  var anyToggle = Object.keys(brand).some(function (k) { return !!brand[k]; });
+  var brandRow = '';
+  if (mode === 'enterprise') {
+    var bits = [];
+    var logoUri = (logo.data_uri || '');
+    var showEntLogo = anyToggle ? !!brand.show_enterprise_logo : !!logoUri;
+    var showEntName = anyToggle ? !!brand.show_enterprise_name : !!entName;
+    if (showEntLogo && logoUri) {
+      bits.push('<img src="' + slaEsc(logoUri) + '" alt="enterprise logo">');
+    }
+    if (showEntName && entName) {
+      bits.push('<span class="bname">' + slaEsc(entName) + '</span>');
+    }
+    brandRow = bits.length ? '<div class="rpt-brandrow">' + bits.join('') + '</div>' : '';
+  } else if (mode === 'original') {
+    brandRow = '<div class="rpt-brandrow"><span class="bname">Raccoon<span class="bx">X</span></span></div>';
+  }
+  // 每页页脚行：自定义页脚文本（需开关）或企业名/报告标题 + 版权署名
+  var footLeft = (brand.show_custom_footer && footerText) ? footerText : (entName || title);
+  var footLine = '<div class="rpt-footline"><span>' + slaEsc(footLeft) + '</span>' +
+    '<span>Generated by RaccoonX · Apache-2.0</span></div>';
 
   // 过滤条件：时间范围按钮 + 分组胶囊（连同选中态一起打印）
   var chips = [];
@@ -16248,11 +16501,20 @@ function buildSLAReportHTML() {
     'th,td{border:1px solid #e3e6ea;padding:5px 8px;text-align:left;color:#222;word-break:break-all}' +
     'th{background:#fafafa;font-weight:600}thead{display:table-header-group}' +
     'tr{break-inside:avoid;page-break-inside:avoid}' +
+    '.rpt-brandrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}' +
+    '.rpt-brandrow img{max-height:40px;max-width:140px;object-fit:contain}' +
+    '.rpt-brandrow .bname{font-size:15px;font-weight:700;color:#0A2A6E}' +
+    '.rpt-brandrow .bx{color:#00b093}' +
+    '.rpt-footline{display:flex;justify-content:space-between;gap:12px;margin-top:12px;' +
+      'padding-top:6px;border-top:1px solid #d8dde3;font-size:10px;color:#777}' +
     '@media print{body{width:277mm}}';
 
   return '<!doctype html><html lang="zh"><head><meta charset="utf-8">' +
     '<title>' + slaEsc(title) + '</title><style>' + css + '</style></head><body>' +
-    '<div class="hd"><div><h1>' + slaEsc(title) + '</h1><div class="desc">' + slaEsc(desc) + '</div></div>' +
+    '<div class="hd"><div>' + brandRow +
+    '<h1>' + slaEsc(title) + '</h1><div class="desc">' + slaEsc(desc) + '</div>' +
+    (headerText ? '<div class="desc">' + slaEsc(headerText) + '</div>' : '') +
+    '</div>' +
     '<div class="meta">' + slaEsc(range) + '<br>生成时间：' + slaEsc(stamp) + '</div></div>' +
     '<div class="filters">' + chips.join('') + '</div>' +
     '<div class="kpis">' + kpis.join('') + '</div>' +
@@ -16260,6 +16522,7 @@ function buildSLAReportHTML() {
     '<div class="chart-card">' + chartHtml + '</div>' +
     '<h3>' + slaEsc(slaTxt('#page-sla [data-i18n="sla.table_instance"]', i18n("sla.table_instance") || '实例明细')) + '</h3>' + table1 +
     '<h3>' + slaEsc(slaTxt('#page-sla [data-i18n="sla.table_downtime"]', i18n("sla.export.sheet_downtime") || '宕机记录')) + '</h3>' + table2 +
+    footLine +
     '</body></html>';
 }
 function exportSLAPDF() {
@@ -16269,19 +16532,31 @@ function exportSLAPDF() {
   var url = '/report/sla?' + slaQueryString() + '&autoPrint=1';
   var w = window.open(url, '_blank', 'width=1280,height=880');
   if (!w) {
-    // 弹窗被拦截时退回原 about:blank 弹窗方案；再不行退回当前页打印
-    try { exportSLAPDFPopup(); } catch (e) {
+    // 弹窗被拦截时退回 about:blank 弹窗方案（品牌跟随全局报告模板配置）；
+    // 再不行（弹窗同样被拦截）退回当前页打印
+    Promise.resolve().then(exportSLAPDFPopup).catch(function () {
       toastError(i18n("toast.print_blocked") || '打印窗口被浏览器拦截，已改用当前页打印；建议允许本站弹出窗口以导出完整报表');
       exportSLAPDFLegacy();
-    }
+    });
     return;
   }
   try {
     w.addEventListener('afterprint', function () { try { w.close(); } catch (e) {} });
   } catch (e) {}
 }
-function exportSLAPDFPopup() {
-  var html = buildSLAReportHTML();
+async function exportSLAPDFPopup() {
+  // 品牌配置与主导出路径一致：先取全局报告模板配置（失败回退默认品牌）
+  var tpl = null;
+  try {
+    var base = window.__ctxUrl ? window.__ctxUrl('/api/report/template')
+                               : '/api/report/template';
+    var res = await fetch(base, { cache: 'no-store' });
+    if (res.ok) {
+      var d = await res.json();
+      if (d && d.success) tpl = (d.data && d.data.config) || null;
+    }
+  } catch (e) { tpl = null; }
+  var html = buildSLAReportHTML(tpl);
   var w = window.open('', '_blank', 'width=1200,height=860');
   if (!w) throw new Error('popup blocked');
   try {
@@ -24904,6 +25179,29 @@ async function executeFixSql(taskId, sql) {
     .sla-group-pills { flex-wrap:wrap;border-radius:12px; }
     .sla-actions { margin-left:0; }
   }
+
+  /* ── 统一导出报告配置窗口：版本/格式选项卡（选中态用主色描边+浅底）── */
+  .sla-export-opt {
+    flex:1;min-width:130px;display:flex;flex-direction:column;gap:3px;
+    padding:9px 12px;border-radius:8px;text-align:left;cursor:pointer;
+    border:1px solid var(--border);background:var(--surface);
+    color:var(--text);font-size:12.5px;line-height:1.4;
+    transition:border-color .15s,background .15s,box-shadow .15s;
+  }
+  .sla-export-opt:hover { border-color:var(--accent2);background:var(--surface2); }
+  .sla-export-opt.active {
+    border-color:var(--accent2);background:var(--surface2);
+    box-shadow:inset 0 0 0 1px var(--accent2);font-weight:600;
+  }
+  .sla-export-opt .so-title { font-weight:600;font-size:13px; }
+  .sla-export-opt .so-desc { font-size:11px;color:var(--text-muted);font-weight:400; }
+  .sla-export-opt.active .so-title { color:var(--accent2); }
+  #sla-export-status.ok { background:rgba(0,176,147,.12);color:var(--text);
+    border:1px solid rgba(0,176,147,.4); }
+  #sla-export-status.err { background:rgba(239,68,68,.10);color:var(--text);
+    border:1px solid rgba(239,68,68,.4); }
+  #sla-export-status.busy { background:var(--surface2);color:var(--text-muted);
+    border:1px solid var(--border); }
 
   /* issue #76：实例在线率图表按实例数自适应高度 + 独立纵向滚动。
      每行固定 26px，名称与数值不会挤在一起；容器最高 340px，超出部分独立滚动。 */
