@@ -4228,20 +4228,9 @@ def api_save_ai_config():
     return jsonify({'ok': True, 'msg': _t('webui.ai_config_saved')})
 
 # ─── 顶部公告条：内容源在官网，后台定时拉取缓存；断网/无缓存则隐藏 ───
-_ANNOUNCEMENT_REMOTE_URL = "https://123.249.38.153/announcement.json"
-
-
-def _official_json_ssl_context(url):
-    """官网 JSON 使用自签证书的固定 IP 端点，仅对这两个白名单 URL 放宽证书校验。
-
-    裸 IP 无匹配 SAN，默认 urllib 会抛 CERTIFICATE_VERIFY_FAILED。这里只对硬编码的
-    两个官方端点返回 unverified 上下文（仍走 TLS 加密），其它 URL 返回 None 保持
-    requests/urlopen 的默认严格校验，绝不扩大到用户可控地址。
-    """
-    if url in (_ANNOUNCEMENT_REMOTE_URL, _DONORS_REMOTE_URL):
-        import ssl as _ssl
-        return _ssl._create_unverified_context()
-    return None
+# 拉取走 modules.config.official_json：按 dbcheck.top → raccoonx.cn →
+# 123.249.38.153 顺序尝试，任一成功即停；全部失败静默沿用本地缓存。
+# 该线程运行于巡检进程，任何 print 都会混入巡检日志，故失败路径零输出。
 
 _ANNOUNCEMENT_REFRESH_INTERVAL = 30 * 60   # 每 30 分钟检查一次官网（与前端重查频率对齐，最坏约 1 小时内感知官网更新）
 _ANNOUNCEMENT_FETCH_TIMEOUT = 8            # 单次拉取超时（秒）
@@ -4257,45 +4246,35 @@ def _announcement_valid(cfg):
     return bool(items)
 
 def _refresh_announcement_cache():
-    """从官网拉取公告配置，成功（HTTP 200 + 合法 JSON）且内容有变化才原子覆盖本地缓存。
+    """从官网拉取公告配置，成功且内容有变化才原子覆盖本地缓存。
 
-    任何失败（断网/超时/非法内容）都保留旧缓存、绝不写坏文件：
-    无缓存时公告条隐藏，有缓存时沿用上次成功结果。
+    拉取走多域名静默通道，任何域名均失败时保留旧缓存、绝不写坏文件：
+    无缓存时公告条隐藏，有缓存时沿用上次成功结果。全程零输出，避免污染巡检日志。
     内容与现有缓存相同（规范化后）则跳过写盘，30 分钟一次的检查零开销。
     """
     from modules.core.paths import ANNOUNCEMENT_CACHE_JSON
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            _ANNOUNCEMENT_REMOTE_URL,
-            headers={'User-Agent': 'DBCheck-Announcement/1.0'})
-        with urllib.request.urlopen(
-                req, timeout=_ANNOUNCEMENT_FETCH_TIMEOUT,
-                context=_official_json_ssl_context(_ANNOUNCEMENT_REMOTE_URL)) as resp:
-            raw = resp.read()
-        cfg = json.loads(raw.decode('utf-8'))
-        if not _announcement_valid(cfg):
-            print(f"[announcement] 官网公告内容非法，跳过覆盖: {_ANNOUNCEMENT_REMOTE_URL}")
-            return
-        clean = {'enabled': bool(cfg.get('enabled', True)),
-                 'items': [it for it in cfg.get('items')
-                           if isinstance(it, dict) and it.get('text')]}
-        # 内容规范化后与现有缓存一致 → 无更新，跳过写盘
-        if ANNOUNCEMENT_CACHE_JSON.exists():
-            try:
-                with open(ANNOUNCEMENT_CACHE_JSON, 'r', encoding='utf-8') as f:
-                    if json.load(f) == clean:
-                        return
-            except Exception:
-                pass  # 现有缓存损坏 → 走正常覆盖
-        tmp = ANNOUNCEMENT_CACHE_JSON.with_suffix('.json.tmp')
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(clean, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, ANNOUNCEMENT_CACHE_JSON)
-        print(f"[announcement] 检测到官网公告更新，已写入缓存: {ANNOUNCEMENT_CACHE_JSON}")
-    except Exception as e:
-        print(f"[announcement] 拉取官网公告失败（保留本地缓存）: {e}")
+    from modules.config.official_json import fetch_official_json
+    cfg, _ = fetch_official_json(
+        '/announcement.json', 'DBCheck-Announcement/1.0',
+        _ANNOUNCEMENT_FETCH_TIMEOUT, _announcement_valid)
+    if cfg is None:
+        return  # 所有域名均失败：静默保留本地缓存
+    clean = {'enabled': bool(cfg.get('enabled', True)),
+             'items': [it for it in cfg.get('items')
+                       if isinstance(it, dict) and it.get('text')]}
+    # 内容规范化后与现有缓存一致 → 无更新，跳过写盘
+    if ANNOUNCEMENT_CACHE_JSON.exists():
+        try:
+            with open(ANNOUNCEMENT_CACHE_JSON, 'r', encoding='utf-8') as f:
+                if json.load(f) == clean:
+                    return
+        except Exception:
+            pass  # 现有缓存损坏 → 走正常覆盖
+    tmp = ANNOUNCEMENT_CACHE_JSON.with_suffix('.json.tmp')
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(clean, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ANNOUNCEMENT_CACHE_JSON)
 
 def _announcement_refresher_loop():
     while True:
@@ -4353,7 +4332,7 @@ def api_announcement():
 # 解析顺序：data/donors.json（用户手动覆盖，enabled:false 可关闭）
 #          > data/donors_cache.json（官网 30 分钟定时拉取的本地缓存）
 #          > assets/web/donors.json（随包出厂快照，只读，断网/首次运行也能显示）
-_DONORS_REMOTE_URL = "https://123.249.38.153/donors.json"
+# 拉取走多域名静默通道（同公告），失败零输出，沿用缓存/快照。
 _DONORS_REFRESH_INTERVAL = 30 * 60
 _DONORS_FETCH_TIMEOUT = 8
 _DONORS_MAX_NAMES = 500
@@ -4378,42 +4357,37 @@ def _clean_donor_names(raw):
             break
     return out
 
+def _donors_remote_valid(cfg):
+    """官网名单内容校验：dict 且含至少一条合法名字。"""
+    return isinstance(cfg, dict) and bool(_clean_donor_names(cfg.get('names')))
+
+
 def _refresh_donors_cache():
-    """从官网拉取名单，成功且内容有变化才原子覆盖本地缓存；任何失败保留旧缓存。"""
+    """从官网拉取名单，成功且内容有变化才原子覆盖本地缓存。
+
+    拉取走多域名静默通道，任何域名均失败时保留旧缓存；全程零输出，避免污染巡检日志。
+    """
     from modules.core.paths import DONORS_CACHE_JSON
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            _DONORS_REMOTE_URL,
-            headers={'User-Agent': 'DBCheck-Donors/1.0'})
-        with urllib.request.urlopen(
-                req, timeout=_DONORS_FETCH_TIMEOUT,
-                context=_official_json_ssl_context(_DONORS_REMOTE_URL)) as resp:
-            raw = resp.read()
-        cfg = json.loads(raw.decode('utf-8'))
-        if not isinstance(cfg, dict):
-            print(f"[donors] 官网名单格式非法，跳过覆盖: {_DONORS_REMOTE_URL}")
-            return
-        names = _clean_donor_names(cfg.get('names'))
-        if not names:
-            print(f"[donors] 官网名单无有效名字，跳过覆盖: {_DONORS_REMOTE_URL}")
-            return
-        clean = {'enabled': bool(cfg.get('enabled', True)), 'names': names}
-        if DONORS_CACHE_JSON.exists():
-            try:
-                with open(DONORS_CACHE_JSON, 'r', encoding='utf-8') as f:
-                    if json.load(f) == clean:
-                        return
-            except Exception:
-                pass  # 现有缓存损坏 → 走正常覆盖
-        tmp = DONORS_CACHE_JSON.with_suffix('.json.tmp')
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(clean, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, DONORS_CACHE_JSON)
-        print(f"[donors] 检测到官网名单更新，已写入缓存: {DONORS_CACHE_JSON}")
-    except Exception as e:
-        print(f"[donors] 拉取官网名单失败（保留本地缓存）: {e}")
+    from modules.config.official_json import fetch_official_json
+    cfg, _ = fetch_official_json(
+        '/donors.json', 'DBCheck-Donors/1.0',
+        _DONORS_FETCH_TIMEOUT, _donors_remote_valid)
+    if cfg is None:
+        return  # 所有域名均失败：静默保留本地缓存
+    clean = {'enabled': bool(cfg.get('enabled', True)),
+             'names': _clean_donor_names(cfg.get('names'))}
+    if DONORS_CACHE_JSON.exists():
+        try:
+            with open(DONORS_CACHE_JSON, 'r', encoding='utf-8') as f:
+                if json.load(f) == clean:
+                    return
+        except Exception:
+            pass  # 现有缓存损坏 → 走正常覆盖
+    tmp = DONORS_CACHE_JSON.with_suffix('.json.tmp')
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(clean, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, DONORS_CACHE_JSON)
 
 def _donors_refresher_loop():
     while True:
