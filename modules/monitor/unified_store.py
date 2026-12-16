@@ -291,6 +291,15 @@ class UnifiedStore:
         with self._lock:
             return self._frames.get(str(instance_id))
 
+    def get_frames(self):
+        """全部实例的最新帧浅拷贝 {iid: frame}。
+
+        供监控覆盖统计（modules/monitor/coverage.py）等只读消费方一次性
+        读取完整帧（含 pending 标记与 slow/conn 采集结果），不修改内部状态。
+        """
+        with self._lock:
+            return dict(self._frames)
+
     def drop_instances(self, keep_ids):
         """删除已移除实例的残留帧，与旧 ScreenCollector._round 行为一致。"""
         keep = set(str(x) for x in keep_ids)

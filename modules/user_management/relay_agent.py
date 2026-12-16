@@ -27,7 +27,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
+import logging
 import os
 import secrets
 import socket
@@ -61,9 +63,24 @@ _HEARTBEAT_INTERVAL = 30
 _PAIR_CHECK_INTERVAL = 10
 
 
-def _log(msg: str) -> None:
+# 与巡检 / 监控同进程，日志必须走 loghub 分类，绝不能 print 到共享 stdout。
+_RELAY_LOGGER = logging.getLogger('dbcheck.monitor.relay_agent')
+
+
+def _log(msg: str, level: int = logging.INFO) -> None:
+    """只写入中央日志中枢的 monitor 分类，绝不污染巡检日志 / 控制台。
+
+    巡检任务与 relay-agent 是同一进程内的并发线程，后台线程里任何 ``print``
+    都会与巡检输出交错。改用 ``dbcheck.monitor.*`` logger 后：
+
+    - loghub 的 ``MonitorConsoleFilter`` 丢弃其共享控制台输出；
+    - 仍进入 hub 环形缓冲与 ``monitor.log`` 专属文件，保留排障能力；
+    - 订阅页可从 ``status()['last_error']`` 看到当前错误。
+    """
     try:
-        print("[relay-agent] " + msg, flush=True)
+        from modules.loghub import init_loghub
+        init_loghub()  # 幂等：确保首次输出前 ConsoleFilter 已安装
+        _RELAY_LOGGER.log(level, msg)
     except Exception:
         pass
 
@@ -79,9 +96,26 @@ def status() -> dict:
         return dict(_status)
 
 
+def _strict_tls() -> bool:
+    """显式强制严格校验（关闭裸 IP 自动放宽）。"""
+    return os.environ.get("RACCOONX_RELAY_STRICT_TLS", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _insecure_tls() -> bool:
-    """备案期用 IP + 自签证书联调时显式开启；正式域名必须保持 0。"""
+    """显式要求跳过证书校验（严格模式优先）。"""
+    if _strict_tls():
+        return False
     return os.environ.get("RACCOONX_RELAY_INSECURE_TLS", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _is_ip_endpoint(target: str) -> bool:
+    """目标是否为裸 IP 端点（备案期官方中继），域名一律返回 False。"""
+    try:
+        host = urlparse(target if '://' in target else 'https://' + target).hostname or ''
+        ipaddress.ip_address(host.strip('[]'))
+        return True
+    except ValueError:
+        return False
 
 
 # ── 通用工具 ──────────────────────────────────────────────────
@@ -120,9 +154,16 @@ def _signed_body(payload: dict, secret_hash: str) -> dict:
     return body
 
 
-def _ssl_context() -> ssl.SSLContext:
+def _ssl_context(target: str = '') -> ssl.SSLContext:
+    """仅裸 IP 中继端点放宽证书校验，域名端点保持默认严格校验。
+
+    与 ``modules/config/official_json.py`` 的官网 JSON 拉取同一约定：
+    备案期官方中继是 ``https://<IP>/relay`` + 自签证书，无匹配 SAN，
+    urllib 默认严格校验必然抛 ``CERTIFICATE_VERIFY_FAILED`` 并反复重连。
+    环境变量 ``RACCOONX_RELAY_STRICT_TLS=1`` 可强制恢复严格校验。
+    """
     ctx = ssl.create_default_context()
-    if _insecure_tls():
+    if _insecure_tls() or (not _strict_tls() and _is_ip_endpoint(target)):
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     return ctx
@@ -133,7 +174,7 @@ def _http_post(base: str, path: str, body: dict) -> dict:
     data = json.dumps(body, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(url, data=data, method="POST",
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT, context=_ssl_context()) as r:
+    with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT, context=_ssl_context(url)) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -164,7 +205,7 @@ class _WSClient:
     def connect(self) -> None:
         raw = socket.create_connection((self.host, self.port), timeout=10)
         if self.secure:
-            raw = _ssl_context().wrap_socket(raw, server_hostname=self.host)
+            raw = _ssl_context(self.host).wrap_socket(raw, server_hostname=self.host)
         raw.settimeout(10)
         key = base64.b64encode(os.urandom(16)).decode("ascii")
         host_hdr = self.host + ((":%d" % self.port) if self.port not in (80, 443) else "")
@@ -526,7 +567,7 @@ def _loop() -> None:
             backoff = 2
         except Exception as e:
             _set_status(connected=False, last_error=str(e)[:200])
-            _log("连接中断: %s；%ss 后重连" % (str(e)[:160], backoff))
+            _log("连接中断: %s；%ss 后重连" % (str(e)[:160], backoff), logging.WARNING)
         _stop.wait(backoff)
         backoff = min(backoff * 2, 60)
 

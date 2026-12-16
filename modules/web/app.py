@@ -949,7 +949,9 @@ try:
     from modules.user_management import relay_agent as _relay_agent
     _relay_agent.start_agent_thread()
 except Exception as e:
-    print(f'[relay-agent][WARN] 后台线程启动跳过（不阻断启动）: {e}', flush=True)
+    # 不写共享 stdout：巡检任务同进程并发，print 会混入巡检日志。
+    logging.getLogger('dbcheck.monitor.relay_agent').warning(
+        '后台线程启动跳过（不阻断启动）: %s', e)
 
 def get_admin_token():
     return _ADMIN_TOKEN
@@ -4228,20 +4230,9 @@ def api_save_ai_config():
     return jsonify({'ok': True, 'msg': _t('webui.ai_config_saved')})
 
 # ─── 顶部公告条：内容源在官网，后台定时拉取缓存；断网/无缓存则隐藏 ───
-_ANNOUNCEMENT_REMOTE_URL = "https://123.249.38.153/announcement.json"
-
-
-def _official_json_ssl_context(url):
-    """官网 JSON 使用自签证书的固定 IP 端点，仅对这两个白名单 URL 放宽证书校验。
-
-    裸 IP 无匹配 SAN，默认 urllib 会抛 CERTIFICATE_VERIFY_FAILED。这里只对硬编码的
-    两个官方端点返回 unverified 上下文（仍走 TLS 加密），其它 URL 返回 None 保持
-    requests/urlopen 的默认严格校验，绝不扩大到用户可控地址。
-    """
-    if url in (_ANNOUNCEMENT_REMOTE_URL, _DONORS_REMOTE_URL):
-        import ssl as _ssl
-        return _ssl._create_unverified_context()
-    return None
+# 拉取走 modules.config.official_json：按 dbcheck.top → raccoonx.cn →
+# 123.249.38.153 顺序尝试，任一成功即停；全部失败静默沿用本地缓存。
+# 该线程运行于巡检进程，任何 print 都会混入巡检日志，故失败路径零输出。
 
 _ANNOUNCEMENT_REFRESH_INTERVAL = 30 * 60   # 每 30 分钟检查一次官网（与前端重查频率对齐，最坏约 1 小时内感知官网更新）
 _ANNOUNCEMENT_FETCH_TIMEOUT = 8            # 单次拉取超时（秒）
@@ -4257,45 +4248,35 @@ def _announcement_valid(cfg):
     return bool(items)
 
 def _refresh_announcement_cache():
-    """从官网拉取公告配置，成功（HTTP 200 + 合法 JSON）且内容有变化才原子覆盖本地缓存。
+    """从官网拉取公告配置，成功且内容有变化才原子覆盖本地缓存。
 
-    任何失败（断网/超时/非法内容）都保留旧缓存、绝不写坏文件：
-    无缓存时公告条隐藏，有缓存时沿用上次成功结果。
+    拉取走多域名静默通道，任何域名均失败时保留旧缓存、绝不写坏文件：
+    无缓存时公告条隐藏，有缓存时沿用上次成功结果。全程零输出，避免污染巡检日志。
     内容与现有缓存相同（规范化后）则跳过写盘，30 分钟一次的检查零开销。
     """
     from modules.core.paths import ANNOUNCEMENT_CACHE_JSON
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            _ANNOUNCEMENT_REMOTE_URL,
-            headers={'User-Agent': 'DBCheck-Announcement/1.0'})
-        with urllib.request.urlopen(
-                req, timeout=_ANNOUNCEMENT_FETCH_TIMEOUT,
-                context=_official_json_ssl_context(_ANNOUNCEMENT_REMOTE_URL)) as resp:
-            raw = resp.read()
-        cfg = json.loads(raw.decode('utf-8'))
-        if not _announcement_valid(cfg):
-            print(f"[announcement] 官网公告内容非法，跳过覆盖: {_ANNOUNCEMENT_REMOTE_URL}")
-            return
-        clean = {'enabled': bool(cfg.get('enabled', True)),
-                 'items': [it for it in cfg.get('items')
-                           if isinstance(it, dict) and it.get('text')]}
-        # 内容规范化后与现有缓存一致 → 无更新，跳过写盘
-        if ANNOUNCEMENT_CACHE_JSON.exists():
-            try:
-                with open(ANNOUNCEMENT_CACHE_JSON, 'r', encoding='utf-8') as f:
-                    if json.load(f) == clean:
-                        return
-            except Exception:
-                pass  # 现有缓存损坏 → 走正常覆盖
-        tmp = ANNOUNCEMENT_CACHE_JSON.with_suffix('.json.tmp')
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(clean, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, ANNOUNCEMENT_CACHE_JSON)
-        print(f"[announcement] 检测到官网公告更新，已写入缓存: {ANNOUNCEMENT_CACHE_JSON}")
-    except Exception as e:
-        print(f"[announcement] 拉取官网公告失败（保留本地缓存）: {e}")
+    from modules.config.official_json import fetch_official_json
+    cfg, _ = fetch_official_json(
+        '/announcement.json', 'DBCheck-Announcement/1.0',
+        _ANNOUNCEMENT_FETCH_TIMEOUT, _announcement_valid)
+    if cfg is None:
+        return  # 所有域名均失败：静默保留本地缓存
+    clean = {'enabled': bool(cfg.get('enabled', True)),
+             'items': [it for it in cfg.get('items')
+                       if isinstance(it, dict) and it.get('text')]}
+    # 内容规范化后与现有缓存一致 → 无更新，跳过写盘
+    if ANNOUNCEMENT_CACHE_JSON.exists():
+        try:
+            with open(ANNOUNCEMENT_CACHE_JSON, 'r', encoding='utf-8') as f:
+                if json.load(f) == clean:
+                    return
+        except Exception:
+            pass  # 现有缓存损坏 → 走正常覆盖
+    tmp = ANNOUNCEMENT_CACHE_JSON.with_suffix('.json.tmp')
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(clean, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ANNOUNCEMENT_CACHE_JSON)
 
 def _announcement_refresher_loop():
     while True:
@@ -4353,7 +4334,7 @@ def api_announcement():
 # 解析顺序：data/donors.json（用户手动覆盖，enabled:false 可关闭）
 #          > data/donors_cache.json（官网 30 分钟定时拉取的本地缓存）
 #          > assets/web/donors.json（随包出厂快照，只读，断网/首次运行也能显示）
-_DONORS_REMOTE_URL = "https://123.249.38.153/donors.json"
+# 拉取走多域名静默通道（同公告），失败零输出，沿用缓存/快照。
 _DONORS_REFRESH_INTERVAL = 30 * 60
 _DONORS_FETCH_TIMEOUT = 8
 _DONORS_MAX_NAMES = 500
@@ -4378,42 +4359,37 @@ def _clean_donor_names(raw):
             break
     return out
 
+def _donors_remote_valid(cfg):
+    """官网名单内容校验：dict 且含至少一条合法名字。"""
+    return isinstance(cfg, dict) and bool(_clean_donor_names(cfg.get('names')))
+
+
 def _refresh_donors_cache():
-    """从官网拉取名单，成功且内容有变化才原子覆盖本地缓存；任何失败保留旧缓存。"""
+    """从官网拉取名单，成功且内容有变化才原子覆盖本地缓存。
+
+    拉取走多域名静默通道，任何域名均失败时保留旧缓存；全程零输出，避免污染巡检日志。
+    """
     from modules.core.paths import DONORS_CACHE_JSON
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            _DONORS_REMOTE_URL,
-            headers={'User-Agent': 'DBCheck-Donors/1.0'})
-        with urllib.request.urlopen(
-                req, timeout=_DONORS_FETCH_TIMEOUT,
-                context=_official_json_ssl_context(_DONORS_REMOTE_URL)) as resp:
-            raw = resp.read()
-        cfg = json.loads(raw.decode('utf-8'))
-        if not isinstance(cfg, dict):
-            print(f"[donors] 官网名单格式非法，跳过覆盖: {_DONORS_REMOTE_URL}")
-            return
-        names = _clean_donor_names(cfg.get('names'))
-        if not names:
-            print(f"[donors] 官网名单无有效名字，跳过覆盖: {_DONORS_REMOTE_URL}")
-            return
-        clean = {'enabled': bool(cfg.get('enabled', True)), 'names': names}
-        if DONORS_CACHE_JSON.exists():
-            try:
-                with open(DONORS_CACHE_JSON, 'r', encoding='utf-8') as f:
-                    if json.load(f) == clean:
-                        return
-            except Exception:
-                pass  # 现有缓存损坏 → 走正常覆盖
-        tmp = DONORS_CACHE_JSON.with_suffix('.json.tmp')
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(clean, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, DONORS_CACHE_JSON)
-        print(f"[donors] 检测到官网名单更新，已写入缓存: {DONORS_CACHE_JSON}")
-    except Exception as e:
-        print(f"[donors] 拉取官网名单失败（保留本地缓存）: {e}")
+    from modules.config.official_json import fetch_official_json
+    cfg, _ = fetch_official_json(
+        '/donors.json', 'DBCheck-Donors/1.0',
+        _DONORS_FETCH_TIMEOUT, _donors_remote_valid)
+    if cfg is None:
+        return  # 所有域名均失败：静默保留本地缓存
+    clean = {'enabled': bool(cfg.get('enabled', True)),
+             'names': _clean_donor_names(cfg.get('names'))}
+    if DONORS_CACHE_JSON.exists():
+        try:
+            with open(DONORS_CACHE_JSON, 'r', encoding='utf-8') as f:
+                if json.load(f) == clean:
+                    return
+        except Exception:
+            pass  # 现有缓存损坏 → 走正常覆盖
+    tmp = DONORS_CACHE_JSON.with_suffix('.json.tmp')
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(clean, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, DONORS_CACHE_JSON)
 
 def _donors_refresher_loop():
     while True:
@@ -6560,7 +6536,15 @@ def api_notifier_get():
 
 @app.route('/api/notifier/config', methods=['POST'])
 def api_notifier_save():
-    """保存通知配置"""
+    """保存通知配置（邮件 / Webhook / 报告基址 / 告警通知策略）。
+
+    alert_policy 无效或为空时抛 ValueError → 400 + 明确中文提示，
+    不会静默写入破坏原有策略。
+    """
+    # 写操作仅管理员：邮件凭据 / Webhook 密钥 / 告警策略均为全局敏感配置，
+    # 普通用户不得改动（与 /api/report/template、/api/inspection/templates 同口径）。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能修改通知配置'}), 403
     try:
         data = request.json or {}
         from modules.notify import save_notifier_config
@@ -6569,9 +6553,12 @@ def api_notifier_save():
             webhook_cfg=data.get('webhook'),
             # 用 in 区分「未传」（邮件 / Webhook 各自的保存请求，不能误清空）
             # 与「传空串」（管理员主动清空，回退到自动探测）
-            report_base_url=data.get('report_base_url') if 'report_base_url' in data else None
+            report_base_url=data.get('report_base_url') if 'report_base_url' in data else None,
+            alert_policy=data.get('alert_policy') if 'alert_policy' in data else None
         )
         return jsonify({'ok': True, 'msg': 'Configuration saved'})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
@@ -6579,6 +6566,9 @@ def api_notifier_save():
 @app.route('/api/notifier/test-email', methods=['POST'])
 def api_notifier_test_email():
     """测试邮件发送（真正发送测试邮件）"""
+    # 与配置保存同口径：真正对外发信的操作仅管理员，避免被滥用群发。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能发送测试邮件'}), 403
     try:
         data = request.json or {}
         from modules.notify import EmailNotifier, _load_config
@@ -6609,6 +6599,9 @@ def api_notifier_test_email():
 @app.route('/api/notifier/test-webhook', methods=['POST'])
 def api_notifier_test_webhook():
     """测试 Webhook"""
+    # 与配置保存同口径：真正对外发送请求的操作仅管理员。
+    if not session.get('is_admin', False):
+        return jsonify({'ok': False, 'error': '只有管理员才能发送测试 Webhook'}), 403
     try:
         data = request.json or {}
         from modules.notify import WebhookNotifier
@@ -7220,10 +7213,12 @@ def _sla_export_mode_override():
 
 
 def _sla_render_cfg(mode_override=None):
-    """组装 build_render_meta 用配置：全局配置 + 本次导出的临时模式覆盖。
+    """组装 build_render_meta 用配置：SLA 报告类型配置 + 本次导出的临时模式覆盖。
 
-    mode_override 非空时仅改内存中的 cfg（不落盘），全局报告模板配置保持
-    不变——导出窗口的临时模式选择只影响当前报告。
+    基础配置取 sla 报告类型（全局品牌配置 + reports.sla 独立覆盖），与报告
+    模板配置页的 SLA 类型口径一致。mode_override 非空时仅改内存中的 cfg
+    （不落盘），全局报告模板配置保持不变——导出窗口的临时模式选择只影响
+    当前报告。
 
     临时模式与全局模式不同时，同步按该模式的品牌预设重置 9 项开关（口径与
     前端 rtApplyModePreset 一致）：报告模板页保存的开关属于它自己那个模式，
@@ -7232,7 +7227,7 @@ def _sla_render_cfg(mode_override=None):
     模式下的自定义开关。
     """
     from modules.monitor import report_template as rt
-    cfg = rt.get_config()
+    cfg = rt.get_config('sla')  # SLA 报告类型：全局品牌 + reports.sla 独立覆盖
     if mode_override:
         if mode_override != cfg.get('mode'):
             cfg['brand'] = rt.preset_brand_for_mode(
@@ -7482,12 +7477,20 @@ def api_dashboard_sla_export():
 def api_get_report_template():
     """获取报告模板配置（全局公共；所有登录用户可读，用于预览）。"""
     try:
-        from modules.monitor.report_template import get_config, TEMPLATE_MODES, BRAND_TOGGLES
-        cfg = get_config()
+        from modules.monitor.report_template import (
+            get_config, TEMPLATE_MODES, BRAND_TOGGLES, REPORT_TYPES)
+        report_type = (request.args.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        cfg = get_config(report_type or None)
         return jsonify({'success': True, 'data': {
             'config': cfg,
             'modes': [{'key': k, 'label': v} for k, v in TEMPLATE_MODES.items()],
             'brand_toggles': list(BRAND_TOGGLES.keys()),
+            'report_types': [{'key': k, 'label': v}
+                             for k, v in REPORT_TYPES.items()],
         }})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
@@ -7500,9 +7503,14 @@ def api_save_report_template():
         if not session.get("is_admin", False):
             return jsonify({'success': False,
                             'message': '只有管理员才能修改全局报告模板配置'}), 403
-        from modules.monitor.report_template import save_config
+        from modules.monitor.report_template import save_config, REPORT_TYPES
         d = request.json or {}
-        node = save_config(d)
+        report_type = (d.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        node = save_config(d, report_type or None)
         if node is None:
             return jsonify({'success': False, 'message': '报告模板配置保存失败'}), 400
         return jsonify({'success': True, 'message': '报告模板配置已保存',
@@ -7518,8 +7526,14 @@ def api_reset_report_template():
         if not session.get("is_admin", False):
             return jsonify({'success': False,
                             'message': '只有管理员才能修改全局报告模板配置'}), 403
-        from modules.monitor.report_template import reset_config
-        cfg = reset_config()
+        from modules.monitor.report_template import reset_config, REPORT_TYPES
+        d = request.get_json(silent=True) or {}
+        report_type = (d.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'success': False,
+                            'message': 'report_type 仅支持 %s'
+                                       % '、'.join(REPORT_TYPES)}), 400
+        cfg = reset_config(report_type or None)
         return jsonify({'success': True, 'message': '已恢复默认报告模板配置',
                         'data': cfg})
     except Exception as e:
@@ -7584,10 +7598,22 @@ def api_preview_report_template():
     """
     try:
         from modules.monitor.report_template import (
-            get_config, merge_preview_config, build_render_meta)
+            get_config, merge_preview_config, build_render_meta, REPORT_TYPES)
         from modules.monitor.sla_html_report import render_sla_html
         draft = request.get_json(silent=True) if request.method == 'POST' else None
-        cfg = merge_preview_config(draft) if draft else get_config()
+        # 报告类型（可选）：POST 草稿体或 GET 查询参数；决定预览继承哪套
+        # 独立配置（全局品牌 + 类型独立覆盖），未传时按缺省类型处理
+        report_type = None
+        if isinstance(draft, dict):
+            report_type = (draft.get('report_type') or '').strip()
+        if not report_type:
+            report_type = (request.args.get('report_type') or '').strip()
+        if report_type and report_type not in REPORT_TYPES:
+            return jsonify({'ok': False,
+                            'error': 'report_type 仅支持 %s'
+                                     % '、'.join(REPORT_TYPES)}), 400
+        cfg = (merge_preview_config(draft, report_type or None) if draft
+               else get_config(report_type or None))
         # 示例数据中的展示名也要跟随界面语言，避免非中文界面出现中文残留
         _demo_prod = _t('webui.rt.demo_instance_prod', default='生产实例-示例')
         _demo_test = _t('webui.rt.demo_instance_test', default='测试实例-示例')
@@ -7796,6 +7822,22 @@ def api_monitor_connections():
             except Exception:
                 pass
         return jsonify({'ok': True, 'items': items, 'status': engine.get_status()})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+@app.route('/api/monitor/coverage', methods=['GET'])
+def api_monitor_coverage():
+    """监控覆盖统计：数据源 × 采集状态的统一口径（慢查询 / 活跃连接共用）。
+
+    返回汇总指标（总数 / 启用 / 应纳入采集 / 正常采集 / 采集异常 /
+    暂不支持 / 等待首次采集 / 已停用 / 覆盖率）与每数据源明细。
+    全部统计来自真实后端采集状态（统一采集器帧 + 维护状态），不是前端
+    按「有慢查询记录的数据源」反推。实现见 modules/monitor/coverage.py。
+    """
+    try:
+        from modules.monitor.coverage import collect_coverage_report
+        report = collect_coverage_report()
+        return jsonify({'ok': True, **report})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 

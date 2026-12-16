@@ -793,22 +793,173 @@ class WebhookNotifier:
 
 # ── API 路由支持 ───────────────────────────────────────────
 
+# ═══════════════════════════════════════════════════════════
+#  告警通知策略（Alert Notification Policy）
+# ═══════════════════════════════════════════════════════════
+# 策略只控制「哪些告警事件、哪些环境」发送外部通知（邮件 / Webhook），
+# 不影响监控数据采集、大屏状态、告警历史与 SLA 统计（那些由统一采集器
+# 独立落库，见 modules/monitor/unified_collector.py）。
+
+# 告警事件编码：与大屏状态码及 modules/monitor/alert_notify.py 保持一致，
+# 不擅自定义重复的告警级别。warn/crit/down 对应大屏三档告警状态；
+# recovery/collect_error 是状态之外的独立事件（故障恢复 / 监控采集异常）；
+# down_risk 是由可解释规则派生的「宕机风险」事件（见 alert_notify.py，
+# 非虚假预测，也不把全部严重告警直接认定为宕机风险）。
+ALERT_EVENT_CODES = ('warn', 'crit', 'down_risk', 'down', 'recovery', 'collect_error')
+
+# 环境过滤编码：与数据源分组的标准环境一致（modules/pro/instance_manager.py
+# 的 STANDARD_GROUPS）。过滤依据数据源真实 group 字段，不通过实例名称猜测。
+ALERT_GROUP_CODES = ('production', 'test', 'development')
+
+# 新配置默认策略：严重 + 宕机 + 恢复（需求推荐口径）。「恢复默认策略」
+# 与未保存过策略的新安装使用它；旧版本升级走 legacy 推导，保持原行为。
+DEFAULT_ALERT_POLICY = {
+    'events': ['crit', 'down', 'recovery'],
+    'groups': [],             # 空列表 = 全部环境
+    'confirm_count': 1,       # 连续异常确认次数（1 = 立即通知，防抖）
+    'repeat_interval_s': 0,   # 持续异常重复通知间隔（秒；0 = 不重复推送）
+    'down_confirm_count': 1,  # 宕机事件独立确认次数（不走普通指标防抖）
+}
+
+
+def normalize_alert_policy(raw):
+    """校验并规范化告警通知策略。
+
+    返回补全默认值后的策略 dict；输入无效时抛 ValueError（含中文说明），
+    供 API 层转成明确的错误提示（无效或空策略不能静默吞掉）。
+    """
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError('告警通知策略必须是对象（JSON object）')
+    events = raw.get('events')
+    if events is None:
+        events = DEFAULT_ALERT_POLICY['events']
+    if isinstance(events, str):
+        events = [events]
+    if not isinstance(events, (list, tuple)):
+        raise ValueError('通知事件必须是列表')
+    clean_events = []
+    for e in events:
+        e = str(e or '').strip()
+        if e not in ALERT_EVENT_CODES:
+            raise ValueError('未知通知事件: %s（可选: %s）'
+                             % (e, ', '.join(ALERT_EVENT_CODES)))
+        if e not in clean_events:
+            clean_events.append(e)
+    if not clean_events:
+        raise ValueError('请至少选择一个通知事件（预警/严重/宕机风险/宕机/恢复/采集异常）')
+
+    groups = raw.get('groups')
+    if groups is None:
+        groups = []
+    if isinstance(groups, str):
+        groups = [groups]
+    if not isinstance(groups, (list, tuple)):
+        raise ValueError('环境过滤必须是列表')
+    clean_groups = []
+    for g in groups:
+        g = str(g or '').strip()
+        if g not in ALERT_GROUP_CODES:
+            raise ValueError('未知环境: %s（可选: %s）'
+                             % (g, ', '.join(ALERT_GROUP_CODES)))
+        if g not in clean_groups:
+            clean_groups.append(g)
+
+    def _int_field(v, name, lo, hi, default):
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            n = default
+        if n < lo or n > hi:
+            raise ValueError('%s 须为 %d~%d 之间的整数（当前: %r）' % (name, lo, hi, v))
+        return n
+
+    return {
+        'events': clean_events,
+        'groups': clean_groups,
+        'confirm_count': _int_field(raw.get('confirm_count', 1),
+                                    '连续异常确认次数', 1, 10, 1),
+        'repeat_interval_s': _int_field(raw.get('repeat_interval_s', 0),
+                                        '重复通知间隔（秒）', 0, 86400, 0),
+        'down_confirm_count': _int_field(raw.get('down_confirm_count', 1),
+                                         '宕机事件独立确认次数', 1, 10, 1),
+    }
+
+
+def derive_legacy_alert_policy(monitor_alert=None):
+    """旧版本兼容：未配置 alert_policy 时，从 notification.monitor_alert
+    （enabled + min_level）推导等价策略，保证升级后保持原有通知行为，
+    避免未经用户确认突然停止重要告警。
+
+    - min_level=warn（旧默认）→ warn/crit/down + recovery
+    - min_level=crit          → crit/down + recovery
+    新事件（down_risk/collect_error）旧版不存在，推导结果不包含。
+    """
+    ma = monitor_alert or {}
+    min_level = str(ma.get('min_level') or 'warn').strip().lower()
+    if min_level == 'crit':
+        events = ['crit', 'down', 'recovery']
+    else:
+        events = ['warn', 'crit', 'down', 'recovery']
+    return {
+        'events': events,
+        'groups': [],
+        'confirm_count': 1,
+        'repeat_interval_s': 0,
+        'down_confirm_count': 1,
+        'source': 'legacy',
+    }
+
+
+def get_alert_policy():
+    """返回当前生效的告警通知策略。
+
+    已保存 alert_policy → 直接使用（source='saved'）；未保存或已保存策略
+    无效 → 从旧版 monitor_alert 推导（source='legacy'），通知不被阻断。
+    """
+    try:
+        cfg = _load_config()
+    except Exception:
+        cfg = {}
+    raw = cfg.get('alert_policy')
+    if raw:
+        try:
+            p = normalize_alert_policy(raw)
+            p['source'] = 'saved'
+            return p
+        except ValueError:
+            pass  # 已存策略无效：回退 legacy 推导，避免通知静默失效
+    return derive_legacy_alert_policy(cfg.get('monitor_alert'))
+
+
 def get_notifier_config():
-    """获取通知配置（隐藏敏感信息）"""
+    """获取通知配置（隐藏敏感信息），并附带当前生效的告警通知策略与默认策略。"""
     cfg = _load_config()
     if 'email' in cfg:
         cfg = dict(cfg)
         cfg['email'] = dict(cfg['email'])
         if 'password' in cfg['email']:
             cfg['email']['password'] = '***' if cfg['email']['password'] else ''
+    cfg['alert_policy'] = get_alert_policy()
+    cfg['alert_policy_default'] = {
+        'events': list(DEFAULT_ALERT_POLICY['events']),
+        'groups': list(DEFAULT_ALERT_POLICY['groups']),
+        'confirm_count': DEFAULT_ALERT_POLICY['confirm_count'],
+        'repeat_interval_s': DEFAULT_ALERT_POLICY['repeat_interval_s'],
+        'down_confirm_count': DEFAULT_ALERT_POLICY['down_confirm_count'],
+    }
     return cfg
 
 
-def save_notifier_config(email_cfg=None, webhook_cfg=None, report_base_url=None):
+def save_notifier_config(email_cfg=None, webhook_cfg=None, report_base_url=None,
+                         alert_policy=None):
     """保存通知配置。
 
     ``report_base_url`` 为 None 表示「本次不改动该字段」（邮件 / Webhook 各自的
     保存请求不会带它，不能误清空）；传空字符串表示清空，回退到自动探测。
+    ``alert_policy`` 为 None 表示本次不改动策略；传入 dict 时校验并持久化到
+    notification.alert_policy 节点（重启后继续生效）。
     """
     cfg = _load_config()
 
@@ -829,6 +980,10 @@ def save_notifier_config(email_cfg=None, webhook_cfg=None, report_base_url=None)
             cfg['report_base_url'] = val
         else:
             cfg.pop('report_base_url', None)
+
+    if alert_policy is not None:
+        # normalize 抛 ValueError 时不写入，配置保持原样（调用方转 400 提示）
+        cfg['alert_policy'] = normalize_alert_policy(alert_policy)
 
     return _save_config(cfg)
 
