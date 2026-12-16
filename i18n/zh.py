@@ -5965,3 +5965,9 @@ ZI.update({
   "webui.brand_collapse_tip": "折叠品牌区域",
   "webui.brand_expand_tip": "展开品牌区域",
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ZI.update({
+  "webui.nav_search_noresult": "未找到匹配的菜单",
+})

@@ -6067,3 +6067,9 @@ ZH_TW.update({
     'webui.donate_story_line': '寫下這些，是想告訴你：螢幕這頭，有人始終相信認真和堅持的力量。也願每一個正在努力的你，都在自己的節奏裡穩步向前，越來越好。',
     'webui.donate_story_sign': '日子在向前，程式碼在生長，我們都在成為更好的自己。',
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ZH_TW.update({
+  "webui.nav_search_noresult": "未找到匹配的選單",
+})

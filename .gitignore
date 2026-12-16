@@ -107,6 +107,9 @@ docs/design/
 #       该目录整体被 git 忽略，避免污染版本库。
 qa-temp/
 
+# playwright-cli 会话产物（快照/截图/日志）：禁止提交
+.playwright-cli/
+
 # 正式 pytest 测试套件（tests/）改为本地-only，不纳入版本控制：
 # 仓库根目录的临时脚本（test_*.py / check_*.py）仍按上方全局忽略；
 # tests/ 下用例仅本地回归使用，不进版本库（CI 不再运行 pytest 步骤）。

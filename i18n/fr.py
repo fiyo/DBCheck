@@ -5564,3 +5564,9 @@ FR.update({
     'webui.donate_story_line': 'J’écris cela pour vous dire : de ce côté de l’écran, quelqu’un croit encore à la force du soin et de la persévérance. Puisse-t-il en aller de même pour vous : avancez à votre rythme, régulièrement, et allez toujours mieux.',
     'webui.donate_story_sign': 'Les jours avancent, le code grandit, et nous devenons tous un peu meilleurs.',
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+FR.update({
+  "webui.nav_search_noresult": "Aucun menu correspondant trouvé",
+})

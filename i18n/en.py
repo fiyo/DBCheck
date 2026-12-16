@@ -5964,3 +5964,9 @@ EN.update({
     'webui.donate_story_line': 'I wrote this to tell you: on this side of the screen, someone still believes in the power of care and persistence. And may you, wherever you are in your journey, keep moving steadily forward at your own pace — and keep getting better.',
     'webui.donate_story_sign': 'Days move forward, code keeps growing, and we all become a little better.',
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+EN.update({
+  "webui.nav_search_noresult": "No matching menus found",
+})

@@ -808,6 +808,10 @@ async function executeFixSql(taskId, sql) {
 /* 快速搜索过滤：无匹配项隐藏；无匹配分类隐藏分类头 */
 .nav-item.nav-search-hidden { display: none; }
 .sidebar-nav .nav-section.nav-search-empty { display: none; }
+/* 搜索无匹配空状态提示（企业级导航优化 2026-12-16） */
+.nav-search-noresult { display: none; padding: 20px 12px; text-align: center; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.nav-search-noresult.nav-noresult-visible { display: block; }
+.sidebar.collapsed .nav-search-noresult { display: none; }
 /* 键盘焦点可达性（无障碍） */
 .sidebar-nav .nav-section:focus-visible,
 .brand-collapse-btn:focus-visible,
@@ -9670,6 +9674,9 @@ function wfCloseRunDrawer() {
     </div>
 
     <div class="sidebar-nav" data-page-node-id="nJfdiOGgREz2KCCFAOfG5M">
+
+    <!-- 搜索无匹配时的空状态提示（企业级导航优化 2026-12-16） -->
+    <div class="nav-search-noresult" id="nav-search-noresult" data-i18n="webui.nav_search_noresult" role="status" aria-live="polite">未找到匹配的菜单</div>
 
     <!-- ══ 1. 工作台（企业级导航分类，2026-12-16）══ -->
     <div class="nav-section" data-navgroup="workspace" data-i18n="webui.nav_group_workspace" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpWorkspace0001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">工作台</div>
@@ -33573,6 +33580,7 @@ function mkdirRemote() {
       var q = (query || '').trim().toLowerCase();
       var items = document.querySelectorAll('.sidebar-nav .nav-item');
       var sectionHit = {};
+      var matchCount = 0;
       items.forEach(function(el) {
         if (!q) { el.classList.remove('nav-search-hidden'); return; }
         // RBAC 已隐藏的菜单项不参与搜索匹配
@@ -33592,11 +33600,15 @@ function mkdirRemote() {
         var hit = hay.indexOf(q) >= 0;
         el.classList.toggle('nav-search-hidden', !hit);
         if (hit) {
+          matchCount++;
           var sec = navSectionOfItem(el);
           var skey = sec ? (sec.getAttribute('data-navgroup') || '__standalone__') : '__standalone__';
           sectionHit[skey] = true;
         }
       });
+      // 搜索无匹配时显示空状态提示（企业级导航优化 2026-12-16）
+      var noresultEl = document.getElementById('nav-search-noresult');
+      if (noresultEl) noresultEl.classList.toggle('nav-noresult-visible', !!q && matchCount === 0);
       // 无匹配项的分类隐藏分类头；有匹配的分类自动展开以展示对应功能
       document.querySelectorAll('.sidebar-nav .nav-section[data-navgroup]').forEach(function(sec) {
         var skey = sec.getAttribute('data-navgroup');

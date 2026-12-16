@@ -5564,3 +5564,9 @@ DE.update({
     'webui.donate_story_line': 'Ich schreibe das, um dir zu sagen: Auf dieser Seite des Bildschirms glaubt jemand fest an die Kraft von Sorgfalt und Beharrlichkeit. Und mögest du, wo immer du gerade stehst, in deinem eigenen Tempo stetig vorangehen — und immer besser werden.',
     'webui.donate_story_sign': 'Die Tage gehen voran, der Code wächst — und wir alle werden ein bisschen besser.',
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+DE.update({
+  "webui.nav_search_noresult": "Keine passenden Menüs gefunden",
+})

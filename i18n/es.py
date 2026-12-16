@@ -5563,3 +5563,9 @@ ES.update({
     'webui.donate_story_line': 'Escribo esto para decirte: al otro lado de la pantalla alguien sigue creyendo en la fuerza del esmero y la constancia. Y ojalá tú, dondequiera que estés, avances con firmeza a tu ritmo — y sigas mejorando.',
     'webui.donate_story_sign': 'Los días avanzan, el código crece y todos nos volvemos un poco mejores.',
 })
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ES.update({
+  "webui.nav_search_noresult": "No se encontraron menús coincidentes",
+})
