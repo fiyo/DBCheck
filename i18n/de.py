@@ -5477,3 +5477,20 @@ DE.update({
     "webui.update_channel_hint": "Noch keine Trennung von Stable/Preview; beide Kanäle liefern dasselbe Ergebnis",
     "webui.update_network_hint": "Netzwerkfehler: Online-Version nicht verfügbar, zwischengespeicherte Informationen werden angezeigt (später erneut versuchen)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+DE.update({
+  "webui.nav_group_workspace": "Arbeitsbereich",
+  "webui.nav_group_assets": "Asset-Verwaltung",
+  "webui.nav_group_monitor_alert": "Monitoring & Alarme",
+  "webui.nav_group_inspection_diag": "Inspektion & Diagnose",
+  "webui.nav_group_backup_dr": "Backup & DR",
+  "webui.nav_group_ai_ops": "KI-Smart-Ops",
+  "webui.nav_group_automation": "Automatisierung",
+  "webui.nav_group_reports_templates": "Berichte & Vorlagen",
+  "webui.nav_search_ph": "Menüs durchsuchen…",
+  "webui.nav_group_toggle": "Kategorie expandieren oder einklappen",
+  "webui.nav_layout_reset": "Standardlayout wiederherstellen",
+  "webui.brand_collapse_tip": "Brand-Bereich einklappen",
+  "webui.brand_expand_tip": "Brand-Bereich ausklappen",
+})

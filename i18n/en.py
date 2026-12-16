@@ -5852,3 +5852,20 @@ EN.update({
     "webui.update_channel_hint": "No stable/preview split yet; both channels return the same result",
     "webui.update_network_hint": "Network error: online version unavailable, showing cached info (retry later)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+EN.update({
+  "webui.nav_group_workspace": "Workspace",
+  "webui.nav_group_assets": "Asset Management",
+  "webui.nav_group_monitor_alert": "Monitoring & Alerts",
+  "webui.nav_group_inspection_diag": "Inspection & Diagnostics",
+  "webui.nav_group_backup_dr": "Backup & DR",
+  "webui.nav_group_ai_ops": "AI Smart Ops",
+  "webui.nav_group_automation": "Automation",
+  "webui.nav_group_reports_templates": "Reports & Templates",
+  "webui.nav_search_ph": "Search menus…",
+  "webui.nav_group_toggle": "Expand or collapse category",
+  "webui.nav_layout_reset": "Restore default layout",
+  "webui.brand_collapse_tip": "Collapse brand area",
+  "webui.brand_expand_tip": "Expand brand area",
+})

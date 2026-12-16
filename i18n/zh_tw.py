@@ -5980,3 +5980,20 @@ ZH_TW.update({
     "webui.update_channel_hint": "目前發行未區分正式/預覽，兩者結果相同",
     "webui.update_network_hint": "網路連線異常，暫時無法取得線上版本，目前顯示的是本機快取資訊（可稍後重試）",
 })
+
+# ── 企业级导航菜单优化（2026-12-16）：分类名 / 快速搜索 / 品牌区 / 布局重置 ──
+ZH_TW.update({
+  "webui.nav_group_workspace": "工作台",
+  "webui.nav_group_assets": "資產管理",
+  "webui.nav_group_monitor_alert": "監控與告警",
+  "webui.nav_group_inspection_diag": "巡檢與診斷",
+  "webui.nav_group_backup_dr": "備份與容災",
+  "webui.nav_group_ai_ops": "AI 智能運維",
+  "webui.nav_group_automation": "自動化運維",
+  "webui.nav_group_reports_templates": "報告與模板",
+  "webui.nav_search_ph": "搜索選單…",
+  "webui.nav_group_toggle": "展開或摺疊分類",
+  "webui.nav_layout_reset": "恢復默認佈局",
+  "webui.brand_collapse_tip": "摺疊品牌區域",
+  "webui.brand_expand_tip": "展開品牌區域",
+})

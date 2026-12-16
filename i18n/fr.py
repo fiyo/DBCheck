@@ -5477,3 +5477,20 @@ FR.update({
     "webui.update_channel_hint": "Aucune distinction stable/aperçu pour l’instant ; les deux canaux renvoient le même résultat",
     "webui.update_network_hint": "Erreur réseau : version en ligne indisponible, affichage des informations en cache (réessayez plus tard)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+FR.update({
+  "webui.nav_group_workspace": "Espace de travail",
+  "webui.nav_group_assets": "Gestion des actifs",
+  "webui.nav_group_monitor_alert": "Surveillance et alertes",
+  "webui.nav_group_inspection_diag": "Inspection et diagnostic",
+  "webui.nav_group_backup_dr": "Sauvegarde et PRA",
+  "webui.nav_group_ai_ops": "Ops intelligentes IA",
+  "webui.nav_group_automation": "Automatisation",
+  "webui.nav_group_reports_templates": "Rapports et modèles",
+  "webui.nav_search_ph": "Rechercher des menus…",
+  "webui.nav_group_toggle": "Déployer ou replier la catégorie",
+  "webui.nav_layout_reset": "Rétablir la disposition par défaut",
+  "webui.brand_collapse_tip": "Réduire la zone de marque",
+  "webui.brand_expand_tip": "Déployer la zone de marque",
+})

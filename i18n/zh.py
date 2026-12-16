@@ -5853,3 +5853,20 @@ ZI.update({
     "webui.update_channel_hint": "当前发版未区分正式/预览，两者结果相同",
     "webui.update_network_hint": "网络连接异常，暂时无法获取在线版本，当前展示的是本地缓存信息（可稍后重试）",
 })
+
+# ── 企业级导航菜单优化（2026-12-16）：分类名 / 快速搜索 / 品牌区 / 布局重置 ──
+ZI.update({
+  "webui.nav_group_workspace": "工作台",
+  "webui.nav_group_assets": "资产管理",
+  "webui.nav_group_monitor_alert": "监控与告警",
+  "webui.nav_group_inspection_diag": "巡检与诊断",
+  "webui.nav_group_backup_dr": "备份与容灾",
+  "webui.nav_group_ai_ops": "AI 智能运维",
+  "webui.nav_group_automation": "自动化运维",
+  "webui.nav_group_reports_templates": "报告与模板",
+  "webui.nav_search_ph": "搜索菜单…",
+  "webui.nav_group_toggle": "展开或折叠分类",
+  "webui.nav_layout_reset": "恢复默认布局",
+  "webui.brand_collapse_tip": "折叠品牌区域",
+  "webui.brand_expand_tip": "展开品牌区域",
+})

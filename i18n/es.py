@@ -5476,3 +5476,20 @@ ES.update({
     "webui.update_channel_hint": "Aún no hay distinción estable/vista previa; ambos canales devuelven el mismo resultado",
     "webui.update_network_hint": "Error de red: versión en línea no disponible, mostrando información en caché (reintente más tarde)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+ES.update({
+  "webui.nav_group_workspace": "Espacio de trabajo",
+  "webui.nav_group_assets": "Gestión de activos",
+  "webui.nav_group_monitor_alert": "Monitoreo y alertas",
+  "webui.nav_group_inspection_diag": "Inspección y diagnóstico",
+  "webui.nav_group_backup_dr": "Respaldo y DR",
+  "webui.nav_group_ai_ops": "Operaciones inteligentes con IA",
+  "webui.nav_group_automation": "Automatización",
+  "webui.nav_group_reports_templates": "Informes y plantillas",
+  "webui.nav_search_ph": "Buscar menús…",
+  "webui.nav_group_toggle": "Expandir o contraer categoría",
+  "webui.nav_layout_reset": "Restaurar diseño predeterminado",
+  "webui.brand_collapse_tip": "Contraer área de marca",
+  "webui.brand_expand_tip": "Expandir área de marca",
+})

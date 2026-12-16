@@ -5475,3 +5475,20 @@ KO.update({
     "webui.update_channel_hint": "정식/프리뷰 구분이 없어 두 채널의 결과가 동일합니다",
     "webui.update_network_hint": "네트워크 오류: 온라인 버전을 가져올 수 없어 로컬 캐시 정보를 표시합니다 (나중에 다시 시도)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+KO.update({
+  "webui.nav_group_workspace": "워크스페이스",
+  "webui.nav_group_assets": "자산 관리",
+  "webui.nav_group_monitor_alert": "모니터링 및 알람",
+  "webui.nav_group_inspection_diag": "점검 및 진단",
+  "webui.nav_group_backup_dr": "백업 및 재해복구",
+  "webui.nav_group_ai_ops": "AI 스마트 운영",
+  "webui.nav_group_automation": "자동화 운영",
+  "webui.nav_group_reports_templates": "리포트 및 템플릿",
+  "webui.nav_search_ph": "메뉴 검색…",
+  "webui.nav_group_toggle": "카테고리 펼치기 또는 접기",
+  "webui.nav_layout_reset": "기본 레이아웃 복원",
+  "webui.brand_collapse_tip": "브랜드 영역 접기",
+  "webui.brand_expand_tip": "브랜드 영역 펼치기",
+})

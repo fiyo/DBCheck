@@ -5527,3 +5527,20 @@ JA.update({
     "webui.update_channel_hint": "正式版とプレビュー版の区別はまだなく、両者は同じ結果です",
     "webui.update_network_hint": "ネットワークエラー：オンライン版を取得できません。ローカルキャッシュを表示中（後で再試行）",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+JA.update({
+  "webui.nav_group_workspace": "ワークスペース",
+  "webui.nav_group_assets": "アセット管理",
+  "webui.nav_group_monitor_alert": "モニタリングとアラート",
+  "webui.nav_group_inspection_diag": "巡回点検と診断",
+  "webui.nav_group_backup_dr": "バックアップとDR",
+  "webui.nav_group_ai_ops": "AIスマート運用",
+  "webui.nav_group_automation": "自動化運用",
+  "webui.nav_group_reports_templates": "レポートとテンプレート",
+  "webui.nav_search_ph": "メニュー検索…",
+  "webui.nav_group_toggle": "カテゴリを展開または折りたたむ",
+  "webui.nav_layout_reset": "デフォルトレイアウトに戻す",
+  "webui.brand_collapse_tip": "ブランド領域を折りたたむ",
+  "webui.brand_expand_tip": "ブランド領域を展開",
+})

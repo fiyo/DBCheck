@@ -5477,3 +5477,20 @@ RU.update({
     "webui.update_channel_hint": "Разделения на стабильную/превью-версию пока нет — оба канала выдают одинаковый результат",
     "webui.update_network_hint": "Ошибка сети: онлайн-версия недоступна, показаны данные из локального кэша (повторите позже)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+RU.update({
+  "webui.nav_group_workspace": "Рабочая область",
+  "webui.nav_group_assets": "Управление активами",
+  "webui.nav_group_monitor_alert": "Мониторинг и оповещения",
+  "webui.nav_group_inspection_diag": "Инспекция и диагностика",
+  "webui.nav_group_backup_dr": "Резервное копирование и DR",
+  "webui.nav_group_ai_ops": "ИИ-интеллект. оперирование",
+  "webui.nav_group_automation": "Автоматизация",
+  "webui.nav_group_reports_templates": "Отчёты и шаблоны",
+  "webui.nav_search_ph": "Поиск меню…",
+  "webui.nav_group_toggle": "Развернуть или свернуть категорию",
+  "webui.nav_layout_reset": "Восстановить стандартную раскладку",
+  "webui.brand_collapse_tip": "Свернуть область бренда",
+  "webui.brand_expand_tip": "Развернуть область бренда",
+})
