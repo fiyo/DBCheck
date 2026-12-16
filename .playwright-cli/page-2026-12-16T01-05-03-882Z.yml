@@ -1,0 +1,218 @@
+- generic [ref=f10e2]:
+  - generic [ref=f10e4]:
+    - complementary [ref=f10e5]:
+      - button "展开品牌区域" [ref=f10e7] [cursor=pointer]: »
+      - generic [ref=f10e8]:
+        - generic "首页" [ref=f10e9] [cursor=pointer]
+        - generic [ref=f10e14]: 数据源管理
+        - generic "数据源管理" [ref=f10e15] [cursor=pointer]
+        - generic [ref=f10e22]: 监控运维
+        - generic "实时慢查询" [ref=f10e23] [cursor=pointer]
+        - generic [ref=f10e28]: 智能巡检
+        - generic "数据库巡检" [ref=f10e29] [cursor=pointer]
+        - generic "数据库巡检历史" [ref=f10e35] [cursor=pointer]: 巡检历史
+        - generic "AWR 报告分析" [ref=f10e42] [cursor=pointer]
+        - generic [ref=f10e47]: 部署与备份
+        - generic "容灾备份" [ref=f10e48] [cursor=pointer]
+        - generic [ref=f10e54]: 变更与安全
+        - generic "SQL 编辑器" [ref=f10e55] [cursor=pointer]
+        - generic [ref=f10e61]: 系统管理
+        - generic "作者手记" [ref=f10e62] [cursor=pointer]
+      - button "«" [ref=f10e69] [cursor=pointer]
+    - generic [ref=f10e70]:
+      - generic [ref=f10e71]:
+        - generic [ref=f10e72]: 🦝
+        - button "✕" [ref=f10e73] [cursor=pointer]
+      - generic [ref=f10e74]:
+        - generic [ref=f10e75]: 首页
+        - generic [ref=f10e76]: 欢迎使用 RaccoonX 数据库巡检工具
+        - generic [ref=f10e77]:
+          - text: 🌐
+          - combobox [ref=f10e78] [cursor=pointer]:
+            - option "中文" [selected]
+            - option "English"
+            - option "繁體中文"
+            - option "日本語"
+            - option "한국어"
+            - option "Español"
+            - option "Français"
+            - option "Deutsch"
+            - option "Русский"
+        - combobox "选择主题" [ref=f10e79] [cursor=pointer]:
+          - option "深海青绿"
+          - option "极简素白" [selected]
+          - option "浣熊琥珀"
+          - option "晨曦琥珀"
+          - option "玄溟深蓝"
+          - option "墨玉翠影"
+          - option "钛银冷灰"
+          - option "影青浮玉"
+          - option "云钛凝霜"
+          - option "丹霞绯紫"
+        - generic [ref=f10e80] [cursor=pointer]: 👤 运维人员 ▾
+      - generic [ref=f10e81]:
+        - generic [ref=f10e82]:
+          - generic [ref=f10e83]:
+            - generic [ref=f10e84]:
+              - generic [ref=f10e85]:
+                - heading "欢迎使用 RaccoonX" [level=1] [ref=f10e86]
+                - paragraph [ref=f10e87]: 像浣熊一样夜行探索，让隐藏的数据库问题无所遁形
+              - generic [ref=f10e88]:
+                - button "立即巡检" [ref=f10e89] [cursor=pointer]
+                - button "智能诊断" [ref=f10e90] [cursor=pointer]
+                - button "监控大屏 实时" [ref=f10e91] [cursor=pointer]:
+                  - generic [ref=f10e95]: 监控大屏
+                  - generic "实时" [ref=f10e96]
+            - generic [ref=f10e97]: Lv.1 浣熊幼崽
+            - img "RaccoonX Mascot"
+          - region "近一年巡检日历" [ref=f10e100]:
+            - generic [ref=f10e101]:
+              - generic [ref=f10e102]:
+                - generic [ref=f10e103]: 近一年巡检
+                - generic [ref=f10e104]: "--"
+              - generic [ref=f10e105]:
+                - generic [ref=f10e106]: 按当日最差健康评分着色
+                - generic [ref=f10e107]: 点击格子查看当天巡检报告
+                - button "氛围 开" [pressed] [ref=f10e108] [cursor=pointer]
+                - button "战绩卡" [ref=f10e109] [cursor=pointer]
+            - generic [ref=f10e110]:
+              - generic [ref=f10e117]:
+                - generic [ref=f10e118]:
+                  - generic [ref=f10e119]: 未巡检
+                  - generic [ref=f10e121]: 差
+                  - generic [ref=f10e127]: 好
+                - generic [ref=f10e128]: 灰色表示这一天没有进行巡检
+              - complementary [ref=f10e129]:
+                - generic [ref=f10e130]:
+                  - generic [ref=f10e131]:
+                    - generic [ref=f10e132]: "0"
+                    - generic [ref=f10e133]: 已接入数据源
+                  - generic [ref=f10e134]:
+                    - generic [ref=f10e135]: "0"
+                    - generic [ref=f10e136]: 支持数据库类型
+                  - generic [ref=f10e137]:
+                    - generic [ref=f10e138]: "0"
+                    - generic [ref=f10e139]: 累计巡检次数
+                  - generic [ref=f10e140]:
+                    - generic [ref=f10e141]: "0"
+                    - generic [ref=f10e142]: 基线数
+                  - generic [ref=f10e143]:
+                    - generic [ref=f10e144]: "0"
+                    - generic [ref=f10e145]: 巡检规则
+                  - generic [ref=f10e146]:
+                    - generic [ref=f10e147]: "0"
+                    - generic [ref=f10e148]: 定时巡检任务
+          - generic [ref=f10e149]:
+            - button "健康驾驶舱 收起" [ref=f10e150] [cursor=pointer]:
+              - heading "健康驾驶舱" [level=2] [ref=f10e151]
+              - generic [ref=f10e152]: 收起
+            - generic [ref=f10e153]:
+              - generic [ref=f10e154]:
+                - generic [ref=f10e155]:
+                  - heading "📡 实时监控" [level=2] [ref=f10e156]
+                  - generic [ref=f10e157]: 采集器每 30s 推送 · QPS / TPS · 连接数 · 延迟 · 可用性
+                  - generic [ref=f10e158]: 检测中…
+                - generic [ref=f10e159]:
+                  - generic [ref=f10e160]: 实例
+                  - combobox [ref=f10e161]:
+                    - option "请选择实例" [selected]
+                - generic [ref=f10e162]:
+                  - generic [ref=f10e163]:
+                    - generic [ref=f10e164]: ⚡ 吞吐（QPS / TPS）
+                    - generic [ref=f10e165]: 等待采集数据…
+                  - generic [ref=f10e167]:
+                    - generic [ref=f10e168]: 🔗 连接数
+                    - generic [ref=f10e169]: 等待采集数据…
+                  - generic [ref=f10e171]:
+                    - generic [ref=f10e172]: ⏱️ 响应延迟 (ms)
+                    - generic [ref=f10e173]: 等待采集数据…
+                - generic [ref=f10e176]:
+                  - generic [ref=f10e177]: 🖥️ 宿主资源
+                  - generic [ref=f10e178]: —
+              - generic [ref=f10e184]:
+                - generic "MySQL" [ref=f10e185]:
+                  - img "MySQL" [ref=f10e186]
+                - generic "PostgreSQL" [ref=f10e188]:
+                  - img "PostgreSQL" [ref=f10e189]
+                - generic "Oracle" [ref=f10e191]:
+                  - img "Oracle" [ref=f10e192]
+                - generic "DM8" [ref=f10e194]:
+                  - img "DM8" [ref=f10e195]
+                - generic "SQL Server" [ref=f10e197]:
+                  - img "SQL Server" [ref=f10e198]
+                - generic "TiDB" [ref=f10e200]:
+                  - img "TiDB" [ref=f10e201]
+                - generic "IvorySQL" [ref=f10e203]:
+                  - img "IvorySQL" [ref=f10e204]
+                - generic "YashanDB" [ref=f10e206]:
+                  - img "YashanDB" [ref=f10e207]
+                - generic "GBase" [ref=f10e209]:
+                  - img "GBase" [ref=f10e210]
+                - generic "MariaDB" [ref=f10e212]:
+                  - img "MariaDB" [ref=f10e213]
+                - generic "UXDB" [ref=f10e215]:
+                  - img "UXDB" [ref=f10e216]
+                  - generic [ref=f10e217]: 优炫 UXDB
+                - generic "Redis" [ref=f10e218]:
+                  - img "Redis" [ref=f10e219]
+                - generic "MongoDB" [ref=f10e221]:
+                  - img "MongoDB" [ref=f10e222]
+                - generic "ClickHouse" [ref=f10e224]:
+                  - img "ClickHouse" [ref=f10e225]
+                - generic "HaloDB" [ref=f10e227]:
+                  - img "HaloDB" [ref=f10e228]
+                - generic "Vastbase" [ref=f10e230]:
+                  - img "Vastbase" [ref=f10e231]
+                - generic "DB2（JDBC）" [ref=f10e233]:
+                  - img "DB2（JDBC）" [ref=f10e234]
+                - generic "HGDB (瀚高/JDBC)" [ref=f10e236]:
+                  - img "HGDB (瀚高/JDBC)" [ref=f10e237]
+                - generic "redis-cluster" [ref=f10e239]:
+                  - img "redis-cluster" [ref=f10e240]
+                - generic "TDSQL-C MySQL" [ref=f10e242]:
+                  - img "TDSQL-C MySQL" [ref=f10e243]
+              - generic [ref=f10e246]:
+                - generic [ref=f10e247]: 💡
+                - generic [ref=f10e248]:
+                  - generic [ref=f10e249]: 加载中...
+                  - generic "换一条" [ref=f10e252] [cursor=pointer]: 🔄
+        - text: ▸ ▸ “ ✦ ✓ ✓ ✓ ✓
+  - complementary [ref=f10e253]:
+    - generic [ref=f10e254]:
+      - generic [ref=f10e255]: 🤖
+      - generic [ref=f10e256]: AI 巡检助手
+      - button "🗑" [ref=f10e257] [cursor=pointer]
+      - button "✕" [ref=f10e258] [cursor=pointer]
+    - generic [ref=f10e260]:
+      - text: 您好！我是 RaccoonX AI 巡检助手 🎉
+      - strong [ref=f10e261]: 🔍 巡检执行
+      - text: • 巡检 MySQL-01 的连接数 • 查看 PostgreSQL 的锁等待 • 对 Oracle 做完整巡检
+      - strong [ref=f10e262]: 💡 知识问答
+      - text: • MySQL 慢查询怎么优化？ • PostgreSQL 如何配置 WAL 归档？ • Oracle 表空间满了怎么办？ 输入 /clear 清空对话
+    - generic [ref=f10e263]:
+      - textbox "输入问题或巡检需求，如：检查MySQL连接数..." [ref=f10e264]
+      - generic [ref=f10e265]:
+        - generic [ref=f10e266]: 引擎
+        - tablist "chat engine" [ref=f10e267]:
+          - tab "配置的 AI 模型" [selected] [ref=f10e268] [cursor=pointer]
+          - tab "BIC-QA 知识库" [ref=f10e269] [cursor=pointer]
+      - generic [ref=f10e270]:
+        - generic [ref=f10e271]: Enter 发送，Shift+Enter 换行
+        - button "➤" [ref=f10e272] [cursor=pointer]
+  - complementary [aria-hidden]
+  - button "💬" [ref=f10e273] [cursor=pointer]
+  - generic [ref=f10e274]:
+    - generic [ref=f10e275]:
+      - generic [ref=f10e276]: v26.12.15.0
+      - generic [ref=f10e277]:
+        - text: RaccoonX ·
+        - link "Jack Ge" [ref=f10e278] [cursor=pointer]:
+          - /url: https://github.com/fiyo/DBCheck
+    - generic [ref=f10e279]:
+      - generic [ref=f10e280]: ⏱️
+      - generic [ref=f10e281]: 累计巡检
+      - generic [ref=f10e282]: 暂无数据
+    - generic [ref=f10e283]:
+      - generic [ref=f10e284]: 🕐
+      - generic [ref=f10e285]: 当前时间
+      - generic [ref=f10e286]: 2026-12-16 09:05:03

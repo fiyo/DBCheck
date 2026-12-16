@@ -1,0 +1,100 @@
+- generic [active] [ref=f19e1]:
+  - banner [ref=f19e2]:
+    - generic [ref=f19e3]:
+      - generic [ref=f19e4]: RaccoonX
+      - generic [ref=f19e5]: Database Monitoring Screen · v26.12.15.0
+    - generic [ref=f19e6]:
+      - generic "Online / Total" [ref=f19e7]: 0 / 0
+      - generic "Warning" [ref=f19e10]: "0"
+      - generic "Critical+Down" [ref=f19e13]: "0"
+      - generic "Total Conns" [ref=f19e16]: "0"
+      - generic "Total QPS" [ref=f19e19]: "0"
+      - generic "Total TPS" [ref=f19e22]: "0"
+      - generic "Disabled" [ref=f19e25]: "0"
+      - link "Instance and overall availability over a time range, with downtime history and export" [ref=f19e28] [cursor=pointer]:
+        - /url: /?page=sla
+        - generic [ref=f19e29]: –↗
+        - generic [ref=f19e30]: Overall SLA (30d) · View report →
+    - generic [ref=f19e31]:
+      - generic [ref=f19e32]: "--:--:--"
+      - generic [ref=f19e33]: –
+      - combobox "Select theme" [ref=f19e34] [cursor=pointer]:
+        - option "Deep Teal"
+        - option "Minimal Ivory" [selected]
+        - option "Raccoon Amber"
+        - option "Sunrise Amber"
+        - option "Abyssal Blue"
+        - option "Jade Verdant"
+        - option "Titan Silver"
+        - option "Celadon Glow"
+        - option "Pearl Frost"
+        - option "Vermilion Violet"
+      - button "Display" [ref=f19e35] [cursor=pointer]
+      - button "⛶ Fullscreen" [ref=f19e36] [cursor=pointer]
+      - button "Thresholds" [ref=f19e37] [cursor=pointer]
+      - button "History" [ref=f19e38] [cursor=pointer]
+  - generic [ref=f19e39]:
+    - generic [ref=f19e40]: ℹ
+    - generic [ref=f19e41]: No monitored instances. Add database instances in Instance Management.
+  - main [ref=f19e42]:
+    - complementary [ref=f19e43]:
+      - generic [ref=f19e44]:
+        - heading "Instance health · issues first · click row for details Collapse" [level=3] [ref=f19e45]:
+          - generic [ref=f19e46]: Instance health · issues first · click row for details
+          - button "Collapse" [expanded] [ref=f19e47] [cursor=pointer]: −
+        - generic [ref=f19e48]:
+          - generic [ref=f19e49]: Instance
+          - generic [ref=f19e50]: QPS
+          - generic "Connection usage (%)" [ref=f19e51]: Conn%
+          - generic "Tablespace free (%)" [ref=f19e52]: Free%
+          - generic "Click a row for instance details" [ref=f19e53]: Issues
+        - generic [ref=f19e54]: No data
+      - heading "Total QPS Trend (15 min) All instances By instance Collapse" [level=3] [ref=f19e57]:
+        - generic [ref=f19e58]: Total QPS Trend (15 min)
+        - generic [ref=f19e59]:
+          - button "All instances" [ref=f19e60] [cursor=pointer]
+          - button "By instance" [ref=f19e61] [cursor=pointer]
+        - button "Collapse" [expanded] [ref=f19e62] [cursor=pointer]: −
+    - generic [ref=f19e67]:
+      - heading "Instance Status Matrix · Critical first · Click a card for details Matrix Topology Digital Twin" [level=3] [ref=f19e68]:
+        - generic [ref=f19e69]: Instance Status Matrix · Critical first · Click a card for details
+        - generic [ref=f19e70]:
+          - button "Matrix" [ref=f19e71] [cursor=pointer]
+          - button "Topology" [ref=f19e72] [cursor=pointer]
+          - button "Digital Twin" [ref=f19e73] [cursor=pointer]
+      - generic [ref=f19e74]:
+        - generic [ref=f19e75]:
+          - generic [ref=f19e76] [cursor=pointer]:
+            - text: All
+            - generic [ref=f19e77]: "0"
+          - generic [ref=f19e78] [cursor=pointer]:
+            - text: Critical
+            - generic [ref=f19e80]: "0"
+          - generic [ref=f19e81] [cursor=pointer]:
+            - text: Warn
+            - generic [ref=f19e83]: "0"
+          - generic [ref=f19e84] [cursor=pointer]:
+            - text: OK
+            - generic [ref=f19e86]: "0"
+          - generic [ref=f19e87] [cursor=pointer]:
+            - text: Maintenance
+            - generic [ref=f19e89]: "0"
+          - button "⇅ Critical first" [ref=f19e90] [cursor=pointer]
+          - generic [ref=f19e91]:
+            - generic [ref=f19e92]: Group
+            - button "All environments" [ref=f19e94] [cursor=pointer]
+        - generic [ref=f19e95]: No data
+    - complementary [ref=f19e99]:
+      - generic [ref=f19e100]:
+        - heading "Tablespace Lowest Free Top 10 (%) Collapse" [level=3] [ref=f19e101]:
+          - generic [ref=f19e102]: Tablespace Lowest Free Top 10 (%)
+          - button "Collapse" [expanded] [ref=f19e103] [cursor=pointer]: −
+        - generic [ref=f19e104]: No data
+      - generic [ref=f19e106]:
+        - heading "🖥️ Host resources Collapse" [level=3] [ref=f19e107]:
+          - generic [ref=f19e108]: 🖥️ Host resources
+          - button "Collapse" [expanded] [ref=f19e109] [cursor=pointer]: −
+        - generic [ref=f19e110]: No host data (collector not running or no output yet)
+  - contentinfo [ref=f19e112]:
+    - generic [ref=f19e113]: Live Alerts
+    - generic [ref=f19e114]: No alerts · Collector running

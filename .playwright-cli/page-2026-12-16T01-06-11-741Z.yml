@@ -1,0 +1,226 @@
+- generic [ref=f16e2]:
+  - generic [ref=f16e4]:
+    - complementary [ref=f16e5]:
+      - button "展开品牌区域" [ref=f16e7] [cursor=pointer]: »
+      - generic [ref=f16e8]:
+        - generic "首页" [ref=f16e9] [cursor=pointer]: Home
+        - generic [ref=f16e14]: Data Sources
+        - generic "数据源管理" [ref=f16e15] [cursor=pointer]: Datasources
+        - generic [ref=f16e22]: Monitoring & Ops
+        - generic "实时慢查询" [ref=f16e23] [cursor=pointer]: Slow Query Monitor
+        - generic [ref=f16e28]: Smart Inspection
+        - generic "数据库巡检" [ref=f16e29] [cursor=pointer]: Database Inspection
+        - generic "数据库巡检历史" [ref=f16e35] [cursor=pointer]: Inspection History
+        - generic "AWR 报告分析" [ref=f16e42] [cursor=pointer]: AWR Report Analysis
+        - generic [ref=f16e47]: Deployment & Backup
+        - generic "容灾备份" [ref=f16e48] [cursor=pointer]: Disaster Recovery
+        - generic [ref=f16e54]: Change & Security
+        - generic "SQL 编辑器" [ref=f16e55] [cursor=pointer]: SQL Editor
+        - generic [ref=f16e61]: System Management
+        - generic "作者手记" [ref=f16e62] [cursor=pointer]: Author's Notes
+      - button "«" [ref=f16e69] [cursor=pointer]
+    - generic [ref=f16e70]:
+      - generic [ref=f16e71]:
+        - generic [ref=f16e72]: 🦝
+        - button "✕" [ref=f16e73] [cursor=pointer]
+      - generic [ref=f16e74]:
+        - generic [ref=f16e75]: Home
+        - generic [ref=f16e76]: Database Inspection Tool
+        - generic [ref=f16e77]:
+          - text: 🌐
+          - combobox [ref=f16e78] [cursor=pointer]:
+            - option "中文"
+            - option "English" [selected]
+            - option "繁體中文"
+            - option "日本語"
+            - option "한국어"
+            - option "Español"
+            - option "Français"
+            - option "Deutsch"
+            - option "Русский"
+        - combobox "Select theme" [ref=f16e79] [cursor=pointer]:
+          - option "Deep Teal"
+          - option "Minimal Ivory" [selected]
+          - option "Raccoon Amber"
+          - option "Sunrise Amber"
+          - option "Abyssal Blue"
+          - option "Jade Verdant"
+          - option "Titan Silver"
+          - option "Celadon Glow"
+          - option "Pearl Frost"
+          - option "Vermilion Violet"
+        - generic [ref=f16e80] [cursor=pointer]: 👤 运维人员 ▾
+      - generic [ref=f16e81]:
+        - generic [ref=f16e82]:
+          - generic [ref=f16e83]:
+            - generic [ref=f16e84]:
+              - generic [ref=f16e85]:
+                - heading "Welcome to RaccoonX" [level=1] [ref=f16e86]
+                - paragraph [ref=f16e87]: Prowl the night like a raccoon, uncover hidden database issues
+              - generic [ref=f16e88]:
+                - button "Start Inspection" [ref=f16e89] [cursor=pointer]
+                - button "Smart Diagnosis" [ref=f16e90] [cursor=pointer]
+                - button "Live Dashboard Monitor" [ref=f16e91] [cursor=pointer]:
+                  - generic [ref=f16e95]: Live Dashboard
+                  - generic "Monitor" [ref=f16e96]
+            - generic [ref=f16e97]: Lv.1 Raccoon Cub
+            - img "RaccoonX Mascot"
+          - region "Inspection calendar of the past year" [ref=f16e100]:
+            - generic [ref=f16e101]:
+              - generic [ref=f16e102]:
+                - generic [ref=f16e103]: Inspections in the last year
+                - generic [ref=f16e104]: "--"
+              - generic [ref=f16e105]:
+                - generic [ref=f16e106]: Colored by the worst health score of the day
+                - generic [ref=f16e107]: Click a day to see its reports
+                - button "Ambient on" [pressed] [ref=f16e108] [cursor=pointer]
+                - button "Share card" [ref=f16e109] [cursor=pointer]
+            - generic [ref=f16e110]:
+              - generic [ref=f16e117]:
+                - generic [ref=f16e118]:
+                  - generic [ref=f16e119]: No inspection
+                  - generic [ref=f16e121]: Poor
+                  - generic [ref=f16e127]: Good
+                - generic [ref=f16e128]: Gray means no inspection was run that day
+              - complementary [ref=f16e129]:
+                - generic [ref=f16e130]:
+                  - generic [ref=f16e131]:
+                    - generic [ref=f16e132]: "0"
+                    - generic [ref=f16e133]: Connected Data Sources
+                  - generic [ref=f16e134]:
+                    - generic [ref=f16e135]: "0"
+                    - generic [ref=f16e136]: Supported Database Types
+                  - generic [ref=f16e137]:
+                    - generic [ref=f16e138]: "0"
+                    - generic [ref=f16e139]: Total Inspections
+                  - generic [ref=f16e140]:
+                    - generic [ref=f16e141]: "0"
+                    - generic [ref=f16e142]: Baselines
+                  - generic [ref=f16e143]:
+                    - generic [ref=f16e144]: "0"
+                    - generic [ref=f16e145]: Inspection Rules
+                  - generic [ref=f16e146]:
+                    - generic [ref=f16e147]: "0"
+                    - generic [ref=f16e148]: Scheduled Inspection Tasks
+          - generic [ref=f16e149]:
+            - button "Health Cockpit Collapse" [ref=f16e150] [cursor=pointer]:
+              - heading "Health Cockpit" [level=2] [ref=f16e151]
+              - generic [ref=f16e152]: Collapse
+            - generic [ref=f16e153]:
+              - generic [ref=f16e154]:
+                - generic [ref=f16e155]:
+                  - heading "Real-time Monitoring" [level=2] [ref=f16e156]
+                  - generic [ref=f16e157]: Collector pushes every 30s · QPS / TPS · Connections · Latency · Availability
+                  - generic [ref=f16e158]: Detecting…
+                - generic [ref=f16e159]:
+                  - generic [ref=f16e160]: Instance
+                  - combobox [ref=f16e161]:
+                    - option "Select instance" [selected]
+                - generic [ref=f16e162]:
+                  - generic [ref=f16e163]:
+                    - generic [ref=f16e164]: Throughput (QPS / TPS)
+                    - generic [ref=f16e165]: Waiting for collection data…
+                  - generic [ref=f16e167]:
+                    - generic [ref=f16e168]: Connections
+                    - generic [ref=f16e169]: Waiting for collection data…
+                  - generic [ref=f16e171]:
+                    - generic [ref=f16e172]: Response Latency (ms)
+                    - generic [ref=f16e173]: Waiting for collection data…
+                - generic [ref=f16e176]:
+                  - generic [ref=f16e177]: Host Resources
+                  - generic [ref=f16e178]: —
+              - generic [ref=f16e184]:
+                - generic "MySQL" [ref=f16e185]:
+                  - img "MySQL" [ref=f16e186]
+                - generic "PostgreSQL" [ref=f16e188]:
+                  - img "PostgreSQL" [ref=f16e189]
+                - generic "Oracle" [ref=f16e191]:
+                  - img "Oracle" [ref=f16e192]
+                - generic "DM8" [ref=f16e194]:
+                  - img "DM8" [ref=f16e195]
+                - generic "SQL Server" [ref=f16e197]:
+                  - img "SQL Server" [ref=f16e198]
+                - generic "TiDB" [ref=f16e200]:
+                  - img "TiDB" [ref=f16e201]
+                - generic "IvorySQL" [ref=f16e203]:
+                  - img "IvorySQL" [ref=f16e204]
+                - generic "YashanDB" [ref=f16e206]:
+                  - img "YashanDB" [ref=f16e207]
+                - generic "GBase" [ref=f16e209]:
+                  - img "GBase" [ref=f16e210]
+                - generic "MariaDB" [ref=f16e212]:
+                  - img "MariaDB" [ref=f16e213]
+                - generic "UXDB" [ref=f16e215]:
+                  - img "UXDB" [ref=f16e216]
+                  - generic [ref=f16e217]: UXDB (Youxuan)
+                - generic "Redis" [ref=f16e218]:
+                  - img "Redis" [ref=f16e219]
+                - generic "MongoDB" [ref=f16e221]:
+                  - img "MongoDB" [ref=f16e222]
+                - generic "ClickHouse" [ref=f16e224]:
+                  - img "ClickHouse" [ref=f16e225]
+                - generic "HaloDB" [ref=f16e227]:
+                  - img "HaloDB" [ref=f16e228]
+                - generic "Vastbase" [ref=f16e230]:
+                  - img "Vastbase" [ref=f16e231]
+                - generic "DB2（JDBC）" [ref=f16e233]:
+                  - img "DB2（JDBC）" [ref=f16e234]
+                - generic "HGDB (瀚高/JDBC)" [ref=f16e236]:
+                  - img "HGDB (瀚高/JDBC)" [ref=f16e237]
+                - generic "redis-cluster" [ref=f16e239]:
+                  - img "redis-cluster" [ref=f16e240]
+                - generic "TDSQL-C MySQL" [ref=f16e242]:
+                  - img "TDSQL-C MySQL" [ref=f16e243]
+              - generic [ref=f16e246]:
+                - generic [ref=f16e247]: 💡
+                - generic [ref=f16e248]:
+                  - generic [ref=f16e249]: Loading...
+                  - generic "Refresh" [ref=f16e252] [cursor=pointer]: 🔄
+        - text: ▸ ▸ “ ✦ ✓ ✓ ✓ ✓
+  - complementary [ref=f16e253]:
+    - generic [ref=f16e254]:
+      - generic [ref=f16e255]: 🤖
+      - generic [ref=f16e256]: AI Inspection Assistant
+      - button "🗑" [ref=f16e257] [cursor=pointer]
+      - button "✕" [ref=f16e258] [cursor=pointer]
+    - generic [ref=f16e260]:
+      - text: 您好！我是 RaccoonX AI 巡检助手 🎉
+      - strong [ref=f16e261]: 🔍 Inspection Execution
+      - generic [ref=f16e262]: • Check connection count of MySQL-01
+      - generic [ref=f16e263]: • View lock waits on PostgreSQL
+      - generic [ref=f16e264]: • Run a full inspection on Oracle
+      - strong [ref=f16e265]: 💡 Knowledge Q&A
+      - generic [ref=f16e266]: • How to optimize MySQL slow queries?
+      - generic [ref=f16e267]: • How to configure WAL archiving in PostgreSQL?
+      - generic [ref=f16e268]: • What to do when Oracle tablespace is full?
+      - generic [ref=f16e270]:
+        - text: Type
+        - code [ref=f16e271]: /clear
+        - text: to clear the conversation
+    - generic [ref=f16e272]:
+      - textbox "输入问题或巡检需求，如：检查MySQL连接数..." [ref=f16e273]
+      - generic [ref=f16e274]:
+        - generic [ref=f16e275]: Engine
+        - tablist "chat engine" [ref=f16e276]:
+          - tab "Configured AI model" [selected] [ref=f16e277] [cursor=pointer]
+          - tab "BIC-QA Knowledge Base" [ref=f16e278] [cursor=pointer]
+      - generic [ref=f16e279]:
+        - generic [ref=f16e280]: Enter to send, Shift+Enter for new line
+        - button "➤" [ref=f16e281] [cursor=pointer]
+  - complementary [aria-hidden]
+  - button "💬" [ref=f16e282] [cursor=pointer]
+  - generic [ref=f16e283]:
+    - generic [ref=f16e284]:
+      - generic [ref=f16e285]: v26.12.15.0
+      - generic [ref=f16e286]:
+        - text: RaccoonX ·
+        - link "Jack Ge" [ref=f16e287] [cursor=pointer]:
+          - /url: https://github.com/fiyo/DBCheck
+    - generic [ref=f16e288]:
+      - generic [ref=f16e289]: ⏱️
+      - generic [ref=f16e290]: Total Inspections
+      - generic [ref=f16e291]: No data
+    - generic [ref=f16e292]:
+      - generic [ref=f16e293]: 🕐
+      - generic [ref=f16e294]: Current Time
+      - generic [ref=f16e295]: 2026-12-16 09:06:11

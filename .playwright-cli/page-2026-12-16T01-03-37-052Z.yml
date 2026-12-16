@@ -1,0 +1,101 @@
+- generic [active] [ref=f8e1]:
+  - banner [ref=f8e2]:
+    - generic [ref=f8e3]:
+      - generic [ref=f8e4]: RaccoonX
+      - generic [ref=f8e5]: 数据库监控大屏 · v26.12.15.0
+    - generic [ref=f8e6]:
+      - generic "在线 / 总数" [ref=f8e7]: –
+      - generic "预警" [ref=f8e10]: –
+      - generic "严重+宕机" [ref=f8e13]: –
+      - generic "总连接数" [ref=f8e16]: –
+      - generic "总 QPS" [ref=f8e19]: –
+      - generic "总 TPS" [ref=f8e22]: –
+      - generic "已停用" [ref=f8e25]: –
+      - link "按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出" [ref=f8e28] [cursor=pointer]:
+        - /url: /?page=sla
+        - generic [ref=f8e29]: –↗
+        - generic [ref=f8e30]: 整体 SLA（30 天） · 查看报表 →
+    - generic [ref=f8e31]:
+      - generic [ref=f8e32]: "--:--:--"
+      - generic [ref=f8e33]: –
+      - combobox "选择主题" [ref=f8e34] [cursor=pointer]:
+        - option "深海青绿" [selected]
+        - option "极简素白"
+        - option "浣熊琥珀"
+        - option "晨曦琥珀"
+        - option "玄溟深蓝"
+        - option "墨玉翠影"
+        - option "钛银冷灰"
+        - option "影青浮玉"
+        - option "云钛凝霜"
+        - option "丹霞绯紫"
+      - button "显示设置" [ref=f8e35] [cursor=pointer]
+      - button "⛶ 全屏" [ref=f8e36] [cursor=pointer]
+      - button "阈值设置" [ref=f8e37] [cursor=pointer]
+      - button "历史回放" [ref=f8e38] [cursor=pointer]
+  - generic [ref=f8e39]: 正在努力读取监控数据…
+  - main [ref=f8e42]:
+    - complementary [ref=f8e43]:
+      - generic [ref=f8e44]:
+        - heading "实例健康矩阵 · 异常置顶 · 点行看详情 收起" [level=3] [ref=f8e45]:
+          - generic [ref=f8e46]: 实例健康矩阵 · 异常置顶 · 点行看详情
+          - button "收起" [expanded] [ref=f8e47] [cursor=pointer]: −
+        - generic [ref=f8e48]:
+          - generic [ref=f8e49]: 实例
+          - generic [ref=f8e50]: QPS
+          - generic "连接利用率(%)" [ref=f8e51]: 连接%
+          - generic "表空间剩余(%)" [ref=f8e52]: 剩余%
+          - generic "点击行查看实例详情" [ref=f8e53]: 异常
+        - generic: 正在努力读取数据…
+      - generic [ref=f8e55]:
+        - heading "全库 QPS 趋势（15 分钟） 全库合计 按实例 收起" [level=3] [ref=f8e56]:
+          - generic [ref=f8e57]: 全库 QPS 趋势（15 分钟）
+          - generic [ref=f8e58]:
+            - button "全库合计" [ref=f8e59] [cursor=pointer]
+            - button "按实例" [ref=f8e60] [cursor=pointer]
+          - button "收起" [expanded] [ref=f8e61] [cursor=pointer]: −
+        - generic: 正在努力读取数据…
+    - generic [ref=f8e66]:
+      - heading "实例状态矩阵 · 异常置顶 · 点击卡片查看详情 矩阵 拓扑 数字孪生" [level=3] [ref=f8e67]:
+        - generic [ref=f8e68]: 实例状态矩阵 · 异常置顶 · 点击卡片查看详情
+        - generic [ref=f8e69]:
+          - button "矩阵" [ref=f8e70] [cursor=pointer]
+          - button "拓扑" [ref=f8e71] [cursor=pointer]
+          - button "数字孪生" [ref=f8e72] [cursor=pointer]
+      - generic [ref=f8e73]:
+        - generic [ref=f8e74]:
+          - generic [ref=f8e75] [cursor=pointer]:
+            - text: 全部
+            - generic [ref=f8e76]: "0"
+          - generic [ref=f8e77] [cursor=pointer]:
+            - text: 严重
+            - generic [ref=f8e79]: "0"
+          - generic [ref=f8e80] [cursor=pointer]:
+            - text: 预警
+            - generic [ref=f8e82]: "0"
+          - generic [ref=f8e83] [cursor=pointer]:
+            - text: 正常
+            - generic [ref=f8e85]: "0"
+          - generic [ref=f8e86] [cursor=pointer]:
+            - text: 维护
+            - generic [ref=f8e88]: "0"
+          - button "⇅ 异常置顶" [ref=f8e89] [cursor=pointer]
+          - button "▶ 自动轮播" [ref=f8e90] [cursor=pointer]
+          - generic [ref=f8e91]: 分组筛选
+        - generic [ref=f8e95]:
+          - button "‹" [ref=f8e96] [cursor=pointer]
+          - button "›" [ref=f8e97] [cursor=pointer]
+      - generic: 正在努力读取数据…
+    - complementary [ref=f8e98]:
+      - generic [ref=f8e99]:
+        - heading "表空间剩余最危 Top 10（%） 收起" [level=3] [ref=f8e100]:
+          - generic [ref=f8e101]: 表空间剩余最危 Top 10（%）
+          - button "收起" [expanded] [ref=f8e102] [cursor=pointer]: −
+        - generic: 正在努力读取数据…
+      - generic [ref=f8e104]:
+        - heading "🖥️ 宿主资源 收起" [level=3] [ref=f8e105]:
+          - generic [ref=f8e106]: 🖥️ 宿主资源
+          - button "收起" [expanded] [ref=f8e107] [cursor=pointer]: −
+        - generic: 正在努力读取数据…
+  - contentinfo [ref=f8e109]:
+    - generic [ref=f8e110]: 实时告警

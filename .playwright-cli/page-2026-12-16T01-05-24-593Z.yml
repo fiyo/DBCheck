@@ -1,0 +1,699 @@
+- generic [ref=f10e2]:
+  - generic [ref=f10e4]:
+    - complementary [ref=f10e5]:
+      - button "展开品牌区域" [ref=f10e7] [cursor=pointer]: »
+      - generic [ref=f10e8]:
+        - generic "首页" [ref=f10e9] [cursor=pointer]
+        - generic [ref=f10e14]: 数据源管理
+        - generic "数据源管理" [ref=f10e15] [cursor=pointer]
+        - generic [ref=f10e22]: 监控运维
+        - generic "实时慢查询" [ref=f10e23] [cursor=pointer]
+        - generic [ref=f10e28]: 智能巡检
+        - generic "数据库巡检" [ref=f10e29] [cursor=pointer]
+        - generic "数据库巡检历史" [ref=f10e35] [cursor=pointer]: 巡检历史
+        - generic "AWR 报告分析" [ref=f10e42] [cursor=pointer]
+        - generic [ref=f10e47]: 部署与备份
+        - generic "容灾备份" [ref=f10e48] [cursor=pointer]
+        - generic [ref=f10e54]: 变更与安全
+        - generic "SQL 编辑器" [ref=f10e55] [cursor=pointer]
+        - generic [ref=f10e61]: 系统管理
+        - generic "作者手记" [ref=f10e62] [cursor=pointer]
+      - button "«" [ref=f10e69] [cursor=pointer]
+    - generic [ref=f10e70]:
+      - generic [ref=f10e71]:
+        - generic [ref=f10e72]: 🦝
+        - generic [ref=f10e287]:
+          - text: 难免会遇见解不开的难题，也会有想偷懒松懈的时候。别轻易妥协，再坚持一小段，跨过阻碍，就能看见不一样的风景。
+          - link "关于坚持与成长 →" [ref=f10e771] [cursor=pointer]:
+            - /url: https://raccoonx.cn
+        - button "✕" [ref=f10e73] [cursor=pointer]
+      - generic [ref=f10e74]:
+        - generic [ref=f10e75]: 首页
+        - generic [ref=f10e76]: 欢迎使用 RaccoonX 数据库巡检工具
+        - generic [ref=f10e77]:
+          - text: 🌐
+          - combobox [ref=f10e78] [cursor=pointer]:
+            - option "中文"
+            - option "English" [selected]
+            - option "繁體中文"
+            - option "日本語"
+            - option "한국어"
+            - option "Español"
+            - option "Français"
+            - option "Deutsch"
+            - option "Русский"
+        - combobox "选择主题" [ref=f10e79] [cursor=pointer]:
+          - option "深海青绿"
+          - option "极简素白" [selected]
+          - option "浣熊琥珀"
+          - option "晨曦琥珀"
+          - option "玄溟深蓝"
+          - option "墨玉翠影"
+          - option "钛银冷灰"
+          - option "影青浮玉"
+          - option "云钛凝霜"
+          - option "丹霞绯紫"
+        - generic [ref=f10e80] [cursor=pointer]: 👤 运维人员 ▾
+      - generic [ref=f10e81]:
+        - generic [ref=f10e82]:
+          - generic [ref=f10e83]:
+            - generic [ref=f10e84]:
+              - generic [ref=f10e85]:
+                - heading "欢迎使用 RaccoonX" [level=1] [ref=f10e86]
+                - paragraph [ref=f10e87]: 像浣熊一样夜行探索，让隐藏的数据库问题无所遁形
+              - generic [ref=f10e88]:
+                - button "立即巡检" [ref=f10e89] [cursor=pointer]
+                - button "智能诊断" [ref=f10e90] [cursor=pointer]
+                - button "监控大屏 实时" [ref=f10e91] [cursor=pointer]:
+                  - generic [ref=f10e95]: 监控大屏
+                  - generic "实时" [ref=f10e96]
+            - generic "累计巡检 0 次 · 距下一级 10 次" [ref=f10e289]: Lv.1 浣熊幼崽
+            - img "RaccoonX Mascot"
+          - region "近一年巡检日历" [ref=f10e100]:
+            - generic [ref=f10e101]:
+              - generic [ref=f10e102]:
+                - generic [ref=f10e103]: 近一年巡检
+                - generic [ref=f10e104]: 近一年 0 天有巡检 · 共 0 次
+              - generic [ref=f10e105]:
+                - generic [ref=f10e106]: 按当日最差健康评分着色
+                - generic [ref=f10e107]: 点击格子查看当天巡检报告
+                - button "氛围 开" [pressed] [ref=f10e108] [cursor=pointer]
+                - button "战绩卡" [ref=f10e109] [cursor=pointer]
+            - generic [ref=f10e291]:
+              - generic "连续 天=0 · 最长=0 天" [ref=f10e292]: 连续 0 天 · 最长 0
+              - generic "首巡：完成至少一次巡检（0 次）" [ref=f10e293]:
+                - img "首巡" [ref=f10e294]
+              - generic "七日：连续巡检达到 7 天（0/7）" [ref=f10e295]:
+                - img "七日" [ref=f10e296]
+              - generic "五库：巡检覆盖 5 种数据库类型（0/5）" [ref=f10e297]:
+                - img "五库" [ref=f10e298]
+              - generic "排雷：累计发现 10 个风险项（0/10）" [ref=f10e299]:
+                - img "排雷" [ref=f10e300]
+              - generic "满分：拿过一次 100 分健康巡检（—）" [ref=f10e301]:
+                - img "满分" [ref=f10e302]
+              - generic "连续15日：连续巡检达到 15 天（0/15）" [ref=f10e303]:
+                - img "连续15日" [ref=f10e304]
+              - generic "连续30日：连续巡检达到 30 天（0/30）" [ref=f10e305]:
+                - img "连续30日" [ref=f10e306]
+              - generic "AI诊断：完成至少一次 AI 智能诊断（0 次）" [ref=f10e307]:
+                - img "AI诊断" [ref=f10e308]
+              - generic "BIC-QA：启用 BIC-QA 知识库问答（—）" [ref=f10e309]:
+                - img "BIC-QA" [ref=f10e310]
+              - generic "数据源5+：配置至少 5 个数据源（0/5）" [ref=f10e311]:
+                - img "数据源5+" [ref=f10e312]
+              - generic "数据源10+：配置至少 10 个数据源（0/10）" [ref=f10e313]:
+                - img "数据源10+" [ref=f10e314]
+              - generic "数据源50+：配置至少 50 个数据源（0/50）" [ref=f10e315]:
+                - img "数据源50+" [ref=f10e316]
+              - generic "数据库类型2+：配置至少 2 种数据库类型（0/2）" [ref=f10e317]:
+                - img "数据库类型2+" [ref=f10e318]
+              - generic "数据库类型5+：配置至少 5 种数据库类型（0/5）" [ref=f10e319]:
+                - img "数据库类型5+" [ref=f10e320]
+              - generic "数据库类型10+：配置至少 10 种数据库类型（0/10）" [ref=f10e321]:
+                - img "数据库类型10+" [ref=f10e322]
+              - generic "数据库类型15+：配置至少 15 种数据库类型（0/15）" [ref=f10e323]:
+                - img "数据库类型15+" [ref=f10e324]
+            - generic [ref=f10e110]:
+              - generic [ref=f10e111]:
+                - generic [ref=f10e113]:
+                  - generic [ref=f10e114]:
+                    - generic [ref=f10e325]: 12月
+                    - generic [ref=f10e326]: 1月
+                    - generic [ref=f10e327]: 2月
+                    - generic [ref=f10e328]: 3月
+                    - generic [ref=f10e329]: 4月
+                    - generic [ref=f10e330]: 5月
+                    - generic [ref=f10e331]: 6月
+                    - generic [ref=f10e332]: 7月
+                    - generic [ref=f10e333]: 8月
+                    - generic [ref=f10e334]: 9月
+                    - generic [ref=f10e335]: 10月
+                    - generic [ref=f10e336]: 11月
+                    - generic [ref=f10e337]: 12月
+                  - generic [ref=f10e115]:
+                    - generic [ref=f10e116]:
+                      - generic [ref=f10e339]: 一
+                      - generic [ref=f10e341]: 三
+                      - generic [ref=f10e343]: 五
+                    - generic [ref=f10e345]:
+                      - generic [ref=f10e346] [cursor=pointer]
+                      - generic [ref=f10e347] [cursor=pointer]
+                      - generic [ref=f10e348] [cursor=pointer]
+                      - generic [ref=f10e349] [cursor=pointer]
+                      - generic [ref=f10e350] [cursor=pointer]
+                      - generic [ref=f10e351] [cursor=pointer]
+                      - generic [ref=f10e352] [cursor=pointer]
+                      - generic [ref=f10e353] [cursor=pointer]
+                      - generic [ref=f10e354] [cursor=pointer]
+                      - generic [ref=f10e355] [cursor=pointer]
+                      - generic [ref=f10e356] [cursor=pointer]
+                      - generic [ref=f10e357] [cursor=pointer]
+                      - generic [ref=f10e358] [cursor=pointer]
+                      - generic [ref=f10e359] [cursor=pointer]
+                      - generic [ref=f10e360] [cursor=pointer]
+                      - generic [ref=f10e361] [cursor=pointer]
+                      - generic [ref=f10e362] [cursor=pointer]
+                      - generic [ref=f10e363] [cursor=pointer]
+                      - generic [ref=f10e364] [cursor=pointer]
+                      - generic [ref=f10e365] [cursor=pointer]
+                      - generic [ref=f10e366] [cursor=pointer]
+                      - generic [ref=f10e367] [cursor=pointer]
+                      - generic [ref=f10e368] [cursor=pointer]
+                      - generic [ref=f10e369] [cursor=pointer]
+                      - generic [ref=f10e370] [cursor=pointer]
+                      - generic [ref=f10e371] [cursor=pointer]
+                      - generic [ref=f10e372] [cursor=pointer]
+                      - generic [ref=f10e373] [cursor=pointer]
+                      - generic [ref=f10e374] [cursor=pointer]
+                      - generic [ref=f10e375] [cursor=pointer]
+                      - generic [ref=f10e376] [cursor=pointer]
+                      - generic [ref=f10e377] [cursor=pointer]
+                      - generic [ref=f10e378] [cursor=pointer]
+                      - generic [ref=f10e379] [cursor=pointer]
+                      - generic [ref=f10e380] [cursor=pointer]
+                      - generic [ref=f10e381] [cursor=pointer]
+                      - generic [ref=f10e382] [cursor=pointer]
+                      - generic [ref=f10e383] [cursor=pointer]
+                      - generic [ref=f10e384] [cursor=pointer]
+                      - generic [ref=f10e385] [cursor=pointer]
+                      - generic [ref=f10e386] [cursor=pointer]
+                      - generic [ref=f10e387] [cursor=pointer]
+                      - generic [ref=f10e388] [cursor=pointer]
+                      - generic [ref=f10e389] [cursor=pointer]
+                      - generic [ref=f10e390] [cursor=pointer]
+                      - generic [ref=f10e391] [cursor=pointer]
+                      - generic [ref=f10e392] [cursor=pointer]
+                      - generic [ref=f10e393] [cursor=pointer]
+                      - generic [ref=f10e394] [cursor=pointer]
+                      - generic [ref=f10e395] [cursor=pointer]
+                      - generic [ref=f10e396] [cursor=pointer]
+                      - generic [ref=f10e397] [cursor=pointer]
+                      - generic [ref=f10e398] [cursor=pointer]
+                      - generic [ref=f10e399] [cursor=pointer]
+                      - generic [ref=f10e400] [cursor=pointer]
+                      - generic [ref=f10e401] [cursor=pointer]
+                      - generic [ref=f10e402] [cursor=pointer]
+                      - generic [ref=f10e403] [cursor=pointer]
+                      - generic [ref=f10e404] [cursor=pointer]
+                      - generic [ref=f10e405] [cursor=pointer]
+                      - generic [ref=f10e406] [cursor=pointer]
+                      - generic [ref=f10e407] [cursor=pointer]
+                      - generic [ref=f10e408] [cursor=pointer]
+                      - generic [ref=f10e409] [cursor=pointer]
+                      - generic [ref=f10e410] [cursor=pointer]
+                      - generic [ref=f10e411] [cursor=pointer]
+                      - generic [ref=f10e412] [cursor=pointer]
+                      - generic [ref=f10e413] [cursor=pointer]
+                      - generic [ref=f10e414] [cursor=pointer]
+                      - generic [ref=f10e415] [cursor=pointer]
+                      - generic [ref=f10e416] [cursor=pointer]
+                      - generic [ref=f10e417] [cursor=pointer]
+                      - generic [ref=f10e418] [cursor=pointer]
+                      - generic [ref=f10e419] [cursor=pointer]
+                      - generic [ref=f10e420] [cursor=pointer]
+                      - generic [ref=f10e421] [cursor=pointer]
+                      - generic [ref=f10e422] [cursor=pointer]
+                      - generic [ref=f10e423] [cursor=pointer]
+                      - generic [ref=f10e424] [cursor=pointer]
+                      - generic [ref=f10e425] [cursor=pointer]
+                      - generic [ref=f10e426] [cursor=pointer]
+                      - generic [ref=f10e427] [cursor=pointer]
+                      - generic [ref=f10e428] [cursor=pointer]
+                      - generic [ref=f10e429] [cursor=pointer]
+                      - generic [ref=f10e430] [cursor=pointer]
+                      - generic [ref=f10e431] [cursor=pointer]
+                      - generic [ref=f10e432] [cursor=pointer]
+                      - generic [ref=f10e433] [cursor=pointer]
+                      - generic [ref=f10e434] [cursor=pointer]
+                      - generic [ref=f10e435] [cursor=pointer]
+                      - generic [ref=f10e436] [cursor=pointer]
+                      - generic [ref=f10e437] [cursor=pointer]
+                      - generic [ref=f10e438] [cursor=pointer]
+                      - generic [ref=f10e439] [cursor=pointer]
+                      - generic [ref=f10e440] [cursor=pointer]
+                      - generic [ref=f10e441] [cursor=pointer]
+                      - generic [ref=f10e442] [cursor=pointer]
+                      - generic [ref=f10e443] [cursor=pointer]
+                      - generic [ref=f10e444] [cursor=pointer]
+                      - generic [ref=f10e445] [cursor=pointer]
+                      - generic [ref=f10e446] [cursor=pointer]
+                      - generic [ref=f10e447] [cursor=pointer]
+                      - generic [ref=f10e448] [cursor=pointer]
+                      - generic [ref=f10e449] [cursor=pointer]
+                      - generic [ref=f10e450] [cursor=pointer]
+                      - generic [ref=f10e451] [cursor=pointer]
+                      - generic [ref=f10e452] [cursor=pointer]
+                      - generic [ref=f10e453] [cursor=pointer]
+                      - generic [ref=f10e454] [cursor=pointer]
+                      - generic [ref=f10e455] [cursor=pointer]
+                      - generic [ref=f10e456] [cursor=pointer]
+                      - generic [ref=f10e457] [cursor=pointer]
+                      - generic [ref=f10e458] [cursor=pointer]
+                      - generic [ref=f10e459] [cursor=pointer]
+                      - generic [ref=f10e460] [cursor=pointer]
+                      - generic [ref=f10e461] [cursor=pointer]
+                      - generic [ref=f10e462] [cursor=pointer]
+                      - generic [ref=f10e463] [cursor=pointer]
+                      - generic [ref=f10e464] [cursor=pointer]
+                      - generic [ref=f10e465] [cursor=pointer]
+                      - generic [ref=f10e466] [cursor=pointer]
+                      - generic [ref=f10e467] [cursor=pointer]
+                      - generic [ref=f10e468] [cursor=pointer]
+                      - generic [ref=f10e469] [cursor=pointer]
+                      - generic [ref=f10e470] [cursor=pointer]
+                      - generic [ref=f10e471] [cursor=pointer]
+                      - generic [ref=f10e472] [cursor=pointer]
+                      - generic [ref=f10e473] [cursor=pointer]
+                      - generic [ref=f10e474] [cursor=pointer]
+                      - generic [ref=f10e475] [cursor=pointer]
+                      - generic [ref=f10e476] [cursor=pointer]
+                      - generic [ref=f10e477] [cursor=pointer]
+                      - generic [ref=f10e478] [cursor=pointer]
+                      - generic [ref=f10e479] [cursor=pointer]
+                      - generic [ref=f10e480] [cursor=pointer]
+                      - generic [ref=f10e481] [cursor=pointer]
+                      - generic [ref=f10e482] [cursor=pointer]
+                      - generic [ref=f10e483] [cursor=pointer]
+                      - generic [ref=f10e484] [cursor=pointer]
+                      - generic [ref=f10e485] [cursor=pointer]
+                      - generic [ref=f10e486] [cursor=pointer]
+                      - generic [ref=f10e487] [cursor=pointer]
+                      - generic [ref=f10e488] [cursor=pointer]
+                      - generic [ref=f10e489] [cursor=pointer]
+                      - generic [ref=f10e490] [cursor=pointer]
+                      - generic [ref=f10e491] [cursor=pointer]
+                      - generic [ref=f10e492] [cursor=pointer]
+                      - generic [ref=f10e493] [cursor=pointer]
+                      - generic [ref=f10e494] [cursor=pointer]
+                      - generic [ref=f10e495] [cursor=pointer]
+                      - generic [ref=f10e496] [cursor=pointer]
+                      - generic [ref=f10e497] [cursor=pointer]
+                      - generic [ref=f10e498] [cursor=pointer]
+                      - generic [ref=f10e499] [cursor=pointer]
+                      - generic [ref=f10e500] [cursor=pointer]
+                      - generic [ref=f10e501] [cursor=pointer]
+                      - generic [ref=f10e502] [cursor=pointer]
+                      - generic [ref=f10e503] [cursor=pointer]
+                      - generic [ref=f10e504] [cursor=pointer]
+                      - generic [ref=f10e505] [cursor=pointer]
+                      - generic [ref=f10e506] [cursor=pointer]
+                      - generic [ref=f10e507] [cursor=pointer]
+                      - generic [ref=f10e508] [cursor=pointer]
+                      - generic [ref=f10e509] [cursor=pointer]
+                      - generic [ref=f10e510] [cursor=pointer]
+                      - generic [ref=f10e511] [cursor=pointer]
+                      - generic [ref=f10e512] [cursor=pointer]
+                      - generic [ref=f10e513] [cursor=pointer]
+                      - generic [ref=f10e514] [cursor=pointer]
+                      - generic [ref=f10e515] [cursor=pointer]
+                      - generic [ref=f10e516] [cursor=pointer]
+                      - generic [ref=f10e517] [cursor=pointer]
+                      - generic [ref=f10e518] [cursor=pointer]
+                      - generic [ref=f10e519] [cursor=pointer]
+                      - generic [ref=f10e520] [cursor=pointer]
+                      - generic [ref=f10e521] [cursor=pointer]
+                      - generic [ref=f10e522] [cursor=pointer]
+                      - generic [ref=f10e523] [cursor=pointer]
+                      - generic [ref=f10e524] [cursor=pointer]
+                      - generic [ref=f10e525] [cursor=pointer]
+                      - generic [ref=f10e526] [cursor=pointer]
+                      - generic [ref=f10e527] [cursor=pointer]
+                      - generic [ref=f10e528] [cursor=pointer]
+                      - generic [ref=f10e529] [cursor=pointer]
+                      - generic [ref=f10e530] [cursor=pointer]
+                      - generic [ref=f10e531] [cursor=pointer]
+                      - generic [ref=f10e532] [cursor=pointer]
+                      - generic [ref=f10e533] [cursor=pointer]
+                      - generic [ref=f10e534] [cursor=pointer]
+                      - generic [ref=f10e535] [cursor=pointer]
+                      - generic [ref=f10e536] [cursor=pointer]
+                      - generic [ref=f10e537] [cursor=pointer]
+                      - generic [ref=f10e538] [cursor=pointer]
+                      - generic [ref=f10e539] [cursor=pointer]
+                      - generic [ref=f10e540] [cursor=pointer]
+                      - generic [ref=f10e541] [cursor=pointer]
+                      - generic [ref=f10e542] [cursor=pointer]
+                      - generic [ref=f10e543] [cursor=pointer]
+                      - generic [ref=f10e544] [cursor=pointer]
+                      - generic [ref=f10e545] [cursor=pointer]
+                      - generic [ref=f10e546] [cursor=pointer]
+                      - generic [ref=f10e547] [cursor=pointer]
+                      - generic [ref=f10e548] [cursor=pointer]
+                      - generic [ref=f10e549] [cursor=pointer]
+                      - generic [ref=f10e550] [cursor=pointer]
+                      - generic [ref=f10e551] [cursor=pointer]
+                      - generic [ref=f10e552] [cursor=pointer]
+                      - generic [ref=f10e553] [cursor=pointer]
+                      - generic [ref=f10e554] [cursor=pointer]
+                      - generic [ref=f10e555] [cursor=pointer]
+                      - generic [ref=f10e556] [cursor=pointer]
+                      - generic [ref=f10e557] [cursor=pointer]
+                      - generic [ref=f10e558] [cursor=pointer]
+                      - generic [ref=f10e559] [cursor=pointer]
+                      - generic [ref=f10e560] [cursor=pointer]
+                      - generic [ref=f10e561] [cursor=pointer]
+                      - generic [ref=f10e562] [cursor=pointer]
+                      - generic [ref=f10e563] [cursor=pointer]
+                      - generic [ref=f10e564] [cursor=pointer]
+                      - generic [ref=f10e565] [cursor=pointer]
+                      - generic [ref=f10e566] [cursor=pointer]
+                      - generic [ref=f10e567] [cursor=pointer]
+                      - generic [ref=f10e568] [cursor=pointer]
+                      - generic [ref=f10e569] [cursor=pointer]
+                      - generic [ref=f10e570] [cursor=pointer]
+                      - generic [ref=f10e571] [cursor=pointer]
+                      - generic [ref=f10e572] [cursor=pointer]
+                      - generic [ref=f10e573] [cursor=pointer]
+                      - generic [ref=f10e574] [cursor=pointer]
+                      - generic [ref=f10e575] [cursor=pointer]
+                      - generic [ref=f10e576] [cursor=pointer]
+                      - generic [ref=f10e577] [cursor=pointer]
+                      - generic [ref=f10e578] [cursor=pointer]
+                      - generic [ref=f10e579] [cursor=pointer]
+                      - generic [ref=f10e580] [cursor=pointer]
+                      - generic [ref=f10e581] [cursor=pointer]
+                      - generic [ref=f10e582] [cursor=pointer]
+                      - generic [ref=f10e583] [cursor=pointer]
+                      - generic [ref=f10e584] [cursor=pointer]
+                      - generic [ref=f10e585] [cursor=pointer]
+                      - generic [ref=f10e586] [cursor=pointer]
+                      - generic [ref=f10e587] [cursor=pointer]
+                      - generic [ref=f10e588] [cursor=pointer]
+                      - generic [ref=f10e589] [cursor=pointer]
+                      - generic [ref=f10e590] [cursor=pointer]
+                      - generic [ref=f10e591] [cursor=pointer]
+                      - generic [ref=f10e592] [cursor=pointer]
+                      - generic [ref=f10e593] [cursor=pointer]
+                      - generic [ref=f10e594] [cursor=pointer]
+                      - generic [ref=f10e595] [cursor=pointer]
+                      - generic [ref=f10e596] [cursor=pointer]
+                      - generic [ref=f10e597] [cursor=pointer]
+                      - generic [ref=f10e598] [cursor=pointer]
+                      - generic [ref=f10e599] [cursor=pointer]
+                      - generic [ref=f10e600] [cursor=pointer]
+                      - generic [ref=f10e601] [cursor=pointer]
+                      - generic [ref=f10e602] [cursor=pointer]
+                      - generic [ref=f10e603] [cursor=pointer]
+                      - generic [ref=f10e604] [cursor=pointer]
+                      - generic [ref=f10e605] [cursor=pointer]
+                      - generic [ref=f10e606] [cursor=pointer]
+                      - generic [ref=f10e607] [cursor=pointer]
+                      - generic [ref=f10e608] [cursor=pointer]
+                      - generic [ref=f10e609] [cursor=pointer]
+                      - generic [ref=f10e610] [cursor=pointer]
+                      - generic [ref=f10e611] [cursor=pointer]
+                      - generic [ref=f10e612] [cursor=pointer]
+                      - generic [ref=f10e613] [cursor=pointer]
+                      - generic [ref=f10e614] [cursor=pointer]
+                      - generic [ref=f10e615] [cursor=pointer]
+                      - generic [ref=f10e616] [cursor=pointer]
+                      - generic [ref=f10e617] [cursor=pointer]
+                      - generic [ref=f10e618] [cursor=pointer]
+                      - generic [ref=f10e619] [cursor=pointer]
+                      - generic [ref=f10e620] [cursor=pointer]
+                      - generic [ref=f10e621] [cursor=pointer]
+                      - generic [ref=f10e622] [cursor=pointer]
+                      - generic [ref=f10e623] [cursor=pointer]
+                      - generic [ref=f10e624] [cursor=pointer]
+                      - generic [ref=f10e625] [cursor=pointer]
+                      - generic [ref=f10e626] [cursor=pointer]
+                      - generic [ref=f10e627] [cursor=pointer]
+                      - generic [ref=f10e628] [cursor=pointer]
+                      - generic [ref=f10e629] [cursor=pointer]
+                      - generic [ref=f10e630] [cursor=pointer]
+                      - generic [ref=f10e631] [cursor=pointer]
+                      - generic [ref=f10e632] [cursor=pointer]
+                      - generic [ref=f10e633] [cursor=pointer]
+                      - generic [ref=f10e634] [cursor=pointer]
+                      - generic [ref=f10e635] [cursor=pointer]
+                      - generic [ref=f10e636] [cursor=pointer]
+                      - generic [ref=f10e637] [cursor=pointer]
+                      - generic [ref=f10e638] [cursor=pointer]
+                      - generic [ref=f10e639] [cursor=pointer]
+                      - generic [ref=f10e640] [cursor=pointer]
+                      - generic [ref=f10e641] [cursor=pointer]
+                      - generic [ref=f10e642] [cursor=pointer]
+                      - generic [ref=f10e643] [cursor=pointer]
+                      - generic [ref=f10e644] [cursor=pointer]
+                      - generic [ref=f10e645] [cursor=pointer]
+                      - generic [ref=f10e646] [cursor=pointer]
+                      - generic [ref=f10e647] [cursor=pointer]
+                      - generic [ref=f10e648] [cursor=pointer]
+                      - generic [ref=f10e649] [cursor=pointer]
+                      - generic [ref=f10e650] [cursor=pointer]
+                      - generic [ref=f10e651] [cursor=pointer]
+                      - generic [ref=f10e652] [cursor=pointer]
+                      - generic [ref=f10e653] [cursor=pointer]
+                      - generic [ref=f10e654] [cursor=pointer]
+                      - generic [ref=f10e655] [cursor=pointer]
+                      - generic [ref=f10e656] [cursor=pointer]
+                      - generic [ref=f10e657] [cursor=pointer]
+                      - generic [ref=f10e658] [cursor=pointer]
+                      - generic [ref=f10e659] [cursor=pointer]
+                      - generic [ref=f10e660] [cursor=pointer]
+                      - generic [ref=f10e661] [cursor=pointer]
+                      - generic [ref=f10e662] [cursor=pointer]
+                      - generic [ref=f10e663] [cursor=pointer]
+                      - generic [ref=f10e664] [cursor=pointer]
+                      - generic [ref=f10e665] [cursor=pointer]
+                      - generic [ref=f10e666] [cursor=pointer]
+                      - generic [ref=f10e667] [cursor=pointer]
+                      - generic [ref=f10e668] [cursor=pointer]
+                      - generic [ref=f10e669] [cursor=pointer]
+                      - generic [ref=f10e670] [cursor=pointer]
+                      - generic [ref=f10e671] [cursor=pointer]
+                      - generic [ref=f10e672] [cursor=pointer]
+                      - generic [ref=f10e673] [cursor=pointer]
+                      - generic [ref=f10e674] [cursor=pointer]
+                      - generic [ref=f10e675] [cursor=pointer]
+                      - generic [ref=f10e676] [cursor=pointer]
+                      - generic [ref=f10e677] [cursor=pointer]
+                      - generic [ref=f10e678] [cursor=pointer]
+                      - generic [ref=f10e679] [cursor=pointer]
+                      - generic [ref=f10e680] [cursor=pointer]
+                      - generic [ref=f10e681] [cursor=pointer]
+                      - generic [ref=f10e682] [cursor=pointer]
+                      - generic [ref=f10e683] [cursor=pointer]
+                      - generic [ref=f10e684] [cursor=pointer]
+                      - generic [ref=f10e685] [cursor=pointer]
+                      - generic [ref=f10e686] [cursor=pointer]
+                      - generic [ref=f10e687] [cursor=pointer]
+                      - generic [ref=f10e688] [cursor=pointer]
+                      - generic [ref=f10e689] [cursor=pointer]
+                      - generic [ref=f10e690] [cursor=pointer]
+                      - generic [ref=f10e691] [cursor=pointer]
+                      - generic [ref=f10e692] [cursor=pointer]
+                      - generic [ref=f10e693] [cursor=pointer]
+                      - generic [ref=f10e694] [cursor=pointer]
+                      - generic [ref=f10e695] [cursor=pointer]
+                      - generic [ref=f10e696] [cursor=pointer]
+                      - generic [ref=f10e697] [cursor=pointer]
+                      - generic [ref=f10e698] [cursor=pointer]
+                      - generic [ref=f10e699] [cursor=pointer]
+                      - generic [ref=f10e700] [cursor=pointer]
+                      - generic [ref=f10e701] [cursor=pointer]
+                      - generic [ref=f10e702] [cursor=pointer]
+                      - generic [ref=f10e703] [cursor=pointer]
+                      - generic [ref=f10e704] [cursor=pointer]
+                      - generic [ref=f10e705] [cursor=pointer]
+                      - generic [ref=f10e706] [cursor=pointer]
+                      - generic [ref=f10e707] [cursor=pointer]
+                      - generic [ref=f10e708] [cursor=pointer]
+                      - generic [ref=f10e709] [cursor=pointer]
+                      - generic [ref=f10e710] [cursor=pointer]
+                      - generic [ref=f10e711] [cursor=pointer]
+                      - generic [ref=f10e712] [cursor=pointer]
+                      - generic [ref=f10e713] [cursor=pointer]
+                      - generic [ref=f10e714] [cursor=pointer]
+                      - generic [ref=f10e715] [cursor=pointer]
+                      - generic [ref=f10e716] [cursor=pointer]
+                - generic [ref=f10e117]:
+                  - generic [ref=f10e118]:
+                    - generic [ref=f10e119]: 未巡检
+                    - generic [ref=f10e121]: 差
+                    - generic [ref=f10e127]: 好
+                  - generic [ref=f10e128]: 灰色表示这一天没有进行巡检
+                - generic [ref=f10e717]:
+                  - generic [ref=f10e718]: 近一年还没有巡检记录，先跑一次巡检吧
+                  - button "立即巡检" [ref=f10e719] [cursor=pointer]
+              - complementary [ref=f10e129]:
+                - generic [ref=f10e130]:
+                  - generic [ref=f10e131]:
+                    - generic [ref=f10e132]: "0"
+                    - generic [ref=f10e133]: 已接入数据源
+                  - generic [ref=f10e134]:
+                    - generic [ref=f10e135]: "22"
+                    - generic [ref=f10e136]: 支持数据库类型
+                  - generic [ref=f10e137]:
+                    - generic [ref=f10e138]: "0"
+                    - generic [ref=f10e139]: 累计巡检次数
+                  - generic [ref=f10e140]:
+                    - generic [ref=f10e141]: "267"
+                    - generic [ref=f10e142]: 基线数
+                  - generic [ref=f10e143]:
+                    - generic [ref=f10e144]: "830"
+                    - generic [ref=f10e145]: 巡检规则
+                  - generic [ref=f10e146]:
+                    - generic [ref=f10e147]: "0"
+                    - generic [ref=f10e148]: 定时巡检任务
+          - generic [ref=f10e149]:
+            - button "健康驾驶舱 收起" [ref=f10e150] [cursor=pointer]:
+              - heading "健康驾驶舱" [level=2] [ref=f10e151]
+              - generic [ref=f10e152]: 收起
+            - generic [ref=f10e153]:
+              - generic [ref=f10e154]:
+                - generic [ref=f10e155]:
+                  - heading "📡 实时监控" [level=2] [ref=f10e156]
+                  - generic [ref=f10e157]: 采集器每 30s 推送 · QPS / TPS · 连接数 · 延迟 · 可用性
+                  - generic [ref=f10e158]: 检测中…
+                - generic [ref=f10e159]:
+                  - generic [ref=f10e160]: 实例
+                  - combobox [ref=f10e161]:
+                    - option "请选择实例" [selected]
+                - generic [ref=f10e162]:
+                  - generic [ref=f10e163]:
+                    - generic [ref=f10e164]: ⚡ 吞吐（QPS / TPS）
+                    - generic [ref=f10e165]: "实例列表加载失败: summary empty / datasources empty"
+                  - generic [ref=f10e167]:
+                    - generic [ref=f10e168]: 🔗 连接数
+                    - generic [ref=f10e169]: "实例列表加载失败: summary empty / datasources empty"
+                  - generic [ref=f10e171]:
+                    - generic [ref=f10e172]: ⏱️ 响应延迟 (ms)
+                    - generic [ref=f10e173]: "实例列表加载失败: summary empty / datasources empty"
+                - generic [ref=f10e176]:
+                  - generic [ref=f10e177]: 🖥️ 宿主资源
+                  - generic [ref=f10e178]: —
+              - generic [ref=f10e724]:
+                - generic [ref=f10e725]:
+                  - generic [ref=f10e726]:
+                    - generic [ref=f10e727]: 📊
+                    - generic [ref=f10e728]:
+                      - generic [ref=f10e729]: 健康评分
+                      - generic [ref=f10e730]: 综合健康状态
+                  - generic [ref=f10e731]: 暂无巡检数据开始一次巡检即可看到评分
+                - generic [ref=f10e733]:
+                  - generic [ref=f10e734]:
+                    - generic [ref=f10e735]: 🗄️
+                    - generic [ref=f10e736]:
+                      - generic [ref=f10e737]: 实例分布
+                      - generic [ref=f10e738]: 各类型数据库数量
+                  - generic [ref=f10e739]: 暂无实例
+                - generic [ref=f10e741]:
+                  - generic [ref=f10e742]:
+                    - generic [ref=f10e743]: ⏰
+                    - generic [ref=f10e744]:
+                      - generic [ref=f10e745]: 定时巡检
+                      - generic [ref=f10e746]: 自动化调度任务
+                  - generic [ref=f10e747]:
+                    - generic [ref=f10e748]:
+                      - generic [ref=f10e749]: "0"
+                      - generic [ref=f10e750]: 总任务数
+                    - generic [ref=f10e751]:
+                      - generic [ref=f10e752]: "0"
+                      - generic [ref=f10e753]: 运行中
+                  - generic [ref=f10e754]: 暂无定时任务，点击上方按钮创建
+                - generic [ref=f10e756]:
+                  - generic [ref=f10e757]:
+                    - generic [ref=f10e758]: 📚
+                    - generic [ref=f10e759]:
+                      - generic [ref=f10e760]: 知识库
+                      - generic [ref=f10e761]: RAG 智能检索
+                  - generic [ref=f10e762]:
+                    - generic [ref=f10e763]:
+                      - generic [ref=f10e764]: "0"
+                      - generic [ref=f10e765]: 文档数
+                    - generic [ref=f10e766]:
+                      - generic [ref=f10e767]: "0"
+                      - generic [ref=f10e768]: 知识块
+                  - generic [ref=f10e769]: 上传数据库文档，AI 诊断更精准
+              - generic [ref=f10e184]:
+                - generic "MySQL" [ref=f10e185]:
+                  - img "MySQL" [ref=f10e186]
+                - generic "PostgreSQL" [ref=f10e188]:
+                  - img "PostgreSQL" [ref=f10e189]
+                - generic "Oracle" [ref=f10e191]:
+                  - img "Oracle" [ref=f10e192]
+                - generic "DM8" [ref=f10e194]:
+                  - img "DM8" [ref=f10e195]
+                - generic "SQL Server" [ref=f10e197]:
+                  - img "SQL Server" [ref=f10e198]
+                - generic "TiDB" [ref=f10e200]:
+                  - img "TiDB" [ref=f10e201]
+                - generic "IvorySQL" [ref=f10e203]:
+                  - img "IvorySQL" [ref=f10e204]
+                - generic "YashanDB" [ref=f10e206]:
+                  - img "YashanDB" [ref=f10e207]
+                - generic "GBase" [ref=f10e209]:
+                  - img "GBase" [ref=f10e210]
+                - generic "MariaDB" [ref=f10e212]:
+                  - img "MariaDB" [ref=f10e213]
+                - generic "UXDB" [ref=f10e215]:
+                  - img "UXDB" [ref=f10e216]
+                  - generic [ref=f10e217]: 优炫 UXDB
+                - generic "Redis" [ref=f10e218]:
+                  - img "Redis" [ref=f10e219]
+                - generic "MongoDB" [ref=f10e221]:
+                  - img "MongoDB" [ref=f10e222]
+                - generic "ClickHouse" [ref=f10e224]:
+                  - img "ClickHouse" [ref=f10e225]
+                - generic "HaloDB" [ref=f10e227]:
+                  - img "HaloDB" [ref=f10e228]
+                - generic "Vastbase" [ref=f10e230]:
+                  - img "Vastbase" [ref=f10e231]
+                - generic "DB2（JDBC）" [ref=f10e233]:
+                  - img "DB2（JDBC）" [ref=f10e234]
+                - generic "HGDB (瀚高/JDBC)" [ref=f10e236]:
+                  - img "HGDB (瀚高/JDBC)" [ref=f10e237]
+                - generic "redis-cluster" [ref=f10e239]:
+                  - img "redis-cluster" [ref=f10e240]
+                - generic "TDSQL-C MySQL" [ref=f10e242]:
+                  - img "TDSQL-C MySQL" [ref=f10e243]
+              - generic [ref=f10e246]:
+                - generic [ref=f10e247]: 💡
+                - generic [ref=f10e248]:
+                  - generic [ref=f10e249]: 高内聚低耦合，是架构设计的六字箴言。
+                  - generic [ref=f10e250]:
+                    - generic [ref=f10e251]: 架构
+                    - generic "换一条" [ref=f10e252] [cursor=pointer]: 🔄
+        - text: ▸ ▸ “ ✦ ✓ ✓ ✓ ✓
+  - complementary [ref=f10e253]:
+    - generic [ref=f10e254]:
+      - generic [ref=f10e255]: 🤖
+      - generic [ref=f10e256]: AI 巡检助手
+      - button "🗑" [ref=f10e257] [cursor=pointer]
+      - button "✕" [ref=f10e258] [cursor=pointer]
+    - generic [ref=f10e259]:
+      - generic [ref=f10e260]:
+        - text: 您好！我是 RaccoonX AI 巡检助手 🎉
+        - strong [ref=f10e261]: 🔍 巡检执行
+        - text: • 巡检 MySQL-01 的连接数 • 查看 PostgreSQL 的锁等待 • 对 Oracle 做完整巡检
+        - strong [ref=f10e262]: 💡 知识问答
+        - text: • MySQL 慢查询怎么优化？ • PostgreSQL 如何配置 WAL 归档？ • Oracle 表空间满了怎么办？ 输入 /clear 清空对话
+      - generic [ref=f10e770]: "[09:05:03] 已连接，正在等待任务..."
+    - generic [ref=f10e263]:
+      - textbox "输入问题或巡检需求，如：检查MySQL连接数..." [ref=f10e264]
+      - generic [ref=f10e265]:
+        - generic [ref=f10e266]: 引擎
+        - tablist "chat engine" [ref=f10e267]:
+          - tab "配置的 AI 模型" [selected] [ref=f10e268] [cursor=pointer]
+          - tab "BIC-QA 知识库" [ref=f10e269] [cursor=pointer]
+      - generic [ref=f10e270]:
+        - generic [ref=f10e271]: Enter 发送，Shift+Enter 换行
+        - button "➤" [ref=f10e272] [cursor=pointer]
+  - complementary [aria-hidden]
+  - button "💬" [ref=f10e273] [cursor=pointer]
+  - generic [ref=f10e274]:
+    - generic [ref=f10e275]:
+      - generic [ref=f10e276]: v26.12.15.0
+      - generic [ref=f10e277]:
+        - text: RaccoonX ·
+        - link "Jack Ge" [ref=f10e278] [cursor=pointer]:
+          - /url: https://github.com/fiyo/DBCheck
+    - generic [ref=f10e279]:
+      - generic [ref=f10e280]: ⏱️
+      - generic [ref=f10e281]: 累计巡检
+      - generic [ref=f10e282]: 暂无数据
+    - generic [ref=f10e283]:
+      - generic [ref=f10e284]: 🕐
+      - generic [ref=f10e285]: 当前时间
+      - generic [ref=f10e286]: 2026-12-16 09:05:24

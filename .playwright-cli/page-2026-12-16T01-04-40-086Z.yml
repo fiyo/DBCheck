@@ -1,0 +1,100 @@
+- generic [active] [ref=f9e1]:
+  - banner [ref=f9e2]:
+    - generic [ref=f9e3]:
+      - generic [ref=f9e4]: RaccoonX
+      - generic [ref=f9e5]: 数据库监控大屏 · v26.12.15.0
+    - generic [ref=f9e6]:
+      - generic "在线 / 总数" [ref=f9e7]: 0 / 0
+      - generic "预警" [ref=f9e10]: "0"
+      - generic "严重+宕机" [ref=f9e13]: "0"
+      - generic "总连接数" [ref=f9e16]: "0"
+      - generic "总 QPS" [ref=f9e19]: "0"
+      - generic "总 TPS" [ref=f9e22]: "0"
+      - generic "已停用" [ref=f9e25]: "0"
+      - link "按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出" [ref=f9e28] [cursor=pointer]:
+        - /url: /?page=sla
+        - generic [ref=f9e29]: –↗
+        - generic [ref=f9e30]: 整体 SLA（30 天） · 查看报表 →
+    - generic [ref=f9e31]:
+      - generic [ref=f9e32]: "--:--:--"
+      - generic [ref=f9e33]: –
+      - combobox "选择主题" [ref=f9e34] [cursor=pointer]:
+        - option "深海青绿" [selected]
+        - option "极简素白"
+        - option "浣熊琥珀"
+        - option "晨曦琥珀"
+        - option "玄溟深蓝"
+        - option "墨玉翠影"
+        - option "钛银冷灰"
+        - option "影青浮玉"
+        - option "云钛凝霜"
+        - option "丹霞绯紫"
+      - button "显示设置" [ref=f9e35] [cursor=pointer]
+      - button "⛶ 全屏" [ref=f9e36] [cursor=pointer]
+      - button "阈值设置" [ref=f9e37] [cursor=pointer]
+      - button "历史回放" [ref=f9e38] [cursor=pointer]
+  - generic [ref=f9e39]:
+    - generic [ref=f9e40]: ℹ
+    - generic [ref=f9e41]: 暂无监控实例，请在「实例管理」中添加数据库实例
+  - main [ref=f9e42]:
+    - complementary [ref=f9e43]:
+      - generic [ref=f9e44]:
+        - heading "实例健康矩阵 · 异常置顶 · 点行看详情 收起" [level=3] [ref=f9e45]:
+          - generic [ref=f9e46]: 实例健康矩阵 · 异常置顶 · 点行看详情
+          - button "收起" [expanded] [ref=f9e47] [cursor=pointer]: −
+        - generic [ref=f9e48]:
+          - generic [ref=f9e49]: 实例
+          - generic [ref=f9e50]: QPS
+          - generic "连接利用率(%)" [ref=f9e51]: 连接%
+          - generic "表空间剩余(%)" [ref=f9e52]: 剩余%
+          - generic "点击行查看实例详情" [ref=f9e53]: 异常
+        - generic [ref=f9e54]: 暂无数据
+      - heading "全库 QPS 趋势（15 分钟） 全库合计 按实例 收起" [level=3] [ref=f9e57]:
+        - generic [ref=f9e58]: 全库 QPS 趋势（15 分钟）
+        - generic [ref=f9e59]:
+          - button "全库合计" [ref=f9e60] [cursor=pointer]
+          - button "按实例" [ref=f9e61] [cursor=pointer]
+        - button "收起" [expanded] [ref=f9e62] [cursor=pointer]: −
+    - generic [ref=f9e67]:
+      - heading "实例状态矩阵 · 异常置顶 · 点击卡片查看详情 矩阵 拓扑 数字孪生" [level=3] [ref=f9e68]:
+        - generic [ref=f9e69]: 实例状态矩阵 · 异常置顶 · 点击卡片查看详情
+        - generic [ref=f9e70]:
+          - button "矩阵" [ref=f9e71] [cursor=pointer]
+          - button "拓扑" [ref=f9e72] [cursor=pointer]
+          - button "数字孪生" [ref=f9e73] [cursor=pointer]
+      - generic [ref=f9e74]:
+        - generic [ref=f9e75]:
+          - generic [ref=f9e76] [cursor=pointer]:
+            - text: 全部
+            - generic [ref=f9e77]: "0"
+          - generic [ref=f9e78] [cursor=pointer]:
+            - text: 严重
+            - generic [ref=f9e80]: "0"
+          - generic [ref=f9e81] [cursor=pointer]:
+            - text: 预警
+            - generic [ref=f9e83]: "0"
+          - generic [ref=f9e84] [cursor=pointer]:
+            - text: 正常
+            - generic [ref=f9e86]: "0"
+          - generic [ref=f9e87] [cursor=pointer]:
+            - text: 维护
+            - generic [ref=f9e89]: "0"
+          - button "⇅ 异常置顶" [ref=f9e90] [cursor=pointer]
+          - generic [ref=f9e91]:
+            - generic [ref=f9e92]: 分组筛选
+            - button "全部环境" [ref=f9e94] [cursor=pointer]
+        - generic [ref=f9e95]: 暂无数据
+    - complementary [ref=f9e99]:
+      - generic [ref=f9e100]:
+        - heading "表空间剩余最危 Top 10（%） 收起" [level=3] [ref=f9e101]:
+          - generic [ref=f9e102]: 表空间剩余最危 Top 10（%）
+          - button "收起" [expanded] [ref=f9e103] [cursor=pointer]: −
+        - generic [ref=f9e104]: 暂无数据
+      - generic [ref=f9e106]:
+        - heading "🖥️ 宿主资源 收起" [level=3] [ref=f9e107]:
+          - generic [ref=f9e108]: 🖥️ 宿主资源
+          - button "收起" [expanded] [ref=f9e109] [cursor=pointer]: −
+        - generic [ref=f9e110]: 暂无宿主数据（采集器未运行，或该实例未产出宿主指标）
+  - contentinfo [ref=f9e112]:
+    - generic [ref=f9e113]: 实时告警
+    - generic [ref=f9e114]: 当前无告警 · 采集探针 运行中
