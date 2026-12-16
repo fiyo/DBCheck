@@ -33485,7 +33485,8 @@ function mkdirRemote() {
     }
 
     /* ─── 企业级导航菜单优化（2026-12-16）─────────────────────────────
-     * 分类展开折叠 · 菜单快速搜索 · 品牌区独立折叠 · 恢复默认布局
+     * 分类展开折叠 · 菜单快速搜索 · 恢复默认布局
+     * （品牌区独立折叠复用官方主分支 PR #102 实现，见本脚本块末尾，不重复开发）
      * 设计原则：
      *  - 复用现有 sidebar-nav DOM 结构（nav-section 一级分类 + nav-item 二级功能），
      *    不改变现有 RBAC 权限机制（/api/um/user/menus）与合并菜单机制（MENU_MERGE_GROUPS）；
@@ -33719,42 +33720,9 @@ function mkdirRemote() {
       if (input) input.focus();
     }
 
-    // 品牌区域独立折叠/展开（与整体侧边栏折叠相互独立，状态存 localStorage；
-    // 隐藏后菜单自动向上填充，不保留无效空白区域；保留恢复入口按钮）
-    function toggleBrandArea() {
-      var logo = document.querySelector('aside.sidebar .sidebar-logo');
-      if (!logo) return;
-      logo.classList.toggle('brand-collapsed');
-      var collapsed = logo.classList.contains('brand-collapsed');
-      var btn = document.getElementById('brand-collapse-btn');
-      if (btn) {
-        btn.textContent = collapsed ? '»' : '«';
-        var tipKey = collapsed ? 'webui.brand_expand_tip' : 'webui.brand_collapse_tip';
-        var fallback = collapsed ? '展开品牌区域' : '折叠品牌区域';
-        var tip = (typeof i18n === 'function' && i18n(tipKey)) || fallback;
-        btn.title = tip;
-        btn.setAttribute('data-i18n-title', tipKey);
-        btn.setAttribute('aria-label', tip);
-      }
-      try { localStorage.setItem(BRAND_LS, collapsed); } catch (e) {}
-    }
-
-    // 页面加载时恢复品牌区折叠状态（独立于侧边栏折叠状态 dbcheck_sidebar_collapsed）
-    function restoreBrandArea() {
-      var collapsed = false;
-      try { collapsed = localStorage.getItem(BRAND_LS) === 'true'; } catch (e) {}
-      var logo = document.querySelector('aside.sidebar .sidebar-logo');
-      if (!logo || !collapsed) return;
-      logo.classList.add('brand-collapsed');
-      var btn = document.getElementById('brand-collapse-btn');
-      if (btn) {
-        btn.textContent = '»';
-        var tip = (typeof i18n === 'function' && i18n('webui.brand_expand_tip')) || '展开品牌区域';
-        btn.title = tip;
-        btn.setAttribute('data-i18n-title', 'webui.brand_expand_tip');
-        btn.setAttribute('aria-label', tip);
-      }
-    }
+    // 品牌区域独立折叠/展开：复用官方主分支 PR #102 的实现（本脚本块末尾的
+    // toggleBrandArea() 与页面加载自动恢复逻辑，状态键 dbcheck_brand_collapsed），
+    // 本分支不再重复实现；resetNavLayout() 直接调用官方 toggleBrandArea()。
 
     // 恢复默认布局：分类展开状态 / 品牌区显示 / 侧边栏折叠状态全部还原为默认值
     function resetNavLayout() {
@@ -33804,11 +33772,11 @@ function mkdirRemote() {
       } catch (e) { /* 开发辅助自检，异常不影响功能 */ }
     }
 
-    // 企业级导航整体初始化：配置自检 → 分类展开状态 → 品牌区状态 → 当前分类自动展开
+    // 企业级导航整体初始化：配置自检 → 分类展开状态 → 当前分类自动展开
+    // （品牌区折叠状态由官方 PR #102 的页面加载逻辑自动恢复，此处不重复处理）
     function initEnterpriseNav() {
       validateNavMenuConfig();
       initNavGroups();
-      restoreBrandArea();
       navExpandGroupOfActiveItem();
     }
 
