@@ -4450,6 +4450,23 @@ ZH_TW.update({
   "webui.screen_maint_filter": "維護",
   "webui.screen_maint_badge": "維護中",
   "webui.screen_maint_paused_badge": "監控停用",
+  # UI 顯示偏好：大屏標題顯示設定 + 側邊欄品牌區摺疊
+  "webui.screen_ds_btn": "顯示設置",
+  "webui.screen_ds_title": "顯示設置",
+  "webui.screen_ds_tip": "配置大屏標題與版本號的顯示方式，設置自動保存到本機瀏覽器",
+  "webui.screen_ds_mode_label": "標題模式",
+  "webui.screen_ds_mode_original": "原始品牌",
+  "webui.screen_ds_mode_generic": "通用標題",
+  "webui.screen_ds_mode_custom": "自訂標題",
+  "webui.screen_ds_mode_hidden": "隱藏標題",
+  "webui.screen_ds_generic_title": "數據庫監控大屏",
+  "webui.screen_ds_custom_label": "自訂標題內容",
+  "webui.screen_ds_custom_ph": "輸入企業內部監控大屏名稱",
+  "webui.screen_ds_version_label": "顯示版本號",
+  "webui.screen_ds_saved": "顯示設置已保存",
+  "webui.screen_ds_reset": "已恢復預設顯示設置",
+  "webui.brand_collapse_tip": "摺疊品牌區域",
+  "webui.brand_expand_tip": "展開品牌區域",
 })
 
 # ── 帳號安全：強制改密/重置密碼頁面與密碼原則提示 ──
@@ -6001,8 +6018,6 @@ ZH_TW.update({
   "webui.nav_search_ph": "搜索選單…",
   "webui.nav_group_toggle": "展開或摺疊分類",
   "webui.nav_layout_reset": "恢復默認佈局",
-  "webui.brand_collapse_tip": "摺疊品牌區域",
-  "webui.brand_expand_tip": "展開品牌區域",
 })
 ZH_TW.update({
     # ── 告警通知策略（Alert Notification Policy）──
@@ -6024,7 +6039,9 @@ ZH_TW.update({
     "webui.policy_event_recovery": "故障恢復",
     "webui.policy_event_collect_error": "監控採集異常",
     "webui.policy_events_hint": "宕機風險：連接利用率 / 表空間剩餘率 / 複製延遲等關鍵指標連續惡化並外推將觸及嚴重閾值（可解釋規則，非預測模型）；監控採集異常：實例可達但 SQL / 權限導致採集不完整，不代表資料庫宕機；故障恢復為獨立選項，僅對已發送過異常通知的事件發送恢復通知。",
-    "webui.policy_groups_label": "環境篩選（多選，全部不勾 = 全部環境）",
+    "webui.policy_groups_label": "環境篩選（支援多選）",
+    "webui.policy_groups_all": "全部環境（全選）",
+    "webui.policy_groups_empty_error": "請至少選擇一個環境",
     "webui.policy_confirm_label": "連續異常確認次數",
     "webui.policy_confirm_hint": "同一告警需連續 N 輪採集都異常才發送通知，過濾瞬時抖動；1 = 立即通知。",
     "webui.policy_repeat_label": "重複通知間隔（秒）",

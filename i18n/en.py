@@ -4357,6 +4357,23 @@ EN.update({
   "webui.screen_maint_filter": "Maintenance",
   "webui.screen_maint_badge": "Under maintenance",
   "webui.screen_maint_paused_badge": "Monitoring paused",
+  # UI display preferences: dashboard title modes + sidebar brand area collapse
+  "webui.screen_ds_btn": "Display",
+  "webui.screen_ds_title": "Display Settings",
+  "webui.screen_ds_tip": "Configure the dashboard title and version display; settings are saved in this browser",
+  "webui.screen_ds_mode_label": "Title Mode",
+  "webui.screen_ds_mode_original": "Original Brand",
+  "webui.screen_ds_mode_generic": "Generic Title",
+  "webui.screen_ds_mode_custom": "Custom Title",
+  "webui.screen_ds_mode_hidden": "Hide Title",
+  "webui.screen_ds_generic_title": "Database Monitoring Dashboard",
+  "webui.screen_ds_custom_label": "Custom Title Text",
+  "webui.screen_ds_custom_ph": "Enter your internal dashboard name",
+  "webui.screen_ds_version_label": "Show version number",
+  "webui.screen_ds_saved": "Display settings saved",
+  "webui.screen_ds_reset": "Display settings restored to defaults",
+  "webui.brand_collapse_tip": "Collapse brand area",
+  "webui.brand_expand_tip": "Expand brand area",
 })
 
 # ── 报告模板配置（Report Template） ──
@@ -5898,8 +5915,6 @@ EN.update({
   "webui.nav_search_ph": "Search menus…",
   "webui.nav_group_toggle": "Expand or collapse category",
   "webui.nav_layout_reset": "Restore default layout",
-  "webui.brand_collapse_tip": "Collapse brand area",
-  "webui.brand_expand_tip": "Expand brand area",
 })
 EN.update({
     # ── Alert Notification Policy ──
@@ -5921,7 +5936,9 @@ EN.update({
     "webui.policy_event_recovery": "Recovery",
     "webui.policy_event_collect_error": "Collection anomaly",
     "webui.policy_events_hint": "Down risk: key availability metrics (connection usage / tablespace free / replication lag) worsening consecutively and projected to reach critical thresholds (explainable rule, not a prediction model). Collection anomaly: instance reachable but SQL/permission issues make collection incomplete — not a database outage. Recovery is an independent option, sent only for events that had an anomaly notification.",
-    "webui.policy_groups_label": "Environment filter (multi-select; none checked = all environments)",
+    "webui.policy_groups_label": "Environment filter (multi-select)",
+    "webui.policy_groups_all": "All environments (select all)",
+    "webui.policy_groups_empty_error": "Please select at least one environment",
     "webui.policy_confirm_label": "Consecutive anomaly confirmations",
     "webui.policy_confirm_hint": "Notify only after the same alert persists for N consecutive collection rounds to filter transient spikes; 1 = notify immediately.",
     "webui.policy_repeat_label": "Repeat interval (seconds)",

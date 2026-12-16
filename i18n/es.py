@@ -3956,6 +3956,23 @@ ES.update({
   "webui.screen_maint_filter": "Mantenimiento",
   "webui.screen_maint_badge": "En mantenimiento",
   "webui.screen_maint_paused_badge": "Monitoreo pausado",
+  # UI display preferences: dashboard title modes + sidebar brand area collapse
+  "webui.screen_ds_btn": "Visualización",
+  "webui.screen_ds_title": "Configuración de visualización",
+  "webui.screen_ds_tip": "Configura el título y la versión del panel; la configuración se guarda en este navegador",
+  "webui.screen_ds_mode_label": "Modo de título",
+  "webui.screen_ds_mode_original": "Marca original",
+  "webui.screen_ds_mode_generic": "Título genérico",
+  "webui.screen_ds_mode_custom": "Título personalizado",
+  "webui.screen_ds_mode_hidden": "Ocultar título",
+  "webui.screen_ds_generic_title": "Panel de monitoreo de bases de datos",
+  "webui.screen_ds_custom_label": "Texto del título personalizado",
+  "webui.screen_ds_custom_ph": "Introduce el nombre del panel interno",
+  "webui.screen_ds_version_label": "Mostrar número de versión",
+  "webui.screen_ds_saved": "Configuración de visualización guardada",
+  "webui.screen_ds_reset": "Configuración de visualización restablecida",
+  "webui.brand_collapse_tip": "Contraer área de marca",
+  "webui.brand_expand_tip": "Expandir área de marca",
 })
 
 # ── Seguridad de cuentas: cambio forzado / restablecimiento de contraseña y pistas de política ──
@@ -5497,8 +5514,6 @@ ES.update({
   "webui.nav_search_ph": "Buscar menús…",
   "webui.nav_group_toggle": "Expandir o contraer categoría",
   "webui.nav_layout_reset": "Restaurar diseño predeterminado",
-  "webui.brand_collapse_tip": "Contraer área de marca",
-  "webui.brand_expand_tip": "Expandir área de marca",
 })
 ES.update({
     # ── 告警通知策略（Alert Notification Policy）──
@@ -5520,7 +5535,9 @@ ES.update({
     "webui.policy_event_recovery": "Recuperación",
     "webui.policy_event_collect_error": "Anomalía de recopilación",
     "webui.policy_events_hint": "Riesgo de caída: las métricas clave de disponibilidad (uso de conexiones / espacio libre de tablespace / retraso de replicación) empeoran consecutivamente y, por extrapolación lineal, alcanzarán umbrales críticos (regla explicable, no un modelo predictivo). Anomalía de recopilación: instancia accesible pero problemas de SQL/permisos hacen la recopilación incompleta; no es una caída de la base de datos. La recuperación es una opción independiente y solo se envía para eventos que ya tuvieron una notificación de anomalía.",
-    "webui.policy_groups_label": "Filtro de entorno (multiselección; ninguno marcado = todos los entornos)",
+    "webui.policy_groups_label": "Filtro de entorno (multiselección)",
+    "webui.policy_groups_all": "Todos los entornos (seleccionar todo)",
+    "webui.policy_groups_empty_error": "Seleccione al menos un entorno",
     "webui.policy_confirm_label": "Confirmaciones consecutivas de anomalía",
     "webui.policy_confirm_hint": "Notificar la misma alerta solo después de N rondas consecutivas de recopilación anómalas, para filtrar picos transitorios; 1 = notificar de inmediato.",
     "webui.policy_repeat_label": "Intervalo de repetición (segundos)",

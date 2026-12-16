@@ -1715,6 +1715,9 @@ select option { background: var(--surface2); }
 .ntf-pick .ntf-pick-desc { font-size: 11px; color: var(--text-muted); line-height: 1.45; }
 .ntf-pick.groups { align-items: center; padding: 8px 12px; }
 .ntf-pick.groups input { margin-top: 0; }
+/* 全选勾选后，独立环境选项已被「全部环境」覆盖，置灰禁用避免重复操作 */
+.ntf-pick.groups:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.ntf-pick.groups:has(input:disabled):hover { border-color: var(--border); }
 
 /* 防抖参数：三项并排并加浅底，和上面的选择区拉开层次 */
 .ntf-tuning {
@@ -11227,19 +11230,23 @@ function wfCloseRunDrawer() {
           <div class="ntf-sec">
             <div class="ntf-sec-title">
               <span class="ntf-idx">3</span>
-              <span data-i18n="webui.policy_groups_label" data-page-node-id="AlrtPolicyGroupsLbl01">环境筛选（多选，全部不勾 = 全部环境）</span>
+              <span data-i18n="webui.policy_groups_label" data-page-node-id="AlrtPolicyGroupsLbl01">环境筛选（支持多选）</span>
             </div>
             <div id="policy-groups" class="ntf-picks groups" data-page-node-id="AlrtPolicyGroupsRow01">
+              <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpAll0001">
+                <input type="checkbox" class="policy-group-cb-all" id="policy-group-all" checked data-page-node-id="AlrtPolicyGrpAllCb001" />
+                <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.policy_groups_all" data-page-node-id="AlrtPolicyGrpAllSp001">全部环境（全选）</span></span>
+              </label>
               <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpProd001">
-                <input type="checkbox" class="policy-group-cb" value="production" data-page-node-id="AlrtPolicyGrpProdCb01" />
+                <input type="checkbox" class="policy-group-cb" value="production" checked disabled data-page-node-id="AlrtPolicyGrpProdCb01" />
                 <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.production" data-page-node-id="AlrtPolicyGrpProdSp01">生产</span></span>
               </label>
               <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpTest001">
-                <input type="checkbox" class="policy-group-cb" value="test" data-page-node-id="AlrtPolicyGrpTestCb001" />
+                <input type="checkbox" class="policy-group-cb" value="test" checked disabled data-page-node-id="AlrtPolicyGrpTestCb001" />
                 <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.test" data-page-node-id="AlrtPolicyGrpTestSp01">测试</span></span>
               </label>
               <label class="ntf-pick groups" data-page-node-id="AlrtPolicyGrpDev0001">
-                <input type="checkbox" class="policy-group-cb" value="development" data-page-node-id="AlrtPolicyGrpDevCb001" />
+                <input type="checkbox" class="policy-group-cb" value="development" checked disabled data-page-node-id="AlrtPolicyGrpDevCb001" />
                 <span class="ntf-pick-body"><span class="ntf-pick-name" data-i18n="webui.group.development" data-page-node-id="AlrtPolicyGrpDevSp01">开发</span></span>
               </label>
             </div>
@@ -24390,7 +24397,44 @@ function applyPolicyPreset(key) {
   });
 }
 
+// 环境勾选状态 → 全选框状态同步：选满全部环境自动勾选「全部环境（全选）」，
+// 取消任意一个环境自动取消全选（需求 6 / 7）。
+// 全选勾选时，独立环境选项已被「全部环境」覆盖 → 置为 disabled 不可再选；
+// 取消全选后恢复可选（禁用不影响 checked 值，保存时仍按环境勾选状态收集）。
+function syncPolicyGroupAll() {
+  const allCb = document.getElementById('policy-group-all');
+  if (!allCb) return;
+  const envCbs = Array.from(document.querySelectorAll('.policy-group-cb'));
+  allCb.checked = envCbs.length > 0 && envCbs.every(cb => cb.checked);
+  envCbs.forEach(cb => { cb.disabled = allCb.checked; });
+}
+
+// 在 #policy-groups 容器上绑定事件委托（容器静态、仅 innerHTML 重建，
+// 委托监听器不受子节点重建影响，只需绑定一次）。
+let _policyGroupEventsBound = false;
+function bindPolicyGroupEvents() {
+  const wrap = document.getElementById('policy-groups');
+  if (!wrap || _policyGroupEventsBound) return;
+  _policyGroupEventsBound = true;
+  wrap.addEventListener('change', function(e) {
+    const t = e.target;
+    if (!t) return;
+    if (t.classList.contains('policy-group-cb-all')) {
+      // 需求 5 / 7：勾选全选 → 选中所有环境（独立环境随之禁用）；
+      // 取消全选 → 取消所有环境（独立环境恢复可选）
+      document.querySelectorAll('.policy-group-cb').forEach(cb => {
+        cb.checked = t.checked;
+      });
+      syncPolicyGroupAll();
+    } else if (t.classList.contains('policy-group-cb')) {
+      // 需求 6 / 7：手动勾选/取消环境后同步全选状态及禁用态
+      syncPolicyGroupAll();
+    }
+  });
+}
+
 // 环境选项来自数据源真实分组（/api/pro/groups），失败时回退三套标准环境。
+// 渲染时首项固定为「全部环境（全选）」，其后为各独立环境选项（需求 2 / 3）。
 async function ensurePolicyGroups() {
   if (_policyGroupsLoaded) return;
   _policyGroupsLoaded = true;
@@ -24406,7 +24450,11 @@ async function ensurePolicyGroups() {
         .filter(Boolean);
     }
   } catch (e) { /* 回退标准环境 */ }
-  wrap.innerHTML = groups.map(g => {
+  const allHtml = '<label class="ntf-pick groups">' +
+    '<input type="checkbox" class="policy-group-cb-all" id="policy-group-all" />' +
+    '<span class="ntf-pick-body"><span class="ntf-pick-name">' +
+    (i18n('webui.policy_groups_all') || '全部环境（全选）') + '</span></span></label>';
+  wrap.innerHTML = allHtml + groups.map(g => {
     // 分组名来自 /api/pro/groups，写入 value 前转义，避免恶意分组名注入 DOM
     const value = String(g).replace(/[&<>"']/g, c =>
       ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24415,6 +24463,7 @@ async function ensurePolicyGroups() {
       '<span class="ntf-pick-body"><span class="ntf-pick-name">' +
       (i18n('webui.group.' + g) || value) + '</span></span></label>';
   }).join('');
+  bindPolicyGroupEvents();
 }
 
 async function loadAlertPolicy(policy) {
@@ -24428,6 +24477,12 @@ async function loadAlertPolicy(policy) {
   document.querySelectorAll('.policy-group-cb').forEach(cb => {
     cb.checked = grps.includes(cb.value);
   });
+  // 需求 9：后端未返回环境（兼容异常）时，默认显式全选全部环境选项
+  if (!grps.length) {
+    document.querySelectorAll('.policy-group-cb').forEach(cb => { cb.checked = true; });
+  }
+  // 回显后同步「全部环境（全选）」勾选状态（需求 6 / 7 的初始一致）
+  syncPolicyGroupAll();
   const cc = document.getElementById('policy-confirm-count');
   if (cc) cc.value = p.confirm_count || 1;
   const ri = document.getElementById('policy-repeat-interval');
@@ -24456,8 +24511,13 @@ async function saveAlertPolicy() {
   const msg = document.getElementById('policy-msg');
   const events = Array.from(document.querySelectorAll('.policy-event-cb'))
     .filter(cb => cb.checked).map(cb => cb.value);
-  const groups = Array.from(document.querySelectorAll('.policy-group-cb'))
+  let groups = Array.from(document.querySelectorAll('.policy-group-cb'))
     .filter(cb => cb.checked).map(cb => cb.value);
+  // 防御：全选框勾选但环境框未同步（异常状态）时，取全部环境选项值
+  const _allCb = document.getElementById('policy-group-all');
+  if (_allCb && _allCb.checked && !groups.length) {
+    groups = Array.from(document.querySelectorAll('.policy-group-cb')).map(cb => cb.value);
+  }
   const num = (id, dflt) => {
     const v = parseInt(document.getElementById(id).value, 10);
     return isNaN(v) ? dflt : v;
@@ -24468,9 +24528,15 @@ async function saveAlertPolicy() {
     msg.style.color = '#F59E0B';
     return;
   }
+  // 需求 8：环境全部未勾选时禁止保存，明确提示（后端 normalize 同步校验）
+  if (!groups.length) {
+    msg.textContent = '⚠️ ' + (i18n('webui.policy_groups_empty_error') || '请至少选择一个环境');
+    msg.style.color = '#F59E0B';
+    return;
+  }
   const policy = {
     events: events,
-    groups: groups,   // 空 = 全部环境
+    groups: groups,   // 至少一个环境（空选已被前端拦截，后端再次校验）
     confirm_count: num('policy-confirm-count', 1),
     repeat_interval_s: num('policy-repeat-interval', 0),
     down_confirm_count: num('policy-down-confirm', 1),
@@ -24497,10 +24563,12 @@ async function saveAlertPolicy() {
 }
 
 async function resetAlertPolicy() {
-  // 恢复默认策略：预填推荐口径（严重 + 宕机 + 恢复、全部环境、立即通知），
+  // 恢复默认策略：预填推荐口径（严重 + 宕机 + 恢复、全部环境显式全选、立即通知），
   // 用户确认后点「保存策略」才生效，避免未经确认突然改变通知行为。
   applyPolicyPreset('crit_up');
-  document.querySelectorAll('.policy-group-cb').forEach(cb => { cb.checked = false; });
+  // 需求 9：默认显式选中全部环境（全选框与环境框同步勾选）
+  document.querySelectorAll('.policy-group-cb').forEach(cb => { cb.checked = true; });
+  syncPolicyGroupAll();
   const cc = document.getElementById('policy-confirm-count');
   if (cc) cc.value = 1;
   const ri = document.getElementById('policy-repeat-interval');
@@ -26068,7 +26136,8 @@ async function executeFixSql(taskId, sql) {
     body.sla-pdf-printing .sidebar .sidebar-nav,
     body.sla-pdf-printing .sidebar .sidebar-footer,
     body.sla-pdf-printing .sidebar .sidebar-logo h1,
-    body.sla-pdf-printing .sidebar .sidebar-logo p { display: none !important; }
+    body.sla-pdf-printing .sidebar .sidebar-logo p,
+    body.sla-pdf-printing .sidebar .brand-collapse-btn { display: none !important; }
     body.sla-pdf-printing .sidebar .sidebar-logo { padding: 4px 4px 0 !important; border: none !important; }
     body.sla-pdf-printing .sidebar .sidebar-logo img { width: 30px !important; height: 30px !important; }
     body.sla-pdf-printing .main { margin-left: 52px !important; }
@@ -33765,6 +33834,42 @@ function mkdirRemote() {
       // 企业级导航优化初始化（2026-12-16）：配置自检 / 分类展开状态 / 品牌区显示偏好恢复
       initEnterpriseNav();
     });
+
+    /* ─── 品牌区域独立折叠/展开（与整体侧边栏折叠相互独立，状态存 localStorage）─── */
+    function toggleBrandArea() {
+      var logo = document.querySelector('aside.sidebar .sidebar-logo');
+      if (!logo) return;
+      logo.classList.toggle('brand-collapsed');
+      var collapsed = logo.classList.contains('brand-collapsed');
+      var btn = document.getElementById('brand-collapse-btn');
+      if (btn) {
+        btn.textContent = collapsed ? '»' : '«';
+        var tipKey = collapsed ? 'webui.brand_expand_tip' : 'webui.brand_collapse_tip';
+        var fallback = collapsed ? '展开品牌区域' : '折叠品牌区域';
+        var tip = (typeof i18n === 'function' && i18n(tipKey)) || fallback;
+        btn.title = tip;
+        btn.setAttribute('data-i18n-title', tipKey);
+        btn.setAttribute('aria-label', tip);
+      }
+      try { localStorage.setItem('dbcheck_brand_collapsed', collapsed); } catch (e) {}
+    }
+
+    // 页面加载时恢复品牌区折叠状态（独立于侧边栏折叠状态 dbcheck_sidebar_collapsed）
+    (function restoreBrandArea() {
+      var collapsed = false;
+      try { collapsed = localStorage.getItem('dbcheck_brand_collapsed') === 'true'; } catch (e) {}
+      if (!collapsed) return;
+      var logo = document.querySelector('aside.sidebar .sidebar-logo');
+      if (logo) logo.classList.add('brand-collapsed');
+      var btn = document.getElementById('brand-collapse-btn');
+      if (btn) {
+        btn.textContent = '»';
+        var tip = (typeof i18n === 'function' && i18n('webui.brand_expand_tip')) || '展开品牌区域';
+        btn.title = tip;
+        btn.setAttribute('data-i18n-title', 'webui.brand_expand_tip');
+        btn.setAttribute('aria-label', tip);
+      }
+    })();
   </script>
   <!-- ══ Plugin Market JS ══ -->
   <script>

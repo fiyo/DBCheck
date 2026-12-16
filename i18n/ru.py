@@ -3957,6 +3957,23 @@ RU.update({
   "webui.screen_maint_filter": "Обслуживание",
   "webui.screen_maint_badge": "На обслуживании",
   "webui.screen_maint_paused_badge": "Мониторинг приостановлен",
+  # UI display preferences: dashboard title modes + sidebar brand area collapse
+  "webui.screen_ds_btn": "Отображение",
+  "webui.screen_ds_title": "Настройки отображения",
+  "webui.screen_ds_tip": "Настройка заголовка и версии экрана; настройки сохраняются в этом браузере",
+  "webui.screen_ds_mode_label": "Режим заголовка",
+  "webui.screen_ds_mode_original": "Оригинальный бренд",
+  "webui.screen_ds_mode_generic": "Общий заголовок",
+  "webui.screen_ds_mode_custom": "Свой заголовок",
+  "webui.screen_ds_mode_hidden": "Скрыть заголовок",
+  "webui.screen_ds_generic_title": "Панель мониторинга БД",
+  "webui.screen_ds_custom_label": "Текст своего заголовка",
+  "webui.screen_ds_custom_ph": "Введите название внутренней панели мониторинга",
+  "webui.screen_ds_version_label": "Показывать номер версии",
+  "webui.screen_ds_saved": "Настройки отображения сохранены",
+  "webui.screen_ds_reset": "Настройки отображения сброшены к умолчаниям",
+  "webui.brand_collapse_tip": "Свернуть область бренда",
+  "webui.brand_expand_tip": "Развернуть область бренда",
 })
 
 # ── issue #XX 账号安全：强制改密/重置密码页面与密码策略提示 ──
@@ -5498,8 +5515,6 @@ RU.update({
   "webui.nav_search_ph": "Поиск меню…",
   "webui.nav_group_toggle": "Развернуть или свернуть категорию",
   "webui.nav_layout_reset": "Восстановить стандартную раскладку",
-  "webui.brand_collapse_tip": "Свернуть область бренда",
-  "webui.brand_expand_tip": "Развернуть область бренда",
 })
 RU.update({
     # ── 告警通知策略（Alert Notification Policy）──
@@ -5521,7 +5536,9 @@ RU.update({
     "webui.policy_event_recovery": "Восстановление",
     "webui.policy_event_collect_error": "Аномалия сбора данных",
     "webui.policy_events_hint": "Риск отказа: ключевые метрики доступности (использование соединений / свободное место в табличных пространствах / задержка репликации) последовательно ухудшаются, и линейная экстраполяция предсказывает достижение критических порогов (объяснимое правило, не прогнозная модель). Аномалия сбора: экземпляр доступен, но проблемы SQL/прав делают сбор неполным — это не отказ БД. Восстановление — независимый параметр и отправляется только для событий, по которым уже было уведомление об аномалии.",
-    "webui.policy_groups_label": "Фильтр окружений (множественный выбор; ничего не выбрано = все окружения)",
+    "webui.policy_groups_label": "Фильтр окружений (множественный выбор)",
+    "webui.policy_groups_all": "Все окружения (выбрать все)",
+    "webui.policy_groups_empty_error": "Выберите хотя бы одно окружение",
     "webui.policy_confirm_label": "Количество последовательных подтверждений аномалии",
     "webui.policy_confirm_hint": "Уведомлять о той же аномалии только после N последовательных циклов сбора с отклонением, чтобы отфильтровать кратковременные скачки; 1 = уведомлять немедленно.",
     "webui.policy_repeat_label": "Интервал повторных уведомлений (секунды)",

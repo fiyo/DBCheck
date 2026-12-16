@@ -815,7 +815,7 @@ ALERT_GROUP_CODES = ('production', 'test', 'development')
 # 与未保存过策略的新安装使用它；旧版本升级走 legacy 推导，保持原行为。
 DEFAULT_ALERT_POLICY = {
     'events': ['crit', 'down', 'recovery'],
-    'groups': [],             # 空列表 = 全部环境
+    'groups': ['production', 'test', 'development'],  # 默认显式全选全部环境
     'confirm_count': 1,       # 连续异常确认次数（1 = 立即通知，防抖）
     'repeat_interval_s': 0,   # 持续异常重复通知间隔（秒；0 = 不重复推送）
     'down_confirm_count': 1,  # 宕机事件独立确认次数（不走普通指标防抖）
@@ -827,6 +827,12 @@ def normalize_alert_policy(raw):
 
     返回补全默认值后的策略 dict；输入无效时抛 ValueError（含中文说明），
     供 API 层转成明确的错误提示（无效或空策略不能静默吞掉）。
+
+    环境筛选（groups）规则：
+    - 未提供（None）→ 默认显式全选全部环境（生产/测试/开发）；
+    - 显式空列表 [] → 视为未选任何环境，抛 ValueError（请至少选择一个环境）；
+    - 旧版已保存的 ``groups: []``（空 = 全部环境）由 ``get_alert_policy``
+      在读取时预转换为显式全选，保证升级后告警不漏发。
     """
     if raw is None:
         raw = {}
@@ -852,7 +858,7 @@ def normalize_alert_policy(raw):
 
     groups = raw.get('groups')
     if groups is None:
-        groups = []
+        groups = list(ALERT_GROUP_CODES)   # 未指定环境 → 默认显式全选
     if isinstance(groups, str):
         groups = [groups]
     if not isinstance(groups, (list, tuple)):
@@ -865,6 +871,9 @@ def normalize_alert_policy(raw):
                              % (g, ', '.join(ALERT_GROUP_CODES)))
         if g not in clean_groups:
             clean_groups.append(g)
+    if not clean_groups:
+        # 环境筛选至少保留一个环境：空选择不允许保存（前端同步拦截）
+        raise ValueError('请至少选择一个环境（生产/测试/开发）')
 
     def _int_field(v, name, lo, hi, default):
         try:
@@ -904,7 +913,7 @@ def derive_legacy_alert_policy(monitor_alert=None):
         events = ['warn', 'crit', 'down', 'recovery']
     return {
         'events': events,
-        'groups': [],
+        'groups': list(ALERT_GROUP_CODES),   # 旧版无环境配置 → 显式全选，避免升级漏发
         'confirm_count': 1,
         'repeat_interval_s': 0,
         'down_confirm_count': 1,
@@ -924,6 +933,11 @@ def get_alert_policy():
         cfg = {}
     raw = cfg.get('alert_policy')
     if raw:
+        # 旧版兼容：已保存策略的空环境列表代表全部环境，读取时显式转换为
+        # 全选（生产/测试/开发），避免被判空后回退 legacy 而丢失用户已存事件。
+        if isinstance(raw, dict) and not (raw.get('groups') or []):
+            raw = dict(raw)
+            raw['groups'] = list(ALERT_GROUP_CODES)
         try:
             p = normalize_alert_policy(raw)
             p['source'] = 'saved'

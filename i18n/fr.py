@@ -3957,6 +3957,23 @@ FR.update({
   "webui.screen_maint_filter": "Maintenance",
   "webui.screen_maint_badge": "En maintenance",
   "webui.screen_maint_paused_badge": "Surveillance en pause",
+  # UI display preferences: dashboard title modes + sidebar brand area collapse
+  "webui.screen_ds_btn": "Affichage",
+  "webui.screen_ds_title": "Paramètres d'affichage",
+  "webui.screen_ds_tip": "Configurer le titre et la version de l'écran ; les paramètres sont enregistrés dans ce navigateur",
+  "webui.screen_ds_mode_label": "Mode de titre",
+  "webui.screen_ds_mode_original": "Marque d'origine",
+  "webui.screen_ds_mode_generic": "Titre générique",
+  "webui.screen_ds_mode_custom": "Titre personnalisé",
+  "webui.screen_ds_mode_hidden": "Masquer le titre",
+  "webui.screen_ds_generic_title": "Écran de supervision des bases de données",
+  "webui.screen_ds_custom_label": "Texte du titre personnalisé",
+  "webui.screen_ds_custom_ph": "Saisir le nom du tableau de bord interne",
+  "webui.screen_ds_version_label": "Afficher le numéro de version",
+  "webui.screen_ds_saved": "Paramètres d'affichage enregistrés",
+  "webui.screen_ds_reset": "Paramètres d'affichage réinitialisés",
+  "webui.brand_collapse_tip": "Réduire la zone de marque",
+  "webui.brand_expand_tip": "Déployer la zone de marque",
 })
 
 # ── Sécurité des comptes : changement forcé / réinitialisation du mot de passe et indications de politique ──
@@ -5498,8 +5515,6 @@ FR.update({
   "webui.nav_search_ph": "Rechercher des menus…",
   "webui.nav_group_toggle": "Déployer ou replier la catégorie",
   "webui.nav_layout_reset": "Rétablir la disposition par défaut",
-  "webui.brand_collapse_tip": "Réduire la zone de marque",
-  "webui.brand_expand_tip": "Déployer la zone de marque",
 })
 FR.update({
     # ── 告警通知策略（Alert Notification Policy）──
@@ -5521,7 +5536,9 @@ FR.update({
     "webui.policy_event_recovery": "Rétablissement",
     "webui.policy_event_collect_error": "Anomalie de collecte",
     "webui.policy_events_hint": "Risque de panne : les métriques clés de disponibilité (utilisation des connexions / espace libre des tablespaces / latence de réplication) se dégradent consécutivement et, par extrapolation linéaire, atteindront des seuils critiques (règle explicable, pas un modèle prédictif). Anomalie de collecte : instance accessible mais des problèmes SQL/droits rendent la collecte incomplète, ce n'est pas une panne de base de données. Le rétablissement est une option indépendante, envoyée uniquement pour les événements ayant déjà fait l'objet d'une notification d'anomalie.",
-    "webui.policy_groups_label": "Filtre d'environnement (sélection multiple ; rien coché = tous les environnements)",
+    "webui.policy_groups_label": "Filtre d'environnement (sélection multiple)",
+    "webui.policy_groups_all": "Tous les environnements (tout sélectionner)",
+    "webui.policy_groups_empty_error": "Veuillez sélectionner au moins un environnement",
     "webui.policy_confirm_label": "Confirmations d'anomalie consécutives",
     "webui.policy_confirm_hint": "Notifier la même alerte seulement après N cycles de collecte consécutifs anormaux, afin de filtrer les pics transitoires ; 1 = notification immédiate.",
     "webui.policy_repeat_label": "Intervalle de répétition (secondes)",

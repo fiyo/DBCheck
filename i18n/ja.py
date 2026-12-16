@@ -4007,6 +4007,23 @@ JA.update({
   "webui.screen_maint_filter": "メンテナンス",
   "webui.screen_maint_badge": "メンテナンス中",
   "webui.screen_maint_paused_badge": "監視停止",
+  # UI display preferences: dashboard title modes + sidebar brand area collapse
+  "webui.screen_ds_btn": "表示設定",
+  "webui.screen_ds_title": "表示設定",
+  "webui.screen_ds_tip": "ダッシュボードのタイトルとバージョンの表示方法を設定します。設定はこのブラウザに保存されます",
+  "webui.screen_ds_mode_label": "タイトルモード",
+  "webui.screen_ds_mode_original": "オリジナルブランド",
+  "webui.screen_ds_mode_generic": "汎用タイトル",
+  "webui.screen_ds_mode_custom": "カスタムタイトル",
+  "webui.screen_ds_mode_hidden": "タイトル非表示",
+  "webui.screen_ds_generic_title": "データベース監視ダッシュボード",
+  "webui.screen_ds_custom_label": "カスタムタイトル内容",
+  "webui.screen_ds_custom_ph": "社内ダッシュボードの名称を入力",
+  "webui.screen_ds_version_label": "バージョン番号を表示",
+  "webui.screen_ds_saved": "表示設定を保存しました",
+  "webui.screen_ds_reset": "表示設定を既定値に戻しました",
+  "webui.brand_collapse_tip": "ブランド領域を折りたたむ",
+  "webui.brand_expand_tip": "ブランド領域を展開",
 })
 
 # ── アカウントセキュリティ：強制パスワード変更/リセットページとポリシーヒント ──
@@ -5548,8 +5565,6 @@ JA.update({
   "webui.nav_search_ph": "メニュー検索…",
   "webui.nav_group_toggle": "カテゴリを展開または折りたたむ",
   "webui.nav_layout_reset": "デフォルトレイアウトに戻す",
-  "webui.brand_collapse_tip": "ブランド領域を折りたたむ",
-  "webui.brand_expand_tip": "ブランド領域を展開",
 })
 JA.update({
     # ── 告警通知策略（Alert Notification Policy）──
@@ -5571,7 +5586,9 @@ JA.update({
     "webui.policy_event_recovery": "復旧",
     "webui.policy_event_collect_error": "収集異常",
     "webui.policy_events_hint": "ダウンリスク：主要な可用性指標（接続使用率 / 表領域空き率 / レプリケーション遅延）が連続的に悪化し、線形外挿でクリティカル閾値に達すると判断された場合（説明可能なルール、予測モデルではありません）。収集異常：インスタンス自体は到達可能ですが、SQLや権限の問題で収集が不完全な状態であり、データベースダウンではありません。復旧は独立オプションで、異常通知が送信済みのイベントにのみ送信されます。",
-    "webui.policy_groups_label": "環境フィルター（複数選択、未チェック = 全環境）",
+    "webui.policy_groups_label": "環境フィルター（複数選択対応）",
+    "webui.policy_groups_all": "全環境（すべて選択）",
+    "webui.policy_groups_empty_error": "少なくとも1つの環境を選択してください",
     "webui.policy_confirm_label": "連続異常確認回数",
     "webui.policy_confirm_hint": "同じアラートがN回連続して異常だった場合のみ通知し、一時的な揺らぎを除外します。1 = 即時通知。",
     "webui.policy_repeat_label": "再通知間隔（秒）",
