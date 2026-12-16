@@ -5500,6 +5500,20 @@ KO.update({
     "webui.update_network_hint": "네트워크 오류: 온라인 버전을 가져올 수 없어 로컬 캐시 정보를 표시합니다 (나중에 다시 시도)",
 })
 
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+KO.update({
+  "webui.nav_group_workspace": "워크스페이스",
+  "webui.nav_group_assets": "자산 관리",
+  "webui.nav_group_monitor_alert": "모니터링 및 알람",
+  "webui.nav_group_inspection_diag": "점검 및 진단",
+  "webui.nav_group_backup_dr": "백업 및 재해복구",
+  "webui.nav_group_ai_ops": "AI 스마트 운영",
+  "webui.nav_group_automation": "자동화 운영",
+  "webui.nav_group_reports_templates": "리포트 및 템플릿",
+  "webui.nav_search_ph": "메뉴 검색…",
+  "webui.nav_group_toggle": "카테고리 펼치기 또는 접기",
+  "webui.nav_layout_reset": "기본 레이아웃 복원",
+})
 KO.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "알림 정책",
@@ -5564,4 +5578,10 @@ KO.update({
     'webui.donate_story_p4': '재활은 긴 달리기입니다. 수업, 평가, 오가는 길이 주마다 쌓입니다. 아이가 작은 것을 하나씩 배울 때마다 저는 더 확신합니다. 느려도 괜찮고, 계속 앞으로 가면 된다는 걸요. "매일이 조금씩 더 좋아진다"는 이 믿음이 이 프로젝트를 만드는 제 바탕이 되었습니다.',
     'webui.donate_story_line': '이것을 적은 이유는, 화면 너머에 진지함과 꾸준함의 힘을 늘 믿는 사람이 있다는 걸 알려 주기 위해서입니다. 그리고 지금 노력하는 당신도 자기 속도로 꾸준히 앞으로 나아가길, 점점 더 좋아지길 바랍니다.',
     'webui.donate_story_sign': '나날은 앞으로 가고, 코드는 자라고, 우리는 더 나은 자기가 되어 갑니다.',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+KO.update({
+  "webui.nav_search_noresult": "일치하는 메뉴를 찾을 수 없습니다",
 })

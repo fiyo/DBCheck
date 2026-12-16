@@ -5901,6 +5901,21 @@ EN.update({
     "webui.update_channel_hint": "No stable/preview split yet; both channels return the same result",
     "webui.update_network_hint": "Network error: online version unavailable, showing cached info (retry later)",
 })
+
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+EN.update({
+  "webui.nav_group_workspace": "Workspace",
+  "webui.nav_group_assets": "Asset Management",
+  "webui.nav_group_monitor_alert": "Monitoring & Alerts",
+  "webui.nav_group_inspection_diag": "Inspection & Diagnostics",
+  "webui.nav_group_backup_dr": "Backup & DR",
+  "webui.nav_group_ai_ops": "AI Smart Ops",
+  "webui.nav_group_automation": "Automation",
+  "webui.nav_group_reports_templates": "Reports & Templates",
+  "webui.nav_search_ph": "Search menus…",
+  "webui.nav_group_toggle": "Expand or collapse category",
+  "webui.nav_layout_reset": "Restore default layout",
+})
 EN.update({
     # ── Alert Notification Policy ──
     "webui.policy_title": "Alert Notification Policy",
@@ -5965,4 +5980,10 @@ EN.update({
     'webui.donate_story_p4': 'Recovery is a long run — sessions, assessments, commutes, week after week. Every small thing he learns convinces me more: it is fine to go slowly, as long as we keep moving forward. This belief, that each day can be a little better, became the foundation of how I build this project.',
     'webui.donate_story_line': 'I wrote this to tell you: on this side of the screen, someone still believes in the power of care and persistence. And may you, wherever you are in your journey, keep moving steadily forward at your own pace — and keep getting better.',
     'webui.donate_story_sign': 'Days move forward, code keeps growing, and we all become a little better.',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+EN.update({
+  "webui.nav_search_noresult": "No matching menus found",
 })

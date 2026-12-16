@@ -5967,3 +5967,24 @@ ZI.update({
     'webui.donate_story_line': '写下这些，是想告诉你：屏幕这头，有人始终相信认真和坚持的力量。也愿每一个正在努力的你，都在自己的节奏里稳步向前，越来越好。',
     'webui.donate_story_sign': '日子在向前，代码在生长，我们都在成为更好的自己。',
 })
+
+# ── 企业级导航菜单优化（2026-12-16）：分类名 / 快速搜索 / 品牌区 / 布局重置 ──
+ZI.update({
+  "webui.nav_group_workspace": "工作台",
+  "webui.nav_group_assets": "资产管理",
+  "webui.nav_group_monitor_alert": "监控与告警",
+  "webui.nav_group_inspection_diag": "巡检与诊断",
+  "webui.nav_group_backup_dr": "备份与容灾",
+  "webui.nav_group_ai_ops": "AI 智能运维",
+  "webui.nav_group_automation": "自动化运维",
+  "webui.nav_group_reports_templates": "报告与模板",
+  "webui.nav_search_ph": "搜索菜单…",
+  "webui.nav_group_toggle": "展开或折叠分类",
+  "webui.nav_layout_reset": "恢复默认布局",
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ZI.update({
+  "webui.nav_search_noresult": "未找到匹配的菜单",
+})

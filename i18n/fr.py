@@ -5502,6 +5502,20 @@ FR.update({
     "webui.update_network_hint": "Erreur réseau : version en ligne indisponible, affichage des informations en cache (réessayez plus tard)",
 })
 
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+FR.update({
+  "webui.nav_group_workspace": "Espace de travail",
+  "webui.nav_group_assets": "Gestion des actifs",
+  "webui.nav_group_monitor_alert": "Surveillance et alertes",
+  "webui.nav_group_inspection_diag": "Inspection et diagnostic",
+  "webui.nav_group_backup_dr": "Sauvegarde et PRA",
+  "webui.nav_group_ai_ops": "Ops intelligentes IA",
+  "webui.nav_group_automation": "Automatisation",
+  "webui.nav_group_reports_templates": "Rapports et modèles",
+  "webui.nav_search_ph": "Rechercher des menus…",
+  "webui.nav_group_toggle": "Déployer ou replier la catégorie",
+  "webui.nav_layout_reset": "Rétablir la disposition par défaut",
+})
 FR.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "Politique de notification d'alerte",
@@ -5566,4 +5580,10 @@ FR.update({
     'webui.donate_story_p4': 'La rééducation est une course de fond : séances, bilans, trajets, semaine après semaine. Chaque petite chose qu’il apprend me convainc davantage : aller lentement est acceptable, du moment qu’on avance. Cette conviction — que chaque jour peut être un peu meilleur — est devenue le fondement de mon travail sur ce projet.',
     'webui.donate_story_line': 'J’écris cela pour vous dire : de ce côté de l’écran, quelqu’un croit encore à la force du soin et de la persévérance. Puisse-t-il en aller de même pour vous : avancez à votre rythme, régulièrement, et allez toujours mieux.',
     'webui.donate_story_sign': 'Les jours avancent, le code grandit, et nous devenons tous un peu meilleurs.',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+FR.update({
+  "webui.nav_search_noresult": "Aucun menu correspondant trouvé",
 })

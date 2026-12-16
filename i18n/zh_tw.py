@@ -6004,6 +6004,21 @@ ZH_TW.update({
     "webui.update_channel_hint": "目前發行未區分正式/預覽，兩者結果相同",
     "webui.update_network_hint": "網路連線異常，暫時無法取得線上版本，目前顯示的是本機快取資訊（可稍後重試）",
 })
+
+# ── 企业级导航菜单优化（2026-12-16）：分类名 / 快速搜索 / 品牌区 / 布局重置 ──
+ZH_TW.update({
+  "webui.nav_group_workspace": "工作台",
+  "webui.nav_group_assets": "資產管理",
+  "webui.nav_group_monitor_alert": "監控與告警",
+  "webui.nav_group_inspection_diag": "巡檢與診斷",
+  "webui.nav_group_backup_dr": "備份與容災",
+  "webui.nav_group_ai_ops": "AI 智能運維",
+  "webui.nav_group_automation": "自動化運維",
+  "webui.nav_group_reports_templates": "報告與模板",
+  "webui.nav_search_ph": "搜索選單…",
+  "webui.nav_group_toggle": "展開或摺疊分類",
+  "webui.nav_layout_reset": "恢復默認佈局",
+})
 ZH_TW.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "告警通知策略",
@@ -6068,4 +6083,10 @@ ZH_TW.update({
     'webui.donate_story_p4': '康復是一場長跑，課程、評估、往返，一件件排進每一週。他每學會一件小事，都讓我更加確信：慢一點沒關係，只要一直在向前。這份「每天都在變好一點」的信念，也成了我做這個專案的底色。',
     'webui.donate_story_line': '寫下這些，是想告訴你：螢幕這頭，有人始終相信認真和堅持的力量。也願每一個正在努力的你，都在自己的節奏裡穩步向前，越來越好。',
     'webui.donate_story_sign': '日子在向前，程式碼在生長，我們都在成為更好的自己。',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ZH_TW.update({
+  "webui.nav_search_noresult": "未找到匹配的選單",
 })

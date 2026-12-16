@@ -5501,6 +5501,20 @@ ES.update({
     "webui.update_network_hint": "Error de red: versión en línea no disponible, mostrando información en caché (reintente más tarde)",
 })
 
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+ES.update({
+  "webui.nav_group_workspace": "Espacio de trabajo",
+  "webui.nav_group_assets": "Gestión de activos",
+  "webui.nav_group_monitor_alert": "Monitoreo y alertas",
+  "webui.nav_group_inspection_diag": "Inspección y diagnóstico",
+  "webui.nav_group_backup_dr": "Respaldo y DR",
+  "webui.nav_group_ai_ops": "Operaciones inteligentes con IA",
+  "webui.nav_group_automation": "Automatización",
+  "webui.nav_group_reports_templates": "Informes y plantillas",
+  "webui.nav_search_ph": "Buscar menús…",
+  "webui.nav_group_toggle": "Expandir o contraer categoría",
+  "webui.nav_layout_reset": "Restaurar diseño predeterminado",
+})
 ES.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "Política de notificación de alertas",
@@ -5565,4 +5579,10 @@ ES.update({
     'webui.donate_story_p4': 'La rehabilitación es una carrera de fondo: sesiones, evaluaciones, trayectos, semana tras semana. Cada pequeña cosa que aprende me convence más: está bien ir despacio, siempre que sigamos avanzando. Esta fe —que cada día puede ser un poco mejor— se convirtió en la base con la que construyo este proyecto.',
     'webui.donate_story_line': 'Escribo esto para decirte: al otro lado de la pantalla alguien sigue creyendo en la fuerza del esmero y la constancia. Y ojalá tú, dondequiera que estés, avances con firmeza a tu ritmo — y sigas mejorando.',
     'webui.donate_story_sign': 'Los días avanzan, el código crece y todos nos volvemos un poco mejores.',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+ES.update({
+  "webui.nav_search_noresult": "No se encontraron menús coincidentes",
 })

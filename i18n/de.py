@@ -5502,6 +5502,20 @@ DE.update({
     "webui.update_network_hint": "Netzwerkfehler: Online-Version nicht verfügbar, zwischengespeicherte Informationen werden angezeigt (später erneut versuchen)",
 })
 
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+DE.update({
+  "webui.nav_group_workspace": "Arbeitsbereich",
+  "webui.nav_group_assets": "Asset-Verwaltung",
+  "webui.nav_group_monitor_alert": "Monitoring & Alarme",
+  "webui.nav_group_inspection_diag": "Inspektion & Diagnose",
+  "webui.nav_group_backup_dr": "Backup & DR",
+  "webui.nav_group_ai_ops": "KI-Smart-Ops",
+  "webui.nav_group_automation": "Automatisierung",
+  "webui.nav_group_reports_templates": "Berichte & Vorlagen",
+  "webui.nav_search_ph": "Menüs durchsuchen…",
+  "webui.nav_group_toggle": "Kategorie expandieren oder einklappen",
+  "webui.nav_layout_reset": "Standardlayout wiederherstellen",
+})
 DE.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "Alarm-Benachrichtigungsrichtlinie",
@@ -5566,4 +5580,10 @@ DE.update({
     'webui.donate_story_p4': 'Förderung ist ein Langstreckenlauf — Stunden, Gutachten, Wege, Woche um Woche. Jede kleine Sache, die er lernt, überzeugt mich mehr: Langsam sein ist in Ordnung, solange wir vorwärtsgehen. Dieser Glaube, dass jeder Tag ein bisschen besser sein kann, wurde zum Fundament meiner Arbeit an diesem Projekt.',
     'webui.donate_story_line': 'Ich schreibe das, um dir zu sagen: Auf dieser Seite des Bildschirms glaubt jemand fest an die Kraft von Sorgfalt und Beharrlichkeit. Und mögest du, wo immer du gerade stehst, in deinem eigenen Tempo stetig vorangehen — und immer besser werden.',
     'webui.donate_story_sign': 'Die Tage gehen voran, der Code wächst — und wir alle werden ein bisschen besser.',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+DE.update({
+  "webui.nav_search_noresult": "Keine passenden Menüs gefunden",
 })

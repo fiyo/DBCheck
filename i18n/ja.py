@@ -5552,6 +5552,20 @@ JA.update({
     "webui.update_network_hint": "ネットワークエラー：オンライン版を取得できません。ローカルキャッシュを表示中（後で再試行）",
 })
 
+# ── Enterprise navigation menu optimization (2026-12-16): category names / quick search / brand area / layout reset ──
+JA.update({
+  "webui.nav_group_workspace": "ワークスペース",
+  "webui.nav_group_assets": "アセット管理",
+  "webui.nav_group_monitor_alert": "モニタリングとアラート",
+  "webui.nav_group_inspection_diag": "巡回点検と診断",
+  "webui.nav_group_backup_dr": "バックアップとDR",
+  "webui.nav_group_ai_ops": "AIスマート運用",
+  "webui.nav_group_automation": "自動化運用",
+  "webui.nav_group_reports_templates": "レポートとテンプレート",
+  "webui.nav_search_ph": "メニュー検索…",
+  "webui.nav_group_toggle": "カテゴリを展開または折りたたむ",
+  "webui.nav_layout_reset": "デフォルトレイアウトに戻す",
+})
 JA.update({
     # ── 告警通知策略（Alert Notification Policy）──
     "webui.policy_title": "アラート通知ポリシー",
@@ -5616,4 +5630,10 @@ JA.update({
     'webui.donate_story_p4': '療育は長い道のりです。授業、評価、往復が週ごとに積み重なります。彼が小さなことを一つ覚えるたび、私はさらに確信します。遅くてもいい、前に進み続ければいいのだと。「毎日が少しずつ良くなる」というこの信念が、このプロジェクトを作る私の土台になりました。',
     'webui.donate_story_line': 'これを書いたのは、画面の向こうに、真剣さと積み重ねの力を信じ続けている人がいると伝えたかったからです。そして、頑張っているあなたも、自分のペースで着実に前へ進み、ますます良くなっていきますように。',
     'webui.donate_story_sign': '日々は前へ進み、コードは育ち、私たちはより良い自分になっていく。',
+})
+
+
+# 搜索无匹配空状态提示（企业级导航优化 2026-12-16）
+JA.update({
+  "webui.nav_search_noresult": "一致するメニューが見つかりません",
 })
