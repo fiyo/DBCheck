@@ -1,0 +1,17 @@
+- generic [ref=f1e2]:
+  - heading "修改密码" [level=1] [ref=f1e3]
+  - paragraph [ref=f1e4]: 检测到当前为首次登录或密码已超出有效期，请先设置新密码后再使用系统。
+  - generic [ref=f1e5]: 密码要求：至少 12 位、含大写字母、含小写字母、含数字、不能与最近 5 次使用的密码相同。
+  - generic [ref=f1e6]:
+    - generic [ref=f1e7]:
+      - generic [ref=f1e8]: 当前密码
+      - textbox [ref=f1e9]: operator123
+    - generic [ref=f1e10]:
+      - generic [ref=f1e11]: 新密码
+      - textbox [ref=f1e12]: Ops@2026Test1
+    - generic [ref=f1e13]:
+      - generic [ref=f1e14]: 确认新密码
+      - textbox [ref=f1e15]: Ops@2026Test1
+    - button "确认修改" [disabled] [ref=f1e16]
+  - generic [ref=f1e17]: 密码修改成功，正在进入系统…
+  - generic [ref=f1e18] [cursor=pointer]: 返回登录页

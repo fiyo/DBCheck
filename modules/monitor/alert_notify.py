@@ -19,7 +19,8 @@
 - events       多选事件编码：warn / crit / down_risk / down / recovery /
                collect_error（与大屏状态码一致，不另造级别）
 - groups       环境过滤：production / test / development（数据源真实
-               group 字段；空 = 全部环境）
+               group 字段）。默认显式全选全部环境；旧版空列表（空 = 全部
+               环境）在读取时预转换为显式全选，保证升级后告警不漏发。
 - confirm_count        连续异常确认次数（防抖，默认 1 = 立即通知）
 - repeat_interval_s    持续异常重复通知间隔秒（默认 0 = 不重复）
 - down_confirm_count   宕机事件独立确认次数（默认 1，重大故障不被普通

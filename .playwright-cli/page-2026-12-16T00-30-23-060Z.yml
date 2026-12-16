@@ -1,0 +1,61 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - img "RaccoonX Logo" [ref=e7]
+        - generic [ref=e8]: RaccoonX
+        - generic [ref=e9]: 小浣熊智能数据库巡检平台
+        - generic [ref=e10]: 让数据库运维 可知 · 可控 · 可防
+      - generic [ref=e11]:
+        - generic [ref=e19]:
+          - generic [ref=e20]: 智能巡检
+          - generic [ref=e21]: 一键体检数据库健康状态
+        - generic [ref=e27]:
+          - generic [ref=e28]: AI 诊断
+          - generic [ref=e29]: 大模型驱动的智能分析
+        - generic [ref=e34]:
+          - generic [ref=e35]: 实时监控
+          - generic [ref=e36]: 慢查询与连接实时追踪
+        - generic [ref=e43]:
+          - generic [ref=e44]: 监控大屏
+          - generic [ref=e45]: 多数据源指标一屏统览
+    - generic [ref=e47]:
+      - generic [ref=e48]: 欢迎回来
+      - generic [ref=e49]: 登录以开始您的数据库巡检之旅
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]: 用户名
+          - textbox "用户名" [ref=e53]:
+            - /placeholder: 请输入用户名
+            - text: admin
+        - generic [ref=e54]:
+          - generic [ref=e55]: 密码
+          - textbox "密码" [ref=e56]:
+            - /placeholder: 请输入密码
+            - text: admin123
+          - button "显示密码" [ref=e57] [cursor=pointer]
+        - generic [ref=e61]: 用户名或密码错误
+        - button "登 录" [active] [ref=e62] [cursor=pointer]
+      - generic [ref=e63]: v26.12.15.0 · RaccoonX © 2026
+  - generic [ref=e64]:
+    - combobox "Language" [ref=e65] [cursor=pointer]:
+      - option "中文" [selected]
+      - option "English"
+      - option "繁體中文"
+      - option "日本語"
+      - option "한국어"
+      - option "Español"
+      - option "Français"
+      - option "Deutsch"
+      - option "Русский"
+    - combobox "选择主题" [ref=e66] [cursor=pointer]:
+      - option "深海青绿" [selected]
+      - option "极简素白"
+      - option "浣熊琥珀"
+      - option "晨曦琥珀"
+      - option "玄溟深蓝"
+      - option "墨玉翠影"
+      - option "钛银冷灰"
+      - option "影青浮玉"
+      - option "云钛凝霜"
+      - option "丹霞绯紫"

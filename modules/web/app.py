@@ -6769,6 +6769,25 @@ def monitor_screen_page():
     S['f_maint'] = _t('webui.screen_maint_filter', default='维护')
     S['maint_badge'] = _t('webui.screen_maint_badge', default='维护中')
     S['maint_paused_badge'] = _t('webui.screen_maint_paused_badge', default='监控停用')
+    # UI 显示偏好：大屏标题显示设置（四种标题模式 + 版本号独立显隐）。
+    # 文案走 i18n，缺键时中文兜底（同 issue #77 惯例），兼容未更新的语言包。
+    for _ds_k, _ds_d in (
+        ('ds_btn', '显示设置'),
+        ('ds_title', '显示设置'),
+        ('ds_tip', '配置大屏标题与版本号的显示方式，设置自动保存到本机浏览器'),
+        ('ds_mode_label', '标题模式'),
+        ('ds_mode_original', '原始品牌'),
+        ('ds_mode_generic', '通用标题'),
+        ('ds_mode_custom', '自定义标题'),
+        ('ds_mode_hidden', '隐藏标题'),
+        ('ds_generic_title', '数据库监控大屏'),
+        ('ds_custom_label', '自定义标题内容'),
+        ('ds_custom_ph', '输入企业内部监控大屏名称'),
+        ('ds_version_label', '显示版本号'),
+        ('ds_saved', '显示设置已保存'),
+        ('ds_reset', '已恢复默认显示设置'),
+    ):
+        S[_ds_k] = _t('webui.screen_' + _ds_k, default=_ds_d)
     return render_template('monitor_screen.html', version=__version__, S=S)
 
 @app.route('/api/dashboard/overview', methods=['GET'])
