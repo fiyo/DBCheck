@@ -784,12 +784,50 @@
   #th-msg { font-size: 12px; min-height: 16px; margin-top: 10px; }
   #th-msg.ok { color: var(--ok); }
   #th-msg.err { color: var(--crit); }
+  /* ── 显示设置抽屉（标题模式 / 版本号显隐）：与阈值设置抽屉同风格，全部走主题 CSS 变量 ── */
+  #ds-overlay {
+    position: fixed; inset: 0; background: var(--scrim);
+    display: none; z-index: 50;
+  }
+  #ds-overlay.show { display: block; }
+  #ds-panel {
+    position: fixed; top: 50%; right: 0; transform: translateY(-50%);
+    width: 360px; max-width: 92vw; max-height: 86vh; overflow-y: auto;
+    background: var(--panel); border-left: 1px solid var(--border);
+    box-shadow: -10px 0 30px rgba(0,0,0,.4); z-index: 51;
+    padding: 16px 16px 20px; color: var(--tx);
+  }
+  #ds-panel h2 { font-size: 15px; margin: 0 0 4px; }
+  #ds-panel .th-tip { font-size: 11px; color: var(--tx2); margin: 0 0 14px; }
+  .ds-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ds-mode {
+    display: flex; align-items: center; gap: 7px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 12.5px; color: var(--tx);
+    transition: border-color .15s ease;
+  }
+  .ds-mode:hover { border-color: var(--accent); }
+  .ds-mode input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .ds-custom-input {
+    width: 100%; box-sizing: border-box; background: var(--bg); color: var(--tx);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 13px;
+  }
+  .ds-custom-input:focus { outline: none; border-color: var(--accent); }
+  .ds-custom-input:disabled { opacity: .55; cursor: not-allowed; }
+  .ds-check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--tx); cursor: pointer; }
+  .ds-check input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+  #ds-msg { font-size: 12px; min-height: 16px; margin-top: 10px; }
+  #ds-msg.ok { color: var(--ok); }
+  #ds-msg.err { color: var(--crit); }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo"><b>RaccoonX</b><span>{{ S.subtitle }} · {{ version }}</span></div>
+  <div class="logo" id="screen-logo">
+    <b id="screen-logo-brand">RaccoonX</b>
+    <span id="screen-logo-sub"><span id="screen-logo-subtitle">{{ S.subtitle }}</span><span id="screen-logo-version"> · {{ version }}</span></span>
+  </div>
   <div class="kpis">
     <div class="kpi ok" title="{{ S.k_online }}"><div class="v" id="k-online">–</div><div class="l">{{ S.k_online }}</div></div>
     <div class="kpi warn" title="{{ S.k_warn }}"><div class="v" id="k-warn">–</div><div class="l">{{ S.k_warn }}</div></div>
@@ -807,6 +845,7 @@
     <select class="theme-select-screen" id="theme-select" onchange="setTheme(this.value)" title="{{ S.theme_select_title }}" aria-label="{{ S.theme_select_title }}">
       {% for tk in S.theme_order %}<option value="{{ tk }}">{{ S.theme_labels[tk] }}</option>{% endfor %}
     </select>
+    <button class="hdr-btn" id="btn-ds" onclick="openDisplaySettings()" title="{{ S.ds_btn }}" aria-label="{{ S.ds_btn }}">{{ S.ds_btn }}</button>
     <button class="hdr-btn" id="btn-fs" onclick="toggleFs()">{{ S.btn_fs }}</button>
     <button class="hdr-btn" id="btn-th" onclick="openSettings()" title="{{ S.th_tip }}">{{ S.th_btn }}</button>
     <button class="hdr-btn" id="btn-hist" onclick="toggleHistory()" title="{{ S.hist_tip }}">{{ S.hist_btn }}</button>
@@ -945,6 +984,34 @@
       <button class="primary" onclick="saveThresholds()">{{ S.th_save }}</button>
     </div>
     <div id="th-msg"></div>
+  </div>
+</div>
+
+<div id="ds-overlay" onclick="if(event.target===this)closeDisplaySettings()">
+  <div id="ds-panel">
+    <h2>{{ S.ds_title }}</h2>
+    <p class="th-tip">{{ S.ds_tip }}</p>
+    <div class="th-group">
+      <div class="th-glabel">{{ S.ds_mode_label }}</div>
+      <div class="ds-modes">
+        <label class="ds-mode"><input type="radio" name="ds-title-mode" value="original" onchange="dsSyncFromForm()" checked><span>{{ S.ds_mode_original }}</span></label>
+        <label class="ds-mode"><input type="radio" name="ds-title-mode" value="generic" onchange="dsSyncFromForm()"><span>{{ S.ds_mode_generic }}</span></label>
+        <label class="ds-mode"><input type="radio" name="ds-title-mode" value="custom" onchange="dsSyncFromForm()"><span>{{ S.ds_mode_custom }}</span></label>
+        <label class="ds-mode"><input type="radio" name="ds-title-mode" value="hidden" onchange="dsSyncFromForm()"><span>{{ S.ds_mode_hidden }}</span></label>
+      </div>
+    </div>
+    <div class="th-group">
+      <div class="th-glabel">{{ S.ds_custom_label }}</div>
+      <input id="ds-custom-input" class="ds-custom-input" type="text" maxlength="40" placeholder="{{ S.ds_custom_ph }}" oninput="dsSyncFromForm()">
+    </div>
+    <div class="th-group">
+      <label class="ds-check"><input type="checkbox" id="ds-version-check" onchange="dsSyncFromForm()" checked> {{ S.ds_version_label }}</label>
+    </div>
+    <div class="th-actions">
+      <button onclick="resetDisplaySettings()">{{ S.th_reset }}</button>
+      <button class="primary" onclick="saveDisplaySettings()">{{ S.th_save }}</button>
+    </div>
+    <div id="ds-msg"></div>
   </div>
 </div>
 
@@ -3313,6 +3380,106 @@ function resetThresholds(){
   saveThresholds();
 }
 
+/* ── 显示设置抽屉：标题模式（original/generic/custom/hidden）+ 版本号独立显隐 ──
+   配置全部存 localStorage（本机浏览器独立，不影响其他用户的偏好），刷新/重新登录/
+   程序重启后自动恢复；仅控制视觉元素显示方式，不触及数据采集、实时刷新、实例
+   状态、告警及 SLA 统计逻辑。 */
+var DS_MODE_KEY = 'dbcheck-screen-title-mode';
+var DS_CUSTOM_KEY = 'dbcheck-screen-title-custom';
+var DS_VERSION_KEY = 'dbcheck-screen-version-visible';
+var DS_TITLE_LIMIT = 40;
+var DS_MODES = ['original', 'generic', 'custom', 'hidden'];
+/* 记录原始品牌文字，切回「原始品牌」模式时原样恢复（不改项目原始名称与默认 Logo） */
+var DS_ORIG_BRAND = (function(){
+  var el = document.getElementById('screen-logo-brand');
+  return el ? el.textContent : 'RaccoonX';
+})();
+function dsReadState(){
+  var mode = 'original', custom = '', showVersion = true;
+  try {
+    var m = localStorage.getItem(DS_MODE_KEY);
+    if (DS_MODES.indexOf(m) >= 0) mode = m;
+    custom = (localStorage.getItem(DS_CUSTOM_KEY) || '').trim().slice(0, DS_TITLE_LIMIT);
+    showVersion = localStorage.getItem(DS_VERSION_KEY) !== '0';
+  } catch(e){}
+  return { mode: mode, custom: custom, showVersion: showVersion };
+}
+function dsApply(st){
+  var logo = document.getElementById('screen-logo');
+  if (!logo) return;
+  var brand = document.getElementById('screen-logo-brand');
+  var subtitle = document.getElementById('screen-logo-subtitle');
+  var ver = document.getElementById('screen-logo-version');
+  if (st.mode === 'hidden') { logo.style.display = 'none'; return; }  // 隐藏标题：左上角整区让位，KPI 卡片自动填充
+  logo.style.display = '';
+  if (ver) ver.style.display = st.showVersion ? '' : 'none';          // 版本号独立显隐
+  if (st.mode === 'generic') {
+    if (brand) brand.textContent = S.ds_generic_title || '数据库监控大屏';
+    if (subtitle) subtitle.style.display = 'none';                    // 通用模式不展示额外平台视觉品牌
+  } else if (st.mode === 'custom') {
+    // 自定义标题经 textContent 赋值，天然 HTML 转义，防 XSS 注入
+    if (brand) brand.textContent = st.custom || S.ds_generic_title || '数据库监控大屏';
+    if (subtitle) subtitle.style.display = 'none';
+  } else {  // original：恢复原始 RaccoonX 品牌与平台副标题
+    if (brand) brand.textContent = DS_ORIG_BRAND;
+    if (subtitle) subtitle.style.display = '';
+  }
+}
+function dsSyncCustomEnabled(){
+  var modeEl = document.querySelector('input[name="ds-title-mode"]:checked');
+  var input = document.getElementById('ds-custom-input');
+  if (input) input.disabled = !(modeEl && modeEl.value === 'custom');
+}
+function dsSyncFromForm(){
+  var modeEl = document.querySelector('input[name="ds-title-mode"]:checked');
+  var mode = modeEl ? modeEl.value : 'original';
+  if (DS_MODES.indexOf(mode) < 0) mode = 'original';
+  var customEl = document.getElementById('ds-custom-input');
+  var custom = customEl ? String(customEl.value || '').trim().slice(0, DS_TITLE_LIMIT) : '';
+  var verEl = document.getElementById('ds-version-check');
+  var st = { mode: mode, custom: custom, showVersion: verEl ? !!verEl.checked : true };
+  try {
+    localStorage.setItem(DS_MODE_KEY, st.mode);
+    localStorage.setItem(DS_CUSTOM_KEY, st.custom);
+    localStorage.setItem(DS_VERSION_KEY, st.showVersion ? '1' : '0');
+  } catch(e){}
+  dsSyncCustomEnabled();
+  dsApply(st);  // 改动即时生效并持久化，无需先按保存
+  return st;
+}
+function openDisplaySettings(){
+  var st = dsReadState();
+  var modeEl = document.querySelector('input[name="ds-title-mode"][value="' + st.mode + '"]');
+  if (modeEl) modeEl.checked = true;
+  var customEl = document.getElementById('ds-custom-input');
+  if (customEl) customEl.value = st.custom;
+  var verEl = document.getElementById('ds-version-check');
+  if (verEl) verEl.checked = st.showVersion;
+  dsSyncCustomEnabled();
+  var msg = document.getElementById('ds-msg'); msg.textContent = ''; msg.className = '';
+  document.getElementById('ds-overlay').classList.add('show');
+}
+function closeDisplaySettings(){
+  document.getElementById('ds-overlay').classList.remove('show');
+}
+function saveDisplaySettings(){
+  dsSyncFromForm();
+  var msg = document.getElementById('ds-msg');
+  msg.textContent = S.ds_saved || '显示设置已保存'; msg.className = 'ok';
+  setTimeout(closeDisplaySettings, 900);
+}
+function resetDisplaySettings(){
+  var modeEl = document.querySelector('input[name="ds-title-mode"][value="original"]');
+  if (modeEl) modeEl.checked = true;
+  var customEl = document.getElementById('ds-custom-input');
+  if (customEl) customEl.value = '';
+  var verEl = document.getElementById('ds-version-check');
+  if (verEl) verEl.checked = true;
+  dsSyncFromForm();  // 恢复默认并持久化：原始品牌模式 + 显示版本号
+  var msg = document.getElementById('ds-msg');
+  msg.textContent = S.ds_reset || '已恢复默认显示设置'; msg.className = 'ok';
+}
+
 /* ── 历史回放（P2-4）：仅回放非敏感指标快照 ── */
 var historyMode = false;
 var histFrom = 0, histTo = 0, histAt = 0;
@@ -3412,6 +3579,8 @@ try { groupFilter = localStorage.getItem(GROUP_STORAGE_KEY) || ''; } catch(e) {}
 /* issue #77：恢复矩阵轮播开关；悬停/页面隐藏暂停；容器尺寸变化时重算每屏容量 */
 try { matrixAuto = localStorage.getItem(MX_AUTO_KEY) === '1'; } catch(e){}
 syncMatrixAutoBtn();
+/* 启动即恢复显示设置：标题模式 / 自定义标题 / 版本号显隐（localStorage 持久化，仅影响视觉） */
+try { dsApply(dsReadState()); } catch(e){}
 (function bindMatrixCarousel(){
   var vp = document.getElementById('matrix-viewport');
   if (vp){
