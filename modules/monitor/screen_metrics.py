@@ -107,6 +107,24 @@ OB_STAT_SQL_LOCAL = (
     "WHERE stat_id IN (40000,40002,40004,40006,40008,30005,50008,50009) "
     "AND class < 1000 GROUP BY stat_id"
 )
+# 部分 OB 版本的 sysstat 无 class 列（或字典视图只在 oceanbase 库下可见），
+# 上面两条会因「unknown column class」同时失败，导致大屏 QPS/TPS 恒为空。
+# collect_extra 按 ob_stat → ob_stat_local → 下列候选逐级降级，口径不变。
+OB_STAT_SQL_NO_CLASS = (
+    "SELECT stat_id, SUM(value) AS value FROM gv$sysstat "
+    "WHERE stat_id IN (40000,40002,40004,40006,40008,30005,50008,50009) "
+    "GROUP BY stat_id"
+)
+OB_STAT_SQL_LOCAL_NO_CLASS = (
+    "SELECT stat_id, SUM(value) AS value FROM v$sysstat "
+    "WHERE stat_id IN (40000,40002,40004,40006,40008,30005,50008,50009) "
+    "GROUP BY stat_id"
+)
+OB_STAT_SQL_SCHEMA_QUALIFIED = (
+    "SELECT stat_id, SUM(value) AS value FROM oceanbase.v$sysstat "
+    "WHERE stat_id IN (40000,40002,40004,40006,40008,30005,50008,50009) "
+    "GROUP BY stat_id"
+)
 # OB 租户 information_schema.tables 的 data_length/index_length 在未 ANALYZE 前
 # 常为 NULL，SUM 全 NULL 会把 total_mb 变 None（前端显示 0），COALESCE 加固
 OB_TBS_SQL = (
@@ -495,6 +513,9 @@ def collect_extra(engine, instance_id, db_type):
     if sqls and normalize_db_type(db_type) == 'oceanbase':
         # OceanBase（MySQL 租户）：计数器换 OB 原生 v$sysstat，容量查询 COALESCE 加固
         sqls = dict(sqls, ob_stat=OB_STAT_SQL, ob_stat_local=OB_STAT_SQL_LOCAL,
+                    ob_stat_no_class=OB_STAT_SQL_NO_CLASS,
+                    ob_stat_local_no_class=OB_STAT_SQL_LOCAL_NO_CLASS,
+                    ob_stat_schema=OB_STAT_SQL_SCHEMA_QUALIFIED,
                     tbs=OB_TBS_SQL)
     counters, extras = {}, {'tbs': None, 'repl_lag_s': None, 'lock_waits': None,
                             # RAC / ADG 身份与配对（仅 oracle family 填充，其余保持 None）
@@ -530,7 +551,8 @@ def collect_extra(engine, instance_id, db_type):
             # counters 键名复用 _rate 的既有组合：
             #   QPS ← 'questions'；TPS ← 'com_commit'+'com_rollback'；
             #   缓存命中 ← 'hit'/'hit_base'（_commit_snap 直接算百分比）
-            rows = q('ob_stat') or q('ob_stat_local')
+            rows = (q('ob_stat') or q('ob_stat_local') or q('ob_stat_no_class')
+                    or q('ob_stat_local_no_class') or q('ob_stat_schema'))
             st = {}
             for r in rows or []:
                 sid = int(_num(_find_key(r, 'stat_id'), -1))

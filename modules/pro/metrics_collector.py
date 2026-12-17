@@ -101,6 +101,18 @@ COUNTER_KEYS = {
     # DM8 计数器名不固定，速率在深采中按 dm_ 前缀动态处理
 }
 
+# MySQL 协议系 SHOW GLOBAL STATUS 计数器：MySQL / TiDB / OceanBase MySQL 租户共用。
+# OB 与 MySQL 同协议，性能曲线必须走同一套 canonical 键（queries / bytes_* /
+# connections / ...），_compute_rates 才能差出 rate_* 供首页吞吐图渲染。
+MYSQL_STATUS_KEYS = (
+    'queries', 'threads_connected', 'threads_running', 'slow_queries',
+    'aborted_connects', 'bytes_received', 'bytes_sent', 'connections',
+    'threads_created',
+)
+# OB 4.x MySQL 租户的累计请求数常用 Questions / Com_query 命名；
+# Com_commit + Com_rollback 是 MySQL 标准事务计数器，作为 ob_tps 兜底源。
+MYSQL_STATUS_QPS_ALIASES = ('questions', 'com_query')
+
 # ── 首页深采 SQL（供 JDBC 批量子进程一次性带入）──────────────
 # oracle_jdbc / uxdb_jdbc 的首页深采原本要单独 spawn 一个 jdbc_metrics_cli
 # 子进程，与大屏的 jdbc_collect_cli 批量子进程重复。统一采集器现在把这些
@@ -730,16 +742,16 @@ class MetricsCollector:
             return {'deep_error': str(e)[:200]}
         return {}
 
+    @staticmethod
+    def _mysql_status_metrics(status: dict) -> dict:
+        """SHOW GLOBAL STATUS 原始 dict → canonical 计数器键（MySQL 协议系共用）。"""
+        return {k: status[k] for k in MYSQL_STATUS_KEYS if k in status}
+
     def _collect_mysql(self, conn) -> dict:
-        m = {}
         cur = conn.cursor()
         cur.execute("SHOW GLOBAL STATUS")
         status = {str(r[0]).lower(): _to_num(r[1]) for r in cur.fetchall()}
-        for k in ('queries', 'threads_connected', 'threads_running', 'slow_queries',
-                  'aborted_connects', 'bytes_received', 'bytes_sent', 'connections',
-                  'threads_created'):
-            if k in status:
-                m[k] = status[k]
+        m = self._mysql_status_metrics(status)
         # 主从延迟
         try:
             cur.execute("SHOW SLAVE STATUS")
@@ -755,30 +767,40 @@ class MetricsCollector:
         return m
 
     def _collect_oceanbase(self, conn) -> dict:
-        """OceanBase MySQL 租户深采：兼容 MySQL 计数器 + 补充 OB 原生 GV$OB_* 监控指标。
+        """OceanBase MySQL 租户深采：以 MySQL 协议计数器为主口径，叠加 OB 原生指标。
 
-        设计文档 §3.2 / PRD OB-P0-07 要求返回基于 GV$OB_* 的监控指标，键至少包含：
+        OB MySQL 租户与 MySQL 同协议，性能曲线必须与 MySQL 同口径（SHOW GLOBAL
+        STATUS 的 queries / bytes_* / connections / threads_*），_compute_rates
+        才有累计计数器可差分出 rate_*，首页吞吐图不会误报「暂不支持深采」。
+        OB 原生 GV$OB_* / v$sysstat 视图在不同版本与租户权限下不一定可达，只作
+        增强与兜底；每条查询独立 try/except，绝不因单条视图失败中断整个深采。
+
+        设计文档 §3.2 / PRD OB-P0-07 要求的 OB 原生键仍全部保留：
             qps / tps / active_sessions / memstore_water_level /
-            latency_ms / sysstat / processlist
-        同时保留 SHOW GLOBAL STATUS 兼容逻辑（queries/threads_connected/...），
-        供向后兼容。每条 GV$OB 查询独立 try/except，视图不存在/列缺失/权限不足
-        均落入安全默认值（0 / 0.0 / {} / []），绝不让单条视图查询失败导致整个函数抛异常。
+            sysstat / processlist
+        注意：本函数绝不写 latency_ms —— 该键由通用 TCP 探针提供（与 MySQL 同
+        口径），OB 原生 SQL 平均耗时另存 ob_sql_rt_ms，避免用 0.0 覆盖真实延迟。
         """
         m = {}
         cur = conn.cursor()
 
-        # ── 1) SHOW GLOBAL STATUS 兼容逻辑（向后兼容）──
+        # ── 1) MySQL 兼容口径：SHOW GLOBAL STATUS（与 _collect_mysql 同源）──
         status = {}
         try:
             cur.execute("SHOW GLOBAL STATUS")
             status = {str(r[0]).lower(): _to_num(r[1]) for r in cur.fetchall()}
-            for k in ('queries', 'threads_connected', 'threads_running', 'slow_queries',
-                      'aborted_connects', 'bytes_received', 'bytes_sent', 'connections',
-                      'threads_created'):
-                if k in status:
-                    m[k] = status[k]
         except Exception:
             pass
+        m.update(self._mysql_status_metrics(status))
+        # 累计计数器别名归一：OB 常以 Questions / Com_query 提供累计请求数
+        if not m.get('queries'):
+            for alias in MYSQL_STATUS_QPS_ALIASES:
+                if alias in status:
+                    m['queries'] = status[alias]
+                    break
+        # TPS 兜底：MySQL 标准事务计数器（OB 原生 ob_tps 可用时由 4b) 覆盖）
+        if 'com_commit' in status or 'com_rollback' in status:
+            m['ob_tps'] = status.get('com_commit', 0) + status.get('com_rollback', 0)
 
         # ── 2) active_sessions：GV$OB_PROCESSLIST COUNT(*)（映射为 active_sessions）──
         # 同时覆盖 threads_connected（更贴近 OB 真实会话模型，向后兼容）。
@@ -819,40 +841,53 @@ class MetricsCollector:
             m['sysstat'] = {}
 
         # ── 4b) OB 原生 QPS/TPS/缓存命中计数器（stat_id 跨版本稳定，口径同 OCP）──
-        # OB 的 SHOW GLOBAL STATUS 不提供 Queries/Com_commit/Com_rollback，
-        # 速率图（rate_*）必须以 v$sysstat 计数器为源：
+        # 部分 OB 版本的 SHOW GLOBAL STATUS 不提供 Queries/Com_* 累计计数器，
+        # 此时速率图（rate_*）必须落到 v$sysstat 计数器：
         #   ob_qps = 40000 select + 40002 insert + 40004 replace + 40006 update
         #            + 40008 delete；ob_tps = 30005 transaction_count；
         #   buffer_cache_hit_pct = 50008 hit / (50008 + 50009 miss)
-        try:
-            _OB_STAT_IDS = '40000,40002,40004,40006,40008,30005,50008,50009'
+        # 视图名 / class 列 / 租户权限跨版本差异较大，逐个候选尝试：
+        # gv$sysstat（全 observer）→ v$sysstat（本机）→ 无 class 条件 → oceanbase 库前缀。
+        _OB_STAT_IDS = '40000,40002,40004,40006,40008,30005,50008,50009'
+        _OB_STAT_SQLS = (
+            "SELECT stat_id, SUM(value) FROM gv$sysstat WHERE stat_id IN (%s) "
+            "AND class < 1000 GROUP BY stat_id" % _OB_STAT_IDS,
+            "SELECT stat_id, SUM(value) FROM v$sysstat WHERE stat_id IN (%s) "
+            "AND class < 1000 GROUP BY stat_id" % _OB_STAT_IDS,
+            "SELECT stat_id, value FROM v$sysstat WHERE stat_id IN (%s)" % _OB_STAT_IDS,
+            "SELECT stat_id, value FROM oceanbase.v$sysstat "
+            "WHERE stat_id IN (%s)" % _OB_STAT_IDS,
+        )
+        st = {}
+        for sql in _OB_STAT_SQLS:
             try:
-                cur.execute(
-                    "SELECT stat_id, SUM(value) FROM gv$sysstat "
-                    "WHERE stat_id IN (%s) AND class < 1000 GROUP BY stat_id" % _OB_STAT_IDS)
+                cur.execute(sql)
+                rows = cur.fetchall() or []
+                if not rows:
+                    continue
+                cand = {}
+                for row in rows:
+                    if row and len(row) >= 2:
+                        try:
+                            cand[int(_to_num(row[0]))] = _to_num(row[1])
+                        except (TypeError, ValueError):
+                            continue
+                if cand:
+                    st = cand
+                    break
             except Exception:
-                cur.execute(
-                    "SELECT stat_id, SUM(value) FROM v$sysstat "
-                    "WHERE stat_id IN (%s) AND class < 1000 GROUP BY stat_id" % _OB_STAT_IDS)
-            st = {}
-            for row in cur.fetchall():
-                if row and len(row) >= 2:
-                    try:
-                        st[int(_to_num(row[0]))] = _to_num(row[1])
-                    except (TypeError, ValueError):
-                        continue
-            if st:
-                m['ob_qps'] = sum(st.get(i, 0) for i in (40000, 40002, 40004, 40006, 40008))
-                m['ob_tps'] = st.get(30005, 0)
-                c_hit, c_miss = st.get(50008), st.get(50009)
-                if c_hit is not None and c_miss is not None and (c_hit + c_miss) > 0:
-                    m['buffer_cache_hit_pct'] = round(c_hit / (c_hit + c_miss) * 100.0, 1)
-                # SHOW GLOBAL STATUS 缺 queries 时用 OB 原生 SQL 计数兜底，
-                # 保证 rate_queries（吞吐图主序列）在 OB 上可用
-                if not m.get('queries'):
-                    m['queries'] = m['ob_qps']
-        except Exception:
-            pass
+                continue
+        if st:
+            m['ob_qps'] = sum(st.get(i, 0) for i in (40000, 40002, 40004, 40006, 40008))
+            if st.get(30005):
+                m['ob_tps'] = st[30005]
+            c_hit, c_miss = st.get(50008), st.get(50009)
+            if c_hit is not None and c_miss is not None and (c_hit + c_miss) > 0:
+                m['buffer_cache_hit_pct'] = round(c_hit / (c_hit + c_miss) * 100.0, 1)
+            # MySQL 兼容口径无 queries 时用 OB 原生 SQL 计数兜底，
+            # 保证 rate_queries（吞吐图主序列）在 OB 上仍有累计源可差分
+            if not m.get('queries'):
+                m['queries'] = m['ob_qps']
 
         # ── 5) memstore_water_level：GV$OB_MEMSTORE 水位百分比 ──
         try:
@@ -876,24 +911,28 @@ class MetricsCollector:
         except Exception:
             m['memstore_water_level'] = 0.0
 
-        # ── 6) latency_ms：GV$OB_SERVER_STAT 的 RPC/SQL 平均延迟（ms）──
+        # ── 6) OB 原生 SQL 平均耗时（ms）：GV$OB_SERVER_STAT ──
+        # 绝不复用 latency_ms 键：latency_ms 是通用 TCP 探针的 RTT（与 MySQL
+        # 同口径，见 collect_one），此前 OB 视图不可达时写入 0.0 覆盖探针值，
+        # 导致「响应延迟」图恒为一条贴 0 的直线。独立键并存，互不覆盖。
         try:
             cur.execute(
                 "SELECT SQL_RT, RPC_RT, AVG_RPC_TIME, SQL_PROCESS_RT "
                 "FROM GV$OB_SERVER_STAT"
             )
             rows = cur.fetchall()
-            latency = 0.0
+            sql_rt = 0.0
             if rows and rows[0] is not None:
                 first = rows[0]
                 for idx in range(min(len(first), 4)):
                     v = _to_num(first[idx])
                     if v > 0:
-                        latency = float(v)
+                        sql_rt = float(v)
                         break
-            m['latency_ms'] = latency
+            if sql_rt > 0:
+                m['ob_sql_rt_ms'] = sql_rt
         except Exception:
-            m['latency_ms'] = 0.0
+            pass
 
         # ── 7) qps / tps：单点快照无时间差，缺速率上下文默认 0.0；
         #        优先从 GV$SYSSTAT 查询/事务类累计计数器取值（生产环境真实速率

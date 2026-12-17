@@ -27498,7 +27498,7 @@ function renderMonitorCharts() {
   const titleLT = document.getElementById('monitor-latency-title');
 
   // 深采检测：历史快照中是否出现过深采指标键
-  const DEEP_PREFIXES = ['rate_', 'threads_connected', 'numbackends', 'user_sessions',
+  const DEEP_PREFIXES = ['rate_', 'ob_', 'threads_connected', 'numbackends', 'user_sessions',
     'active_sessions', 'total_connections', 'connections', 'total_sessions', 'threads_running',
     'sessions_running', 'mssql_', 'ora_', 'dm_'];
   function hasDeep() {
