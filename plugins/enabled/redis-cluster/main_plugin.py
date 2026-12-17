@@ -153,6 +153,9 @@ class RedisClusterInspector(RedisCommonMixin, BaseInspectionEngine):
             return False, version
         except Exception as e:
             return False, str(e)
+        finally:
+            # #104：连通性探测也要及时释放 Redis Cluster 会话
+            self.disconnect()
 
     # ════════════════════════════════════════════════
     # 模板 / 章节（兜底）

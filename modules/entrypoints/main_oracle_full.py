@@ -173,13 +173,38 @@ def _get_oracle_conn_thunk_first(dsn, user, password, mode=None,
         else:
             return _odb.connect(user=user, password=password, dsn=_real_dsn)
 
+    def _register_and_return(conn):
+        """#104：把 Oracle 会话 + SSH 隧道登记到巡检作用域，异常路径兜底释放。
+
+        single_inspection 正常路径会自行 conn.close()/ssh_tunnel.close()，此处
+        的 disconnect 是幂等重复关闭，用于采集阶段抛异常、进程内未走到收尾时
+        由 inspection_session_scope 在任务边界统一释放，不留下库端空挂会话。
+        """
+        class _OracleSession:
+            def disconnect(self):
+                try: conn.close()
+                except Exception: pass
+                if _tunnel is not None:
+                    try: _tunnel.close()
+                    except Exception: pass
+        try:
+            from modules.inspection.engine import register_session
+            register_session(_OracleSession())
+        except Exception:
+            pass
+        return conn, _tunnel
+
     # ── 第一次尝试：thin mode ──
     try:
-        return _do_connect(), _tunnel
+        return _register_and_return(_do_connect())
     except Exception as e:
         err_str = str(e)
         # thin mode 失败：DPY-3010（11g 不支持）/ DPY-3016（缺少 cryptography 包）→ fallback 到 thick mode
         if 'DPY-3010' not in err_str and 'DPY-3016' not in err_str:
+            # #104：thin 失败直接抛出时，已建立的 SSH 隧道也必须关闭
+            if _tunnel is not None:
+                try: _tunnel.close()
+                except Exception: pass
             raise
         # thin mode 不支持 Oracle 11g 及以下 / 缺少依赖包 → fallback 到 thick mode
         print("  ⚠️  thin mode 不可用（%s），切换到 thick mode..." % ('Oracle 11g 及以下' if 'DPY-3010' in err_str else '缺少 cryptography 依赖'))
@@ -198,6 +223,10 @@ def _get_oracle_conn_thunk_first(dsn, user, password, mode=None,
                 _odb.init_oracle_client(lib_dir=lib_dir)
                 print("  ✅ thick mode 已启用")
             except Exception as init_err:
+                # #104：thick 初始化失败也要关闭已建立的 SSH 隧道
+                if _tunnel is not None:
+                    try: _tunnel.close()
+                    except Exception: pass
                 raise Exception(
                     f'thick mode 初始化失败，Oracle Client 库加载异常。\n'
                     f'库目录: {lib_dir}\n'
@@ -237,14 +266,22 @@ def _get_oracle_conn_thunk_first(dsn, user, password, mode=None,
                     '  2. 安装到 /usr/lib/oracle/instantclient\n'
                     '  3. 运行 ldconfig 后重试巡检'
                 )
+            # #104：缺 Oracle Client 提前失败，隧道同样不能留
+            if _tunnel is not None:
+                try: _tunnel.close()
+                except Exception: pass
             raise Exception(
                 f'未检测到 Oracle Instant Client，无法连接 Oracle 11g。\n\n{_help}'
             )
 
     # ── 第二次尝试：thick mode 重连 ──
     try:
-        return _do_connect(), _tunnel
+        return _register_and_return(_do_connect())
     except Exception as e:
+        # #104：thick 重连失败不能把隧道留着
+        if _tunnel is not None:
+            try: _tunnel.close()
+            except Exception: pass
         raise Exception(f'Oracle thick mode 连接失败: {e}') from e
 
 try:

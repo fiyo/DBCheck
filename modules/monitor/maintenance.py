@@ -51,6 +51,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import contextlib
 from datetime import datetime
 
 # 与 sla_store 一致的状态常量语义（本模块只引用，不重复定义采集状态）
@@ -86,11 +87,21 @@ class MaintenanceStore:
         self._last_purge = 0.0
         self._init_db()
 
+    @contextlib.contextmanager
     def _conn(self):
+        """连接上下文：保留 sqlite3 with 的 commit/rollback 语义，并关闭连接（#104）。"""
         c = sqlite3.connect(self.db_path, check_same_thread=False)
-        c.execute('PRAGMA journal_mode=WAL')
-        c.row_factory = sqlite3.Row
-        return c
+        try:
+            c.execute('PRAGMA journal_mode=WAL')
+            c.row_factory = sqlite3.Row
+            yield c
+            c.commit()
+        except Exception:
+            try: c.rollback()
+            except Exception: pass
+            raise
+        finally:
+            c.close()
 
     def _init_db(self):
         with self._conn() as c:

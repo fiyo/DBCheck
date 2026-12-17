@@ -41,6 +41,9 @@ import io
 import json
 import platform
 import getpass
+import functools
+import contextlib
+import threading
 
 try:
     import psutil
@@ -54,6 +57,68 @@ except ImportError:
 
 # ── 巡检「章节可选」共享过滤 helper（逻辑单点）────────────────────────────
 from modules.inspection.chapter_filter import build_chapter_filter_sql
+
+
+def close_inspection_session(obj):
+    """尽力释放巡检建立的连接会话（#104 统一收口）。
+
+    巡检入口的 getData() 返回形态不统一：多数是带 ``.inspector`` 的
+    CompatWrapper，部分是插件 inspector 本身，个别是只暴露 conn 属性的旧对象。
+    所有调用方（Web 手动巡检、定时巡检、CLI runner）在 finally 里调用本函数，
+    保证成功、失败、中止、超时路径都关闭目标库连接、游标与 SSH 隧道。
+    幂等、吞掉关闭异常，绝不影响巡检结果或错误上报。
+    """
+    if obj is None:
+        return
+    _insp = getattr(obj, 'inspector', None)
+    if _insp is None:
+        _insp = getattr(obj, '_inspector', None)
+    _target = _insp if _insp is not None and hasattr(_insp, 'disconnect') else obj
+    _disc = getattr(_target, 'disconnect', None)
+    if callable(_disc):
+        try:
+            _disc()
+            return
+        except Exception:
+            pass
+    # 兜底：无 disconnect 的旧对象，逐个关闭其游标/连接属性
+    for _attr in ('cursor', 'conn', 'conn_db', 'conn_db2'):
+        _c = getattr(_target, _attr, None)
+        _close = getattr(_c, 'close', None)
+        if callable(_close):
+            try:
+                _close()
+            except Exception:
+                pass
+
+
+# ── 巡检会话作用域（#104 统一平面层）────────────────────────────────────
+# 定时巡检一次任务可能经多个入口（getData / 插件 inspector / runner）建立多条
+# 连接；调用方只需在任务边界包一层 inspection_session_scope()，作用域退出时
+# 统一关闭本线程内登记的全部会话，避免逐个驱动/入口补 finally 挂一漏万。
+_SESSION_LOCAL = threading.local()
+
+
+def register_session(obj):
+    """把巡检会话登记到当前线程的 inspection_session_scope 作用域。"""
+    _stack = getattr(_SESSION_LOCAL, 'stack', None)
+    if _stack is not None and obj is not None:
+        _stack.append(obj)
+
+
+@contextlib.contextmanager
+def inspection_session_scope():
+    """上下文管理器：退出（含异常 / 中止 / 超时）时关闭本作用域全部会话。"""
+    _stack = []
+    _prev = getattr(_SESSION_LOCAL, 'stack', None)
+    _SESSION_LOCAL.stack = _stack
+    try:
+        yield
+    finally:
+        _SESSION_LOCAL.stack = _prev
+        for _obj in _stack:
+            close_inspection_session(_obj)
+        _stack.clear()
 
 
 class InspectionTemplateUnavailableError(RuntimeError):
@@ -111,6 +176,7 @@ class RemoteSystemInfoCollector:
         if self.ssh_client:
             try: self.ssh_client.close()
             except Exception: pass
+            finally: self.ssh_client = None
     
     def _run(self, cmd):
         stdin, stdout, stderr = self.ssh_client.exec_command(cmd, timeout=20)
@@ -661,6 +727,7 @@ class BaseInspectionEngine:
         self.output_file = None
         self._safe_errors = []  # 记录安全跳过的章节及原因
         self._query_errors = {}  # {q_key: 友好错误描述}，渲染时使用
+        self._connected_version = ''  # connect() 返回值缓存，供重复调用时复用（#104）
         
         try:
             from i18n import get_lang, t as _t
@@ -692,6 +759,64 @@ class BaseInspectionEngine:
                 f"经 {self.ssh_info.get('ssh_host')}）：{_te}"
             )
     
+    def __init_subclass__(cls, **kwargs):
+        """统一接管所有子类 connect()：连接生命周期收拢到基类平面（#104）。
+
+        巡检入口的 getData() 已先 connect()，基类 collect_data() 又 connect() 一次，
+        旧行为会覆盖 self.conn/self.cursor 让第一条连接成为库端空挂会话。此处把
+        子类 connect 包装成幂等：已有连接直接复用并回放版本号；新建失败时立即
+        disconnect() 清理半开连接与 SSH 隧道，避免异常路径泄漏会话。
+        12 个内置入口与全部插件巡检器都继承本基类，无需逐个驱动打补丁。
+        """
+        super().__init_subclass__(**kwargs)
+        _orig = cls.__dict__.get('connect')
+        if _orig is None or getattr(_orig, '_dbcheck_managed_connect', False):
+            return
+
+        @functools.wraps(_orig)
+        def _managed_connect(self, *args, **kwargs):
+            if getattr(self, 'conn', None) is not None:
+                return True, getattr(self, '_connected_version', '')
+            try:
+                _ok, _version = _orig(self, *args, **kwargs)
+            except Exception:
+                # 子类 connect 抛异常时也可能已建连（版本查询失败等），必须兜底关闭
+                self.disconnect()
+                raise
+            if _ok:
+                self._connected_version = _version
+                register_session(self)
+            else:
+                self.disconnect()
+            return _ok, _version
+
+        _managed_connect._dbcheck_managed_connect = True
+        cls.connect = _managed_connect
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.disconnect()
+        return False
+
+    def __del__(self):
+        """最后防线：调用方漏写 finally 时，对象析构即关闭会话（#104）。
+
+        CPython（含打包版）引用计数下，run_* / getData 返回的 inspector 在函数
+        返回瞬间析构；此处幂等 disconnect，覆盖未来新增的、未显式释放的调用点。
+        显式 finally 仍是主路径，本方法只做兜底，绝不吞业务异常。
+        """
+        try:
+            self.disconnect()
+        except Exception:
+            pass
+
+    def reconnect(self):
+        """强制重建连接（仅断线重连场景使用，常规路径一律用幂等 connect）。"""
+        self.disconnect()
+        return self.connect()
+
     @staticmethod
     def _classify_sql_error(item_name, err_str):
         """将 SQL 执行错误分类为友好描述"""
@@ -735,10 +860,12 @@ class BaseInspectionEngine:
             self._ssh_tunnel = None
 
     def disconnect(self):
-        """关闭数据库连接与 SSH 隧道（如有）。
+        """关闭数据库连接与 SSH 隧道（如有）。幂等，异常路径可安全重复调用。
 
         子类若有自己的 disconnect（如显式关闭游标/连接），应在末尾调用
         ``self._close_ssh_tunnel()`` 以复用隧道关闭逻辑。
+        关闭后必须把 conn/cursor 置空，否则幂等 connect 包装会误判「仍有连接」、
+        上层 finally 重复调用也会持有已关闭的会话句柄（#104）。
         """
         try:
             _cur = getattr(self, 'cursor', None)
@@ -747,18 +874,30 @@ class BaseInspectionEngine:
                     _cur.close()
                 except Exception:
                     pass
-        except Exception:
-            pass
-        try:
             _conn = getattr(self, 'conn', None)
             if _conn is not None:
                 try:
                     _conn.close()
                 except Exception:
                     pass
-        except Exception:
-            pass
-        self._close_ssh_tunnel()
+            # Redis / MongoDB 等插件把会话放在 self.client 而不是 self.conn，
+            # 统一平面一并关闭，避免「其它数据源」被漏掉（#104）。
+            _client = getattr(self, 'client', None)
+            _client_close = getattr(_client, 'close', None)
+            if callable(_client_close):
+                try:
+                    _client_close()
+                except Exception:
+                    pass
+        finally:
+            try:
+                self.cursor = None
+                self.conn = None
+                self._connected_version = ''
+                if hasattr(self, 'client'):
+                    self.client = None
+            finally:
+                self._close_ssh_tunnel()
     
     def get_template_id(self):
         """获取模板 ID - 优先使用用户显式指定的 _template_id，否则根据 db_type 自动查询"""
@@ -771,13 +910,15 @@ class BaseInspectionEngine:
             if not os.path.exists(_db_path):
                 return None
             _conn = sqlite3.connect(_db_path)
-            _cur = _conn.cursor()
-            _cur.execute(
-                "SELECT id FROM inspection_template WHERE db_type=? ORDER BY is_default DESC, id LIMIT 1",
-                (self.db_type,))
-            row = _cur.fetchone()
-            _conn.close()
-            return row[0] if row else None
+            try:
+                _cur = _conn.cursor()
+                _cur.execute(
+                    "SELECT id FROM inspection_template WHERE db_type=? ORDER BY is_default DESC, id LIMIT 1",
+                    (self.db_type,))
+                row = _cur.fetchone()
+                return row[0] if row else None
+            finally:
+                _conn.close()
         except Exception:
             return None
     
@@ -805,6 +946,7 @@ class BaseInspectionEngine:
         # 2. 加载 SQL 模板（从 inspection.db 或内置）
         sql_dict = {}  # {query_key: sql_text}
         cfg = None     # 兼容 configparser（仅当 sql_templates 非空时使用）
+        conn_db = None  # 本地模板库连接：异常路径也必须关（#104）
         try:
             if not sql_templates or sql_templates == '':
                 # 从 inspection.db 加载查询，直接用 dict 存储，避免 configparser 解析问题
@@ -873,7 +1015,6 @@ class BaseInspectionEngine:
                             except Exception:
                                 pass
                         sql_dict[name] = sql_clean
-                conn_db.close()
             else:
                 # 兼容模式：外部传入 INI 字符串时用 configparser
                 cfg = configparser.RawConfigParser()
@@ -885,6 +1026,10 @@ class BaseInspectionEngine:
             import traceback; traceback.print_exc()
             # 与缺库同语义：模板不可用必须让任务失败，不能产出空报告。
             raise InspectionTemplateUnavailableError(f"加载巡检 SQL 模板失败: {e}") from e
+        finally:
+            if conn_db is not None:
+                try: conn_db.close()
+                except Exception: pass
 
         # 2.5 子类 SQL 定制钩子（如 TiDB 覆盖 MySQL 不兼容的查询）
         self._customize_queries(sql_dict)
@@ -918,6 +1063,7 @@ class BaseInspectionEngine:
 
         # 4. 执行所有 SQL（容错执行器，单个失败不中断）
         _prog_prefix = self._t(f'{self.db_type}_progress_prefix', default='dm8_progress_prefix')
+        cursor = None
         try:
             cursor = self.conn.cursor()
             # IvorySQL/PG: 延迟检测 pg_stat_statements 扩展是否可用
@@ -957,9 +1103,13 @@ class BaseInspectionEngine:
                 result = self._execute_query_safe(cursor, clean_sql, item_name=name)
                 self.context[name] = result.get('data', [])
                 time.sleep(0.03)
-            cursor.close()
         except Exception as e:
             print(self._t(f'{self.db_type}_query_loop_fail', default='dm8_query_loop_fail').format(e=e))
+        finally:
+            # 查询循环异常/模板报错时同样要释放游标，不能只靠 try 尾部（#104）
+            if cursor is not None:
+                try: cursor.close()
+                except Exception: pass
 
         # MySQL / MariaDB: 从 cache_hit_ratio / cache_hit_requests 计算缓冲池命中率
         # SHOW GLOBAL STATUS LIKE 返回 Variable_name / Value 两列（所有 MySQL / MariaDB 版本兼容）
@@ -1008,12 +1158,16 @@ class BaseInspectionEngine:
                     password=self.ssh_info.get('ssh_password'), key_file=self.ssh_info.get('ssh_key_file'),
                     enable_ebpf=self.ssh_info.get('ssh_ebpf', True)
                 )
-                if collector.connect():
-                    system_info = collector.get_system_info()
-                    system_info['_is_target_server'] = True
-                else:
-                    # SSH 连接失败：不再回退到本机采集，避免把巡检工具所在主机误报为目标库主机
-                    print(self._t(f'{self.db_type}_ssh_conn_fail_skip', default='dm8_ssh_conn_fail_skip'))
+                try:
+                    if collector.connect():
+                        system_info = collector.get_system_info()
+                        system_info['_is_target_server'] = True
+                    else:
+                        # SSH 连接失败：不再回退到本机采集，避免把巡检工具所在主机误报为目标库主机
+                        print(self._t(f'{self.db_type}_ssh_conn_fail_skip', default='dm8_ssh_conn_fail_skip'))
+                finally:
+                    # 远程系统信息采集结束立即断开 SSH，避免每轮巡检残留连接（#104）
+                    collector.disconnect()
             if system_info is None:
                 # 未启用「查询服务器」或 SSH 连接失败：不采集任何系统资源，
                 # 报告中不展示、也不告警本机磁盘与内存（与本次巡检目标无关）。
@@ -1239,6 +1393,7 @@ class BaseInspectionEngine:
     # ── 辅助方法（所有数据库共用）───────────────────────
     def _load_chapters_from_db(self):
         """从 inspection.db 加载章节结构"""
+        _conn = None
         try:
             _db_path = str(paths.resolve(paths.INSPECTION_DB, PROJECT_ROOT / 'data' / 'inspection.db'))
             if not os.path.exists(_db_path):
@@ -1292,6 +1447,10 @@ class BaseInspectionEngine:
             print("[WARN] 加载章节结构失败: %s" % e)
             self.context['_chapters'] = []
             return []
+        finally:
+            if _conn is not None:
+                try: _conn.close()
+                except Exception: pass
     
     def _execute_query_safe(self, cursor, sql, item_name=""):
         """安全执行 SQL — 报错时 rollback 当前事务，防止 PostgreSQL 级联失败

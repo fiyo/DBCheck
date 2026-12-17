@@ -85,6 +85,15 @@ class SQLServerInspector(BaseInspectionEngine):
                 return True, ver
             except Exception as e:
                 last_err = str(e)
+                # #104：本轮驱动可能已建连，只是 @@VERSION 查询失败；重试前
+                # 必须关闭，否则旧连接被 self.conn 覆盖后成为库端空挂会话。
+                try:
+                    if self.conn is not None:
+                        self.conn.close()
+                except Exception:
+                    pass
+                self.conn = None
+                self.cursor = None
                 continue
         return False, f"无法连接 SQL Server：已尝试的驱动均失败。系统已安装 ODBC 驱动：{', '.join(installed_drivers) if installed_drivers else '无'}。最后错误：{last_err}。请确认驱动已正确安装（下载：https://learn.microsoft.com/zh-cn/sql/connect/odbc/download-odbc-driver-for-sql-server）"
 

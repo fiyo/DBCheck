@@ -123,6 +123,9 @@ class RedisInspector(RedisCommonMixin, BaseInspectionEngine):
             return False, version
         except Exception as e:
             return False, str(e)
+        finally:
+            # #104：连通性探测也要及时释放 Redis 会话
+            self.disconnect()
 
     # ════════════════════════════════════════════════
     # 模板 / 章节（兜底：真正报告走 inspection.db 模板）

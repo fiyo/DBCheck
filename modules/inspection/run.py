@@ -796,9 +796,11 @@ def run_config_baseline(db_info, db_type, output_format='txt'):
     # 导入配置基线模块
     sys.path.insert(0, SCRIPT_DIR)
     from modules.inspection.config_baseline import get_config_baseline, format_config_baseline_report, generate_config_baseline_pdf_report    
-    # 执行配置基线检查
-    report = get_config_baseline(db_type, conn)
-    conn.close()
+    # 执行配置基线检查（#104：异常路径也要关闭会话）
+    try:
+        report = get_config_baseline(db_type, conn)
+    finally:
+        conn.close()
     
     if output_format == 'pdf':
         file_name = f"{db_label}配置基线报告_{db_info['label']}_{timestamp}.pdf"
@@ -867,9 +869,11 @@ def run_index_health(db_info, db_type, output_format='txt'):
     sys.path.insert(0, SCRIPT_DIR)
     from modules.inspection.index_health import get_index_health, format_index_health_report, generate_index_health_pdf_report
     
-    # 执行索引健康分析
-    report = get_index_health(db_type, conn)
-    conn.close()
+    # 执行索引健康分析（#104：异常路径也要关闭会话）
+    try:
+        report = get_index_health(db_type, conn)
+    finally:
+        conn.close()
     
     if output_format == 'pdf':
         file_name = f"{db_label}索引健康分析_{db_info['label']}_{timestamp}.pdf"

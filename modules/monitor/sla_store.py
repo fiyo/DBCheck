@@ -38,6 +38,7 @@ import re
 import sqlite3
 import threading
 import time
+import contextlib
 
 from modules.core import paths
 
@@ -132,10 +133,20 @@ class SLAStore:
         self._init_db()
         self._load_last()
 
+    @contextlib.contextmanager
     def _conn(self):
+        """连接上下文：保留 sqlite3 with 的 commit/rollback 语义，并关闭连接（#104）。"""
         c = sqlite3.connect(self.db_path, check_same_thread=False)
-        c.execute('PRAGMA journal_mode=WAL')
-        return c
+        try:
+            c.execute('PRAGMA journal_mode=WAL')
+            yield c
+            c.commit()
+        except Exception:
+            try: c.rollback()
+            except Exception: pass
+            raise
+        finally:
+            c.close()
 
     def _init_db(self):
         with self._conn() as c:

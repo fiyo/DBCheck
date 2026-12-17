@@ -30,6 +30,15 @@ from modules.driver_registry import JDBC_PLUGIN_TO_CATALOG, resolve_jdbc_driver_
 # 注册表：分派令牌 → 连接串模板
 # 模板占位符：{host} {port} {db} {service} {server}；None/空 的段自动回退默认
 # ═══════════════════════════════════════════════════════════════════════════
+# MySQL 协议系 JDBC 类型：统一补 connectTimeout/socketTimeout（#104）。
+# GBase 8a MPP 以 MySQL 协议（默认 5258）接入，通常登记为 mysql/tidb/oceanbase，
+# 因此这些类型必须自带超时，否则巡检子进程挂住时库端会话一直不释放。
+MYSQL_JDBC_TIMEOUT_TYPES = frozenset({
+    'mysql', 'mariadb', 'tidb', 'oceanbase', 'tdsqlc', 'tdsqlc_mysql',
+})
+# DriverManager 全局登录超时（秒），覆盖 JPype / jaydebeapi 两种模式的全部驱动。
+JDBC_LOGIN_TIMEOUT_S = 15
+
 JDBC_PROFILES: Dict[str, Dict[str, Any]] = {
     'oracle_jdbc': {
         'driver_class': 'oracle.jdbc.driver.OracleDriver',
@@ -459,6 +468,21 @@ def build_jdbc_url(
         encrypt='true' if encrypt else 'false',
         trust='true' if trust_server_certificate else 'false',
     )
+
+    # #104：MySQL 协议系（含 GBase 8a 以 MySQL 协议接入时登记的 mysql/tidb/
+    # oceanbase）默认没有 JDBC 超时参数，网络半通或库端会话卡住时 JDBC 调用
+    # 可无限挂起，连接既不会报错也不会被关闭，库端会话一直空挂到 wait_timeout。
+    # 统一补 connectTimeout/socketTimeout（毫秒），只作用于程序自动生成的 URL；
+    # 用户在数据源里手填的 jdbc_url 走上面的原样透传分支，不被改写。
+    if db_type in MYSQL_JDBC_TIMEOUT_TYPES:
+        _ct_ms = max(1000, int(extra.get('connect_timeout_s') or 10) * 1000)
+        _st_ms = max(1000, int(extra.get('socket_timeout_s') or 60) * 1000)
+        _sep = '&' if '?' in _url else '?'
+        if 'connectTimeout=' not in _url:
+            _url += f'{_sep}connectTimeout={_ct_ms}'
+            _sep = '&'
+        if 'socketTimeout=' not in _url:
+            _url += f'{_sep}socketTimeout={_st_ms}'
     return _url
 
 
@@ -878,6 +902,7 @@ def open_jdbc_connection(
     try:
         import jpype
         _dm = jpype.JClass('java.sql.DriverManager')
+        _set_jdbc_login_timeout(_dm)
         _dm.registerDriver(jpype.JClass(_driver_class)())
     except Exception:  # noqa: BLE001
         pass
@@ -939,6 +964,19 @@ def _jdbc_error_result(
                   'driver_class': driver_class, 'mode': mode}
 
 
+def _set_jdbc_login_timeout(driver_manager: Any) -> None:
+    """给 DriverManager 设置全局登录超时（#104）。
+
+    多数 JDBC 驱动会读取 DriverManager.getLoginTimeout() 作为 connect 阶段上限；
+    不设置时，对端不响应会让 getConnection 无限挂起，连接既建不成也关不掉，
+    最终变成库端空挂会话。设置失败（个别驱动/JVM 限制）不影响正常建连。
+    """
+    try:
+        driver_manager.setLoginTimeout(JDBC_LOGIN_TIMEOUT_S)
+    except Exception:
+        pass
+
+
 def _open_jpype_connection(
     db_type: str,
     url: str,
@@ -983,6 +1021,7 @@ def _open_jpype_connection(
         #    registerDriver 显式注册（DriverManager 内部 addIfAbsent 幂等），
         #    对自带静态注册的官方驱动（Oracle/SQLServer/Db2/CH）无副作用。
         from java.sql import DriverManager
+        _set_jdbc_login_timeout(DriverManager)
         _driver = jpype.JClass(_driver_class)()
         DriverManager.registerDriver(_driver)
         from java.util import Properties as _JProps

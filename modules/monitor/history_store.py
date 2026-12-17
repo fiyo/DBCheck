@@ -31,6 +31,7 @@ import time
 import json
 import threading
 import sqlite3
+import contextlib
 from collections import deque
 
 from modules.core import paths
@@ -113,10 +114,24 @@ class HistoryStore:
         self._thread = threading.Thread(target=self._flush_loop, daemon=True)
         self._thread.start()
 
+    @contextlib.contextmanager
     def _conn(self):
+        """连接上下文：保留 sqlite3 with 的 commit/rollback 语义，并关闭连接。
+
+        #104：sqlite3 原生 ``with conn`` 只提交事务、不 close；此前每轮 flush
+        都新建连接却从不释放，属于本地句柄泄漏（虽非目标库会话，仍需及时关闭）。
+        """
         c = sqlite3.connect(self.db_path, check_same_thread=False)
-        c.execute('PRAGMA journal_mode=WAL')
-        return c
+        try:
+            c.execute('PRAGMA journal_mode=WAL')
+            yield c
+            c.commit()
+        except Exception:
+            try: c.rollback()
+            except Exception: pass
+            raise
+        finally:
+            c.close()
 
     def _init_db(self):
         with self._conn() as c:

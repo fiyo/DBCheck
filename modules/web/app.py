@@ -1731,6 +1731,12 @@ def run_inspection_task(task_id, db_info, inspector_name, template_id=None, chap
     _emit('log', {'msg': _t(cfg['log_start_key']).format(ts=_ts())})
     _emit('inspection_step', {'step': 0, 'msg': _t('webui.log_connecting').format(ts=_ts(), host=db_info['ip'], port=db_info['port'])})
 
+    data = None  # 巡检会话句柄：finally 统一释放，避免异常路径泄漏（#104）
+    # #104：手动巡检同样是任务边界，作用域内登记的所有会话（含 Oracle
+    # single_inspection 内部的裸连接 + SSH 隧道）在退出时统一释放。
+    from modules.inspection.engine import inspection_session_scope
+    _session_scope = inspection_session_scope()
+    _session_scope.__enter__()
     try:
         # 插件类型：使用动态导入的模块
         if cfg.get('module'):
@@ -2055,6 +2061,19 @@ def run_inspection_task(task_id, db_info, inspector_name, template_id=None, chap
             task['status'] = 'error'
             task['error_msg'] = str(e)
         print(f"[巡检] ===== 巡检任务结束（异常）：{_insp_name} ({_insp_host}) db_type={db_type} =====", flush=True)
+    finally:
+        # #104：无论成功 / 失败 / 中止，都要关闭 getData() 建立的目标库会话、
+        # 游标与 SSH 隧道；此前只有子进程退出时才由 OS 关 socket，库端会话
+        # 会一直空挂到 wait_timeout（常为 8h），定时巡检按周期累积直到占满。
+        try:
+            from modules.inspection.engine import close_inspection_session
+            close_inspection_session(data)
+        except Exception as _ce:
+            print(f"[巡检] 释放巡检会话失败: {_ce}", flush=True)
+        try:
+            _session_scope.__exit__(None, None, None)
+        except Exception as _se:
+            print(f"[巡检] 释放巡检会话作用域失败: {_se}", flush=True)
 # ── 配置基线检查任务 ────────────────────────────────────────
 def run_config_task(task_id, db_info, output_format='txt'):
     """配置基线检查 Web UI 任务"""
@@ -2108,8 +2127,11 @@ def run_config_task(task_id, db_info, output_format='txt'):
         _emit('log', {'msg': f"[{_ts()}] Connected to {db_label}, analyzing configuration..."})
 
         from modules.inspection.config_baseline import get_config_baseline, format_config_baseline_report
-        report = get_config_baseline(db_type, conn)
-        conn.close()
+        # #104：基线分析抛异常时也必须关闭目标库会话
+        try:
+            report = get_config_baseline(db_type, conn)
+        finally:
+            conn.close()
 
         _emit('log', {'msg': f"[{_ts()}] Generating {output_format.upper()} report..."})
 
@@ -2199,8 +2221,11 @@ def run_index_task(task_id, db_info, output_format='txt'):
         _emit('log', {'msg': f"[{_ts()}] Connected to {db_label}, analyzing indexes..."})
 
         from modules.inspection.index_health import get_index_health, format_index_health_report
-        report = get_index_health(db_type, conn)
-        conn.close()
+        # #104：索引分析抛异常时也必须关闭目标库会话
+        try:
+            report = get_index_health(db_type, conn)
+        finally:
+            conn.close()
 
         _emit('log', {'msg': f"[{_ts()}] Generating {output_format.upper()} report..."})
 
@@ -2495,11 +2520,15 @@ def test_sqlserver_connection(host, port, user, password, database='master'):
     try:
         from modules.entrypoints.main_sqlserver import SQLServerInspector
         inspector = SQLServerInspector(host, int(port), user, password, database)
-        ok, ver = inspector.connect()
-        if ok:
-            return True, ver
-        else:
-            return False, ver
+        try:
+            ok, ver = inspector.connect()
+            if ok:
+                return True, ver
+            else:
+                return False, ver
+        finally:
+            # #104：连通性探测也必须立即释放目标库会话
+            inspector.disconnect()
     except Exception as e:
         return False, str(e)
 
@@ -2656,8 +2685,13 @@ def test_plugin_connection(db_type, host, port, user, password, **kwargs):
             try:
                 instance = plugin_class(host, port, user, password, service_name)
                 if hasattr(instance, 'connect'):
-                    ok, msg = instance.connect()
-                    return ok, msg
+                    try:
+                        ok, msg = instance.connect()
+                        return ok, msg
+                    finally:
+                        # #104：插件连通性探测结束即关闭会话
+                        from modules.inspection.engine import close_inspection_session
+                        close_inspection_session(instance)
                 else:
                     return False, f'插件 {db_type} 的主类没有 connect 方法'
             except Exception as e:

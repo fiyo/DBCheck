@@ -170,6 +170,9 @@ class MongodbInspector(BaseInspectionEngine):
             return False, version
         except Exception as e:
             return False, str(e)
+        finally:
+            # #104：连通性探测也要及时释放 MongoClient 会话
+            self.disconnect()
 
     @staticmethod
     def _safe_uri(uri: str) -> str:

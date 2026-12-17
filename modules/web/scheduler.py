@@ -234,22 +234,30 @@ def _run_plugin_inspection(db_info, inspector_name, ssh_info):
         database=database,
         ssh_info=ssh_info
     )
-    ok, msg = inspector.connect()
-    if not ok:
-        raise RuntimeError('插件数据库连接失败: %s' % msg)
+    try:
+        ok, msg = inspector.connect()
+        if not ok:
+            raise RuntimeError('插件数据库连接失败: %s' % msg)
 
-    inspector.collect_data()
+        inspector.collect_data()
 
-    # Generate output filename consistent with built-in runners
-    from datetime import datetime
-    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
-    safe_label = ''.join(c if c.isalnum() or c in '-_' else '_' for c in (db_info.get('label') or db_type))
-    output_dir = str(paths.REPORTS_DIR)
-    os.makedirs(output_dir, exist_ok=True)
-    ofile = os.path.join(output_dir, '%s_%s_%s.docx' % (db_type, safe_label, ts))
+        # Generate output filename consistent with built-in runners
+        from datetime import datetime
+        ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+        safe_label = ''.join(c if c.isalnum() or c in '-_' else '_' for c in (db_info.get('label') or db_type))
+        output_dir = str(paths.REPORTS_DIR)
+        os.makedirs(output_dir, exist_ok=True)
+        ofile = os.path.join(output_dir, '%s_%s_%s.docx' % (db_type, safe_label, ts))
 
-    report_file = inspector.generate_report(ofile, inspector_name)
-    return report_file
+        report_file = inspector.generate_report(ofile, inspector_name)
+        return report_file
+    finally:
+        # #104：插件巡检（含连接失败 / 报告渲染异常）必须关闭目标库会话
+        try:
+            from modules.inspection.engine import close_inspection_session
+            close_inspection_session(inspector)
+        except Exception:
+            pass
 
 
 def _kill_tree(proc):
@@ -341,6 +349,7 @@ def _run_plugin_inspection_subprocess(db_info, inspector_name, handle=None):
     _timeout = 1500  # 25 分钟硬上限，远长于正常巡检与看门狗时限
     proc = None
     final = None
+    _deadline = time.monotonic() + _timeout  # 从 spawn 起算，覆盖 stdout 读循环（#104）
     try:
         proc = _sp.Popen(cmd, stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.STDOUT,
                          env=env, cwd=str(PROJECT_ROOT), **_kw)
@@ -360,25 +369,41 @@ def _run_plugin_inspection_subprocess(db_info, inspector_name, handle=None):
         except Exception:
             pass
 
-        # 逐行读取 stdout，直到结束行（__DBCHECK_INSP_DONE__）或进程退出
-        try:
-            for _line in proc.stdout:
-                _s = _line.decode('utf-8', errors='replace') if isinstance(_line, bytes) else _line
-                _s = _s.strip()
-                if _s.startswith(DONE_PREFIX):
-                    try:
-                        final = json.loads(_s[len(DONE_PREFIX):])
-                    except Exception:
-                        final = None
-                    break
-        except Exception:
-            pass
+        # 逐行读取 stdout，直到结束行（__DBCHECK_INSP_DONE__）或进程退出。
+        # #104：读循环必须有硬 deadline——旧实现在子进程 JDBC 查询挂住时永久
+        # 阻塞，finally 的 _kill_tree 不可达，库端会话按 cron 周期累积空挂。
+        _out = {'final': None}
+        _read_done = threading.Event()
+
+        def _reader():
+            try:
+                for _line in proc.stdout:
+                    _s = _line.decode('utf-8', errors='replace') if isinstance(_line, bytes) else _line
+                    _s = _s.strip()
+                    if _s.startswith(DONE_PREFIX):
+                        try:
+                            _out['final'] = json.loads(_s[len(DONE_PREFIX):])
+                        except Exception:
+                            pass
+                        break
+            except Exception:
+                pass
+            finally:
+                _read_done.set()
+
+        _t_reader = threading.Thread(target=_reader, daemon=True, name='insp-stdout-reader')
+        _t_reader.start()
+        _read_done.wait(timeout=max(1, _deadline - time.monotonic()))
+        final = _out['final']
+        if not _read_done.is_set():
+            # 杀进程树 -> 管道关闭 -> reader 线程退出；finally 仍会再清理一次
+            _kill_tree(proc)
+            raise RuntimeError('插件巡检子进程 stdout 读取超时（>%ds），已终止' % _timeout)
 
         # 子进程被中止（管道关闭 / 进程被杀）→ 明确区分于失败
         if handle is not None and handle.cancel_event.is_set():
             raise InspectionCancelled('巡检已被用户中止')
 
-        _deadline = time.monotonic() + _timeout
         _rc = None
         try:
             _rc = proc.wait(timeout=max(1, _deadline - time.monotonic()))
@@ -483,7 +508,11 @@ def _run_inspection(job_id, db_info, inspector_name, notify_on_done, handle=None
     try:
         if handle is not None:
             handle.stage = 'running'
-        _run_inspection_core(job_id, db_info, inspector_name, notify_on_done, handle)
+        # #104：一次定时巡检是唯一的任务边界，作用域退出时统一关闭期间建立的
+        # 所有目标库会话（内置 runner / 插件 inspector / JVM 子进程路径都覆盖）。
+        from modules.inspection.engine import inspection_session_scope
+        with inspection_session_scope():
+            _run_inspection_core(job_id, db_info, inspector_name, notify_on_done, handle)
     except InspectionCancelled as ce:
         logger.info('[%s] 巡检已中止: %s', job_id, ce)
     finally:

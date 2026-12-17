@@ -865,11 +865,14 @@ def run_server_inspection(ssh_host, ssh_port=22, ssh_user='root',
             key_file=ssh_key_file if ssh_key_file else None,
             key_password=ssh_key_password if ssh_key_password else None,
         )
-        if collector2.connect():
-            info['services'] = check_service_status(collector2)
+        try:
+            if collector2.connect():
+                info['services'] = check_service_status(collector2)
+            else:
+                info['services'] = []
+        finally:
+            # #104：服务状态探测异常时也要断开 SSH
             collector2.disconnect()
-        else:
-            info['services'] = []
     except Exception:
         info['services'] = []
 
@@ -1069,11 +1072,13 @@ def test_ssh_connection(ssh_host, ssh_port=22, ssh_user='root',
     )
     try:
         if collector.connect():
-            collector.disconnect()
             return True, 'SSH 连接成功'
         return False, 'SSH 连接失败'
     except Exception as e:
         return False, f'SSH 连接失败: {e}'
+    finally:
+        # #104：连通性探测结束即释放 SSH 会话
+        collector.disconnect()
 
 
 # ─── Word 报告生成 ────────────────────────────────────────────────────
