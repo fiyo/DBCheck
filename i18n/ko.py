@@ -5585,3 +5585,27 @@ KO.update({
 KO.update({
   "webui.nav_search_noresult": "일치하는 메뉴를 찾을 수 없습니다",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+KO.update({
+    "webui.ctx_title": "리버스 프록시 하위 경로 배포",
+    "webui.ctx_hint": "여기서 접두사를 설정하고 아래 Nginx 설정을 복사하면 됩니다. 환경 변수를 기억할 필요가 없습니다. Nginx가 일치하는 X-Forwarded-Prefix를 보낼 때만 적용되며 5003 포트 직접 접근은 영향을 받지 않습니다.",
+    "webui.ctx_path_label": "접근 접두사",
+    "webui.ctx_save": "저장",
+    "webui.ctx_clear": "지우기",
+    "webui.ctx_nginx_toggle": "Nginx 설정 예시 보기",
+    "webui.ctx_nginx_copy": "설정 복사",
+    "webui.ctx_status_env": "환경 변수로 덮어쓰는 중: ",
+    "webui.ctx_status_on": "설정됨(일치하는 X-Forwarded-Prefix가 있는 요청에만 적용): ",
+    "webui.ctx_status_off": "설정 없음(루트 경로로 직접 접근)",
+    "webui.ctx_load_fail": "설정 상태를 불러오지 못했습니다",
+    "webui.ctx_confirm_title": "하위 경로 설정 확인",
+    "webui.ctx_confirm_save": "저장 후에는 Nginx가 일치하는 X-Forwarded-Prefix를 보낼 때만 적용됩니다. 5003 포트 직접 접근은 영향을 받지 않습니다. Nginx가 아래 예시대로 설정되었는지 확인하세요.",
+    "webui.ctx_confirm_clear": "지우면 하위 경로 모드가 꺼지고 모든 요청이 루트 경로로 처리됩니다. 지우시겠습니까?",
+    "webui.ctx_saved": "하위 경로 설정을 저장했습니다. 재시작이 필요하지 않습니다",
+    "webui.ctx_cleared": "하위 경로 설정을 지웠습니다",
+    "webui.ctx_invalid": "접두사가 올바르지 않습니다. 영문자, 숫자 및 / - . _ ~ 만 사용할 수 있으며 '..'는 사용할 수 없습니다",
+    "webui.ctx_nginx_copied": "Nginx 설정을 클립보드에 복사했습니다",
+    "webui.ctx_copy_fail": "설정 예시가 아직 로드되지 않았습니다",
+})

@@ -5637,3 +5637,27 @@ JA.update({
 JA.update({
   "webui.nav_search_noresult": "一致するメニューが見つかりません",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+JA.update({
+    "webui.ctx_title": "リバースプロキシのサブパス配備",
+    "webui.ctx_hint": "ここでアクセスプレフィックスを設定し、下の Nginx 設定をコピーするだけです。環境変数を覚える必要はありません。Nginx が一致する X-Forwarded-Prefix を送る場合のみ有効で、5003 番ポートへの直接アクセスには影響しません。",
+    "webui.ctx_path_label": "アクセスプレフィックス",
+    "webui.ctx_save": "保存",
+    "webui.ctx_clear": "クリア",
+    "webui.ctx_nginx_toggle": "Nginx 設定例を表示",
+    "webui.ctx_nginx_copy": "設定をコピー",
+    "webui.ctx_status_env": "環境変数による上書き中：",
+    "webui.ctx_status_on": "設定済み（一致する X-Forwarded-Prefix を持つリクエストのみ有効）：",
+    "webui.ctx_status_off": "未設定（ルートパスで直接アクセス）",
+    "webui.ctx_load_fail": "設定状態の読み込みに失敗",
+    "webui.ctx_confirm_title": "サブパス設定の確認",
+    "webui.ctx_confirm_save": "保存後は Nginx が一致する X-Forwarded-Prefix を送る場合のみ有効です。5003 番ポートへの直接アクセスには影響しません。Nginx が下の例のとおり設定されていることを確認してください。",
+    "webui.ctx_confirm_clear": "クリアするとサブパスモードが無効になり、すべてのリクエストはルートパスで処理されます。クリアしますか？",
+    "webui.ctx_saved": "サブパス設定を保存しました。再起動は不要です",
+    "webui.ctx_cleared": "サブパス設定をクリアしました",
+    "webui.ctx_invalid": "プレフィックスが不正です。英数字と / - . _ ~ のみ使用でき、「..」は使用できません",
+    "webui.ctx_nginx_copied": "Nginx 設定をクリップボードにコピーしました",
+    "webui.ctx_copy_fail": "設定例がまだ読み込まれていません",
+})

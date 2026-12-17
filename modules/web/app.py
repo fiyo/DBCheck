@@ -628,22 +628,12 @@ app.config['SECRET_KEY'] = os.environ['DBCheck_SECRET_KEY']
 # 场景：Nginx 用 location /raccoonx/ { proxy_pass http://127.0.0.1:5003/; }
 # 带尾斜杠自动剥前缀。后端 194 个路由与 static_url_path='/' 都无需改动，
 # ctx 只用于前端拼 URL 前缀；ctx='' 时与直连部署完全一致（零回归）。
-def _resolve_context_path():
-    """解析外部访问前缀：环境变量优先，X-Forwarded-Prefix 头需显式信任。
+def _normalize_context_path(raw):
+    """归一化前缀：必须以 / 开头、不以 / 结尾、禁止 .. 穿越与控制字符。
 
-    归一化：必须以 / 开头、不以 / 结尾、禁止 .. 穿越与控制字符。
     返回 '' 表示根路径部署。
     """
-    raw = (os.environ.get('DBCHECK_CONTEXT_PATH')
-           or os.environ.get('APPLICATION_ROOT')
-           or os.environ.get('SCRIPT_NAME') or '').strip()
-    if not raw and os.environ.get('DBCHECK_TRUST_XFP') == '1':
-        try:
-            from flask import has_request_context, request as _req
-            if has_request_context():
-                raw = (_req.headers.get('X-Forwarded-Prefix') or '').strip()
-        except Exception:
-            raw = ''
+    raw = (raw or '').strip()
     if not raw or raw == '/':
         return ''
     if not raw.startswith('/'):
@@ -654,6 +644,65 @@ def _resolve_context_path():
     if not all(ch.isalnum() or ch in '/-._~' for ch in raw):
         return ''
     return raw
+
+
+_CTX_CFG_CACHE = {'key': None, 'value': ''}
+
+
+def _platform_context_path():
+    """读平台配置 dbc_config.json 的 context_path。
+
+    带 (mtime, size) 缓存：保存后即时生效，无需重启进程；读失败一律降级 ''。
+    """
+    try:
+        cfg_path = paths.DBC_CONFIG_PATH
+        st = os.stat(cfg_path)
+        key = (st.st_mtime_ns, st.st_size)
+        if _CTX_CFG_CACHE['key'] == key:
+            return _CTX_CFG_CACHE['value']
+        with open(cfg_path, 'r', encoding='utf-8-sig') as f:
+            cfg = json.load(f)
+        value = _normalize_context_path(str(cfg.get('context_path') or ''))
+        _CTX_CFG_CACHE['key'], _CTX_CFG_CACHE['value'] = key, value
+        return value
+    except Exception:
+        return ''
+
+
+def _forwarded_prefix():
+    """当前请求的 X-Forwarded-Prefix（归一化）；无请求上下文时返回 ''。"""
+    try:
+        from flask import has_request_context
+        if has_request_context():
+            return _normalize_context_path(request.headers.get('X-Forwarded-Prefix') or '')
+    except Exception:
+        pass
+    return ''
+
+
+def _resolve_context_path():
+    """解析外部访问前缀；返回 '' 表示根路径部署。
+
+    优先级：
+      1) 环境变量 DBCHECK_CONTEXT_PATH > APPLICATION_ROOT > SCRIPT_NAME
+         —— 兼容旧部署，也是配错时的逃生通道（DBCHECK_CONTEXT_PATH=/ 强制回根）；
+         显式设置时接管全部决策，不再回退平台配置/请求头。
+      2) 平台配置 context_path —— 仅当请求带 X-Forwarded-Prefix 且值匹配时生效。
+         直连 5003 不带该头仍按根路径工作，避免误配把整站锁死。
+      3) DBCHECK_TRUST_XFP=1 时信任 X-Forwarded-Prefix（旧行为）。
+    """
+    raw = (os.environ.get('DBCHECK_CONTEXT_PATH')
+           or os.environ.get('APPLICATION_ROOT')
+           or os.environ.get('SCRIPT_NAME') or '').strip()
+    if raw:
+        return _normalize_context_path(raw)
+    cfg_ctx = _platform_context_path()
+    hdr = _forwarded_prefix()
+    if cfg_ctx:
+        return cfg_ctx if hdr == cfg_ctx else ''
+    if os.environ.get('DBCHECK_TRUST_XFP') == '1':
+        return hdr
+    return ''
 
 
 def ctx_url(path):
@@ -4517,6 +4566,116 @@ def api_save_config():
     with open(cfg_path, 'w', encoding='utf-8') as f:
         json.dump(existing, f, ensure_ascii=False, indent=4)
     return jsonify({'ok': True})
+
+# ─── 反向代理子路径：平台内配置 + Nginx 示例 ───────────────────────────
+# 示例内嵌为常量而非读 docs/nginx/*.conf：PyInstaller spec 不含 docs 目录，
+# 打包版读文件会丢内容。'/raccoonx' 为占位，返回时按当前配置值整体替换。
+_NGINX_SUBPATH_TEMPLATE = """# RaccoonX 反向代理子路径配置示例（前缀 /raccoonx）
+# 平台内已配置 context_path=/raccoonx，无需设置任何环境变量，保存后即时生效。
+# 关键：X-Forwarded-Prefix 必须与平台内配置的前缀一致，后端据此启用子路径模式；
+#       直连 5003 不带该头，仍按根路径访问，两者互不影响。
+server {
+    listen 443 ssl http2;
+    server_name your.domain;
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    client_max_body_size 100m;
+
+    location = /raccoonx { return 301 /raccoonx/; }
+
+    # 尾斜杠剥掉 /raccoonx 前缀，后端仍按 /api/...、/static/... 收到请求
+    location /raccoonx/ {
+        proxy_pass http://127.0.0.1:5003/;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    # Socket.IO 必须单独 location + Upgrade 头
+    location /raccoonx/socket.io/ {
+        proxy_pass http://127.0.0.1:5003/socket.io/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /raccoonx;
+        proxy_read_timeout 3600s;
+    }
+}
+"""
+
+from modules.user_management.utils.auth_decorator import (
+    login_required as _ctx_login_required, require_admin as _ctx_require_admin,
+)
+
+
+def _context_path_payload():
+    env_raw = (os.environ.get('DBCHECK_CONTEXT_PATH')
+               or os.environ.get('APPLICATION_ROOT')
+               or os.environ.get('SCRIPT_NAME') or '').strip()
+    cfg_ctx = _platform_context_path()
+    sample = cfg_ctx or '/raccoonx'
+    return {
+        'ok': True,
+        'configured': cfg_ctx,
+        'env_override': bool(env_raw),
+        'env_path': _normalize_context_path(env_raw),
+        'active': _resolve_context_path(),
+        'header': _forwarded_prefix(),
+        'mode': 'env' if env_raw else ('header-match' if cfg_ctx else 'off'),
+        'nginx_conf': _NGINX_SUBPATH_TEMPLATE.replace('/raccoonx', sample),
+    }
+
+
+@app.route('/api/context-path', methods=['GET'])
+@_ctx_login_required
+def api_get_context_path():
+    """平台内子路径配置状态 + 与当前前缀匹配的 Nginx 示例。"""
+    return jsonify(_context_path_payload())
+
+
+@app.route('/api/context-path', methods=['POST'])
+@_ctx_require_admin
+def api_save_context_path():
+    """保存/清除平台内 context_path。
+
+    按 X-Forwarded-Prefix 头匹配生效，保存后无需重启；直连请求不受影响。
+    写 dbc_config.json 采用临时文件 + os.replace 原子替换，避免半截 JSON。
+    """
+    data = request.get_json(silent=True) or {}
+    raw = data.get('context_path', '')
+    if not isinstance(raw, str):
+        return jsonify({'ok': False, 'error': 'context_path must be a string'}), 400
+    normalized = _normalize_context_path(raw)
+    if raw.strip() and raw.strip() != '/' and not normalized:
+        return jsonify({'ok': False, 'error': '非法前缀：只允许字母、数字及 / - . _ ~，且不得含 ..'}), 400
+    cfg_path = paths.DBC_CONFIG_PATH
+    try:
+        existing = {}
+        if os.path.exists(cfg_path):
+            with open(cfg_path, 'r', encoding='utf-8-sig') as f:
+                existing = json.load(f)
+        if normalized:
+            existing['context_path'] = normalized
+        else:
+            existing.pop('context_path', None)
+        tmp = str(cfg_path) + '.ctx.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(existing, f, ensure_ascii=False, indent=4)
+        os.replace(tmp, cfg_path)
+        _CTX_CFG_CACHE['key'] = None
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+    return jsonify(_context_path_payload())
 
 # ─── 插件市场镜像配置 API ─────────────────────────────
 

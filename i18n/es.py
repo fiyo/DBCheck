@@ -5586,3 +5586,27 @@ ES.update({
 ES.update({
   "webui.nav_search_noresult": "No se encontraron menús coincidentes",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+ES.update({
+    "webui.ctx_title": "Despliegue bajo subruta con proxy inverso",
+    "webui.ctx_hint": "Configure aquí el prefijo de acceso y copie la configuración de Nginx siguiente; no hay que recordar variables de entorno. Solo se aplica cuando Nginx envía un X-Forwarded-Prefix coincidente; el acceso directo al puerto 5003 no se ve afectado.",
+    "webui.ctx_path_label": "Prefijo de acceso",
+    "webui.ctx_save": "Guardar",
+    "webui.ctx_clear": "Borrar",
+    "webui.ctx_nginx_toggle": "Ver ejemplo de Nginx",
+    "webui.ctx_nginx_copy": "Copiar configuración",
+    "webui.ctx_status_env": "Sobrescrito por variable de entorno: ",
+    "webui.ctx_status_on": "Configurado (solo para peticiones con X-Forwarded-Prefix coincidente): ",
+    "webui.ctx_status_off": "Sin configurar (ruta raíz)",
+    "webui.ctx_load_fail": "Error al cargar la configuración",
+    "webui.ctx_confirm_title": "Confirmar configuración de subruta",
+    "webui.ctx_confirm_save": "Tras guardar, el prefijo solo se aplica cuando Nginx envía un X-Forwarded-Prefix coincidente; el acceso directo al puerto 5003 no se ve afectado. Compruebe que Nginx use el ejemplo inferior.",
+    "webui.ctx_confirm_clear": "Al borrar se desactiva el modo de subruta y todas las peticiones se sirven desde la raíz. ¿Continuar?",
+    "webui.ctx_saved": "Configuración de subruta guardada, no requiere reinicio",
+    "webui.ctx_cleared": "Configuración de subruta borrada",
+    "webui.ctx_invalid": "Prefijo no válido: solo letras, dígitos y / - . _ ~; no se permite '..'",
+    "webui.ctx_nginx_copied": "Configuración de Nginx copiada al portapapeles",
+    "webui.ctx_copy_fail": "El ejemplo de configuración aún no se ha cargado",
+})

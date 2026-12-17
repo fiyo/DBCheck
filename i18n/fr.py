@@ -5587,3 +5587,27 @@ FR.update({
 FR.update({
   "webui.nav_search_noresult": "Aucun menu correspondant trouvé",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+FR.update({
+    "webui.ctx_title": "Déploiement sous un sous-chemin avec proxy inverse",
+    "webui.ctx_hint": "Définissez ici le préfixe d'accès et copiez la configuration Nginx ci-dessous ; aucune variable d'environnement à retenir. Il ne s'applique que si Nginx envoie un X-Forwarded-Prefix correspondant ; l'accès direct au port 5003 n'est pas affecté.",
+    "webui.ctx_path_label": "Préfixe d'accès",
+    "webui.ctx_save": "Enregistrer",
+    "webui.ctx_clear": "Effacer",
+    "webui.ctx_nginx_toggle": "Voir l'exemple Nginx",
+    "webui.ctx_nginx_copy": "Copier la configuration",
+    "webui.ctx_status_env": "Surchargé par une variable d'environnement : ",
+    "webui.ctx_status_on": "Configuré (uniquement pour les requêtes avec X-Forwarded-Prefix correspondant) : ",
+    "webui.ctx_status_off": "Non configuré (chemin racine)",
+    "webui.ctx_load_fail": "Échec du chargement de la configuration",
+    "webui.ctx_confirm_title": "Confirmer la configuration du sous-chemin",
+    "webui.ctx_confirm_save": "Après enregistrement, le préfixe ne s'applique que si Nginx envoie un X-Forwarded-Prefix correspondant ; l'accès direct au port 5003 n'est pas affecté. Vérifiez que Nginx utilise l'exemple ci-dessous.",
+    "webui.ctx_confirm_clear": "Effacer désactive le mode sous-chemin ; toutes les requêtes sont servies depuis la racine. Continuer ?",
+    "webui.ctx_saved": "Configuration du sous-chemin enregistrée, aucun redémarrage nécessaire",
+    "webui.ctx_cleared": "Configuration du sous-chemin effacée",
+    "webui.ctx_invalid": "Préfixe invalide : seules les lettres, les chiffres et / - . _ ~ sont autorisés ; '..' est interdit",
+    "webui.ctx_nginx_copied": "Configuration Nginx copiée dans le presse-papiers",
+    "webui.ctx_copy_fail": "L'exemple de configuration n'est pas encore chargé",
+})

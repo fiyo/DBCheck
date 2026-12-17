@@ -5987,3 +5987,27 @@ EN.update({
 EN.update({
   "webui.nav_search_noresult": "No matching menus found",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+EN.update({
+    "webui.ctx_title": "Reverse Proxy Subpath Deployment",
+    "webui.ctx_hint": "Set the access prefix here and copy the Nginx config below; no environment variables to remember. It only takes effect when Nginx sends a matching X-Forwarded-Prefix header; direct access on port 5003 is unaffected.",
+    "webui.ctx_path_label": "Access prefix",
+    "webui.ctx_save": "Save",
+    "webui.ctx_clear": "Clear",
+    "webui.ctx_nginx_toggle": "View Nginx config",
+    "webui.ctx_nginx_copy": "Copy config",
+    "webui.ctx_status_env": "Overridden by environment variable: ",
+    "webui.ctx_status_on": "Configured (applies only to requests with a matching X-Forwarded-Prefix): ",
+    "webui.ctx_status_off": "Not configured (root path)",
+    "webui.ctx_load_fail": "Failed to load configuration",
+    "webui.ctx_confirm_title": "Confirm subpath configuration",
+    "webui.ctx_confirm_save": "After saving, the prefix applies only when Nginx sends a matching X-Forwarded-Prefix header; direct access on port 5003 is unaffected. Make sure Nginx uses the example below.",
+    "webui.ctx_confirm_clear": "Clearing disables subpath mode; all requests are served from the root path. Continue?",
+    "webui.ctx_saved": "Subpath configuration saved, no restart needed",
+    "webui.ctx_cleared": "Subpath configuration cleared",
+    "webui.ctx_invalid": "Invalid prefix: only letters, digits and / - . _ ~ are allowed; '..' is not allowed",
+    "webui.ctx_nginx_copied": "Nginx config copied to clipboard",
+    "webui.ctx_copy_fail": "Config example is not loaded yet",
+})

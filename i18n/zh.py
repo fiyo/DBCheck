@@ -5988,3 +5988,27 @@ ZI.update({
 ZI.update({
   "webui.nav_search_noresult": "未找到匹配的菜单",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+ZI.update({
+    "webui.ctx_title": "反向代理子路径部署",
+    "webui.ctx_hint": "在平台内设置访问前缀并复制下方 Nginx 配置即可，无需记忆或设置环境变量。仅当 Nginx 传递 X-Forwarded-Prefix 且值一致时生效，直连 5003 端口不受影响。",
+    "webui.ctx_path_label": "访问前缀",
+    "webui.ctx_save": "保存",
+    "webui.ctx_clear": "清除",
+    "webui.ctx_nginx_toggle": "查看 Nginx 配置示例",
+    "webui.ctx_nginx_copy": "复制配置",
+    "webui.ctx_status_env": "环境变量覆盖中：",
+    "webui.ctx_status_on": "已配置（仅对带匹配 X-Forwarded-Prefix 的请求生效）：",
+    "webui.ctx_status_off": "未配置（按根路径直连）",
+    "webui.ctx_load_fail": "配置状态加载失败",
+    "webui.ctx_confirm_title": "确认保存子路径配置",
+    "webui.ctx_confirm_save": "保存后仅当 Nginx 传递匹配的 X-Forwarded-Prefix 时生效，直连 5003 端口不受影响。请确认 Nginx 已按下方示例配置。",
+    "webui.ctx_confirm_clear": "清除后子路径模式关闭，全部请求按根路径处理。确认清除？",
+    "webui.ctx_saved": "子路径配置已保存，无需重启",
+    "webui.ctx_cleared": "子路径配置已清除",
+    "webui.ctx_invalid": "前缀不合法：只允许字母、数字及 / - . _ ~，且不得含 ..",
+    "webui.ctx_nginx_copied": "Nginx 配置已复制到剪贴板",
+    "webui.ctx_copy_fail": "配置示例尚未加载",
+})

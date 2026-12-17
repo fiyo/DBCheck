@@ -6090,3 +6090,27 @@ ZH_TW.update({
 ZH_TW.update({
   "webui.nav_search_noresult": "未找到匹配的選單",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+ZH_TW.update({
+    "webui.ctx_title": "反向代理子路徑部署",
+    "webui.ctx_hint": "在平台內設定存取前綴並複製下方 Nginx 設定即可，無需記憶或設定環境變數。僅當 Nginx 傳遞 X-Forwarded-Prefix 且值一致時生效，直連 5003 埠不受影響。",
+    "webui.ctx_path_label": "存取前綴",
+    "webui.ctx_save": "儲存",
+    "webui.ctx_clear": "清除",
+    "webui.ctx_nginx_toggle": "檢視 Nginx 設定範例",
+    "webui.ctx_nginx_copy": "複製設定",
+    "webui.ctx_status_env": "環境變數覆蓋中：",
+    "webui.ctx_status_on": "已設定（僅對帶符合 X-Forwarded-Prefix 的請求生效）：",
+    "webui.ctx_status_off": "未設定（按根路徑直連）",
+    "webui.ctx_load_fail": "設定狀態載入失敗",
+    "webui.ctx_confirm_title": "確認儲存子路徑設定",
+    "webui.ctx_confirm_save": "儲存後僅當 Nginx 傳遞符合的 X-Forwarded-Prefix 時生效，直連 5003 埠不受影響。請確認 Nginx 已按下方範例設定。",
+    "webui.ctx_confirm_clear": "清除後子路徑模式關閉，所有請求按根路徑處理。確認清除？",
+    "webui.ctx_saved": "子路徑設定已儲存，無需重啟",
+    "webui.ctx_cleared": "子路徑設定已清除",
+    "webui.ctx_invalid": "前綴不合法：只允許字母、數字及 / - . _ ~，且不得含 ..",
+    "webui.ctx_nginx_copied": "Nginx 設定已複製到剪貼簿",
+    "webui.ctx_copy_fail": "設定範例尚未載入",
+})

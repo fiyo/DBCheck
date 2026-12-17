@@ -5587,3 +5587,27 @@ DE.update({
 DE.update({
   "webui.nav_search_noresult": "Keine passenden Menüs gefunden",
 })
+
+
+# ── 反向代理子路径：平台内配置 + Nginx 示例（2026-12-17）──
+DE.update({
+    "webui.ctx_title": "Bereitstellung unter einem Unterpfad mit Reverse-Proxy",
+    "webui.ctx_hint": "Legen Sie hier das Zugriffspräfix fest und kopieren Sie die untenstehende Nginx-Konfiguration; Umgebungsvariablen müssen nicht gemerkt werden. Es wirkt nur, wenn Nginx ein passendes X-Forwarded-Prefix sendet; der direkte Zugriff auf Port 5003 bleibt unberührt.",
+    "webui.ctx_path_label": "Zugriffspräfix",
+    "webui.ctx_save": "Speichern",
+    "webui.ctx_clear": "Löschen",
+    "webui.ctx_nginx_toggle": "Nginx-Beispiel anzeigen",
+    "webui.ctx_nginx_copy": "Konfiguration kopieren",
+    "webui.ctx_status_env": "Durch Umgebungsvariable überschrieben: ",
+    "webui.ctx_status_on": "Konfiguriert (nur für Anfragen mit passendem X-Forwarded-Prefix): ",
+    "webui.ctx_status_off": "Nicht konfiguriert (Root-Pfad)",
+    "webui.ctx_load_fail": "Konfigurationsstatus konnte nicht geladen werden",
+    "webui.ctx_confirm_title": "Unterpfad-Konfiguration bestätigen",
+    "webui.ctx_confirm_save": "Nach dem Speichern gilt das Präfix nur, wenn Nginx ein passendes X-Forwarded-Prefix sendet; der direkte Zugriff auf Port 5003 bleibt unberührt. Stellen Sie sicher, dass Nginx dem untenstehenden Beispiel entspricht.",
+    "webui.ctx_confirm_clear": "Beim Löschen wird der Unterpfad-Modus deaktiviert; alle Anfragen werden über den Root-Pfad bedient. Fortfahren?",
+    "webui.ctx_saved": "Unterpfad-Konfiguration gespeichert, kein Neustart erforderlich",
+    "webui.ctx_cleared": "Unterpfad-Konfiguration gelöscht",
+    "webui.ctx_invalid": "Ungültiges Präfix: nur Buchstaben, Ziffern und / - . _ ~ sind erlaubt; '..' ist nicht erlaubt",
+    "webui.ctx_nginx_copied": "Nginx-Konfiguration in die Zwischenablage kopiert",
+    "webui.ctx_copy_fail": "Konfigurationsbeispiel noch nicht geladen",
+})

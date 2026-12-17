@@ -15197,6 +15197,26 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <div style="color:var(--text-muted);text-align:center;padding:12px;" data-i18n="webui.common_loading">加载中...</div>
           </div>
         </div>
+
+        <!-- 反向代理子路径：平台内配置 + Nginx 示例（无需环境变量） -->
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title"><span>🌐</span> <span data-i18n="webui.ctx_title">反向代理子路径部署</span></div>
+          <div class="card-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:12px;" data-i18n="webui.ctx_hint">
+            在平台内设置访问前缀并复制下方 Nginx 配置即可，无需记忆或设置环境变量。仅当 Nginx 传递 X-Forwarded-Prefix 且值一致时生效，直连 5003 端口不受影响。
+          </div>
+          <div id="ctx-status" style="font-size:12.5px;font-weight:600;color:var(--text-muted);">● --</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0;">
+            <span style="font-size:12px;color:var(--text-muted);" data-i18n="webui.ctx_path_label">访问前缀</span>
+            <input id="ctx-path-input" type="text" placeholder="/raccoonx" style="font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);width:180px;" />
+            <button class="btn btn-ghost" onclick="saveContextPath()" style="font-size:12px;padding:6px 14px;">💾 <span data-i18n="webui.ctx_save">保存</span></button>
+            <button class="btn btn-ghost" onclick="clearContextPath()" style="font-size:12px;padding:6px 14px;">✖ <span data-i18n="webui.ctx_clear">清除</span></button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost" onclick="toggleCtxNginx()" style="font-size:12px;padding:6px 14px;">📄 <span data-i18n="webui.ctx_nginx_toggle">查看 Nginx 配置示例</span></button>
+            <button class="btn btn-ghost" onclick="copyCtxNginx()" style="font-size:12px;padding:6px 14px;">📋 <span data-i18n="webui.ctx_nginx_copy">复制配置</span></button>
+          </div>
+          <pre id="ctx-nginx-pre" style="display:none;margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;max-height:360px;font-size:11.5px;line-height:1.6;white-space:pre;color:var(--text);"></pre>
+        </div>
       </div>
 
       <!-- ══ Page: 手机端订阅绑定（P0 本地侧，后端开源免费） ══ -->
@@ -35620,6 +35640,7 @@ function loadUpdateCenter() {
   loadUpdateStatus(false);
   loadUpdateHistory();
   loadUpdateGuidance();
+  loadContextPathConfig();
 }
 
 async function loadUpdateStatus(force) {
@@ -35934,6 +35955,95 @@ async function loadUpdateGuidance() {
     el.innerHTML = '<div style="color:var(--error);">' +
       escHtml((i18n('webui.update_guidance_load_fail') || '部署指引加载失败') + ': ' + e.message) + '</div>';
   }
+}
+
+// ── 反向代理子路径：平台内配置 + Nginx 示例（保存后即时生效，无需重启）──
+let _ctxNginxConf = '';
+
+async function loadContextPathConfig() {
+  const st = document.getElementById('ctx-status');
+  if (!st) return;
+  try {
+    const res = await fetch('/api/context-path');
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'failed');
+    _ctxNginxConf = d.nginx_conf || '';
+    const inp = document.getElementById('ctx-path-input');
+    if (inp && !inp.value) inp.value = d.configured || '';
+    const pre = document.getElementById('ctx-nginx-pre');
+    if (pre) pre.textContent = _ctxNginxConf;
+    let text;
+    if (d.env_override) {
+      st.style.color = 'var(--warning, #EAB308)';
+      text = (i18n('webui.ctx_status_env') || '环境变量覆盖中：') + (d.env_path || '/');
+    } else if (d.configured) {
+      st.style.color = 'var(--success, #22C55E)';
+      text = (i18n('webui.ctx_status_on') || '已配置（仅对带匹配 X-Forwarded-Prefix 的请求生效）：') + d.configured;
+    } else {
+      st.style.color = 'var(--text-muted)';
+      text = i18n('webui.ctx_status_off') || '未配置（按根路径直连）';
+    }
+    st.textContent = '● ' + text;
+  } catch (e) {
+    st.style.color = 'var(--error)';
+    st.textContent = (i18n('webui.ctx_load_fail') || '配置状态加载失败') + ': ' + e.message;
+  }
+}
+
+async function _postContextPath(value) {
+  const res = await fetch('/api/context-path', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({context_path: value})
+  });
+  const d = await res.json();
+  if (!d.ok) throw new Error(d.error || 'save failed');
+  await loadContextPathConfig();
+  return d;
+}
+
+async function saveContextPath() {
+  const inp = document.getElementById('ctx-path-input');
+  const v = (inp ? inp.value : '').trim();
+  if (!v || v === '/') { await clearContextPath(); return; }
+  if (!/^\/?[A-Za-z0-9\/._~-]+$/.test(v) || v.indexOf('..') >= 0) {
+    toastError(i18n('webui.ctx_invalid') || '前缀不合法：只允许字母、数字及 / - . _ ~，且不得含 ..');
+    return;
+  }
+  const ok = await showConfirmDialog(
+    i18n('webui.ctx_confirm_title') || '确认保存子路径配置',
+    (i18n('webui.ctx_confirm_save') || '保存后仅当 Nginx 传递匹配的 X-Forwarded-Prefix 时生效，直连 5003 端口不受影响。请确认 Nginx 已按下方示例配置。') + '\n' + v);
+  if (!ok) return;
+  try {
+    await _postContextPath(v);
+    toastSuccess(i18n('webui.ctx_saved') || '子路径配置已保存，无需重启');
+  } catch (e) { toastError(e.message); }
+}
+
+async function clearContextPath() {
+  const ok = await showConfirmDialog(
+    i18n('webui.ctx_confirm_title') || '确认保存子路径配置',
+    i18n('webui.ctx_confirm_clear') || '清除后子路径模式关闭，全部请求按根路径处理。确认清除？');
+  if (!ok) return;
+  try {
+    await _postContextPath('/');
+    const inp = document.getElementById('ctx-path-input');
+    if (inp) inp.value = '';
+    toastSuccess(i18n('webui.ctx_cleared') || '子路径配置已清除');
+  } catch (e) { toastError(e.message); }
+}
+
+function toggleCtxNginx() {
+  const pre = document.getElementById('ctx-nginx-pre');
+  if (pre) pre.style.display = pre.style.display === 'none' ? 'block' : 'none';
+}
+
+function copyCtxNginx() {
+  if (!_ctxNginxConf) {
+    toastError(i18n('webui.ctx_copy_fail') || '配置示例尚未加载');
+    return;
+  }
+  copyToClipboard(_ctxNginxConf, i18n('webui.ctx_nginx_copied') || 'Nginx 配置已复制到剪贴板');
 }
 
 // 离线上传发行包：上传成功后二次确认立即升级（source=upload）

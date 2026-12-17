@@ -1261,14 +1261,16 @@ On first launch of a packaged build, data left in legacy locations is migrated i
 
 RaccoonX can be served under a sub-path such as `https://your.domain/raccoonx/` without changing any Flask route.
 
-Set the context path on the backend before starting it:
+**Recommended: configure it inside the app, no environment variables needed.** Open "Online Update → Offline Upgrade & Deployment Guide → Reverse Proxy Sub-path Deployment", enter the prefix (e.g. `/raccoonx`) and save. The page renders an Nginx example that matches your prefix exactly, ready to copy. It takes effect immediately without a restart, and only applies when Nginx sends a matching `X-Forwarded-Prefix` header; direct access on `http://<host>:5003` still works from the root path.
+
+To pin the prefix or override the in-app setting, use an environment variable instead (requires a restart):
 
 ```bash
 export DBCHECK_CONTEXT_PATH=/raccoonx
 ./dbcheck.exe
 ```
 
-`APPLICATION_ROOT` and `SCRIPT_NAME` are also accepted. If the prefix comes from a proxy header instead, set `DBCHECK_TRUST_XFP=1` and pass `X-Forwarded-Prefix` (the header is ignored unless this flag is on).
+Environment variables take precedence over the in-app setting; `APPLICATION_ROOT` and `SCRIPT_NAME` are also accepted, and `DBCHECK_CONTEXT_PATH=/` forces the root path as an escape hatch after a misconfiguration. When no environment variable is set, `DBCHECK_TRUST_XFP=1` can be used to trust `X-Forwarded-Prefix` directly.
 
 Example Nginx configuration — the full annotated version is [`docs/nginx/raccoonx-subpath.conf`](./docs/nginx/raccoonx-subpath.conf):
 
@@ -1313,7 +1315,7 @@ server {
 }
 ```
 
-The trailing slash on `proxy_pass` is what removes the prefix: without it the backend receives `/raccoonx/api/...` and returns 404. On the frontend, a small bootstrap adds the prefix to root-relative `fetch`, `EventSource`, `XMLHttpRequest`, `window.open` and Socket.IO URLs, and the session cookie path is set to the same prefix. Direct access at `/` stays exactly as before when no context path is configured.
+The trailing slash on `proxy_pass` is what removes the prefix: without it the backend receives `/raccoonx/api/...` and returns 404. On the frontend, a small bootstrap adds the prefix to root-relative `fetch`, `EventSource`, `XMLHttpRequest`, `window.open` and Socket.IO URLs. With the in-app (header-matching) setting the session cookie path stays at the default `/`; with a fixed environment-variable prefix it is set to that prefix. Direct access at `/` stays exactly as before when no context path is configured.
 
 ---
 

@@ -1246,14 +1246,16 @@ export DBCHECK_DATA_DIR=/srv/raccoonx/data
 
 RaccoonX 可以部署在 `https://your.domain/raccoonx/` 这类子路径下，无需改动任何 Flask 路由。
 
-启动前先在后端设置上下文路径：
+**推荐：直接在平台内配置，无需环境变量**。进入「在线更新 → 离线升级与部署指引 → 反向代理子路径部署」，填入前缀（如 `/raccoonx`）并保存，页面会给出与当前前缀完全匹配的 Nginx 配置示例，一键复制即可。保存后即时生效、无需重启；仅当 Nginx 传递 `X-Forwarded-Prefix` 且值与配置一致时启用子路径，直连 `http://<主机>:5003` 仍按根路径工作，两者互不影响。
+
+如需固定前缀或覆盖平台配置，可改用环境变量（需重启）：
 
 ```bash
 export DBCHECK_CONTEXT_PATH=/raccoonx
 ./dbcheck.exe
 ```
 
-同时支持 `APPLICATION_ROOT` 与 `SCRIPT_NAME`。如果前缀来自代理请求头，可设置 `DBCHECK_TRUST_XFP=1` 并传递 `X-Forwarded-Prefix`（未开启该开关时请求头会被忽略）。
+环境变量优先于平台配置，同时兼容 `APPLICATION_ROOT` 与 `SCRIPT_NAME`；`DBCHECK_CONTEXT_PATH=/` 可强制回到根路径，是误配后的逃生通道。未设置任何环境变量时，也可设 `DBCHECK_TRUST_XFP=1` 直接信任 `X-Forwarded-Prefix` 头。
 
 Nginx 配置示例（带完整注释的版本见 [`docs/nginx/raccoonx-subpath.conf`](./docs/nginx/raccoonx-subpath.conf)）：
 
@@ -1298,7 +1300,7 @@ server {
 }
 ```
 
-`proxy_pass` 结尾的斜杠是关键：没有它，后端会收到 `/raccoonx/api/...` 并返回 404。前端引导脚本会为根相对路径的 `fetch`、`EventSource`、`XMLHttpRequest`、`window.open` 与 Socket.IO 自动补上前缀，Session Cookie 的 Path 也同步设为该前缀。未配置上下文路径时，根路径 `/` 直连行为保持原样。
+`proxy_pass` 结尾的斜杠是关键：没有它，后端会收到 `/raccoonx/api/...` 并返回 404。前端引导脚本会为根相对路径的 `fetch`、`EventSource`、`XMLHttpRequest`、`window.open` 与 Socket.IO 自动补上前缀。平台内配置（按头匹配）模式下 Session Cookie 的 Path 保持默认 `/`；使用环境变量固定前缀时则同步设为该前缀。未配置上下文路径时，根路径 `/` 直连行为保持原样。
 
 ---
 
