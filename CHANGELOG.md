@@ -1,5 +1,19 @@
 # Changelog
 
+## v26.12.17.0 (2026-12-17)
+
+### 新增：平台内配置反向代理子路径
+
+- 在线更新页的部署指引新增「反向代理子路径部署」卡片：填入前缀即保存、即时生效，不用记忆环境变量、不用重启；平台内直接给出与当前前缀匹配的完整 Nginx 配置示例，可一键复制，九语言文案同步。
+- 前缀按 `X-Forwarded-Prefix` 请求头匹配生效，直连后端端口仍按根路径工作，Nginx 未配好时不会把整站锁死；`DBCHECK_CONTEXT_PATH` 等环境变量降级为可选覆盖，`DBCHECK_CONTEXT_PATH=/` 可作误配后的逃生通道。
+- 中英文 README 与 `docs/nginx/raccoonx-subpath.conf` 注释同步为「平台配置为主、环境变量可选覆盖」。
+
+### 修复：定时巡检会话空挂占满（#104）
+
+- 巡检连接生命周期统一收拢到 `BaseInspectionEngine`：幂等连接、会话登记与会话作用域、游标 / 模板库 / SSH 隧道的 try-finally 释放，覆盖全部 25 种巡检器与 28 个 getData 入口；此前 `collect_data` 重复建连会让每轮至少多留一条库端会话。
+- 手动巡检、定时巡检、插件巡检、连接测试与配置基线 / 索引健康专项任务在成功、异常、中止路径都会关闭目标库连接；插件巡检子进程的 stdout 读循环增加硬 deadline，超时杀进程树，避免按 cron 周期累积空挂会话。
+- MySQL 协议系 JDBC URL 自动补 `connectTimeout` / `socketTimeout`，`DriverManager` 设 15 秒登录超时；Oracle 裸连接与 SSH 隧道、SQL Server 驱动重试、Redis / Redis Cluster / MongoDB 连接测试、三个本地 SQLite store 的连接关闭一并补齐。
+
 ## v26.12.16.0 (2026-12-16)
 
 ### 新增：企业级导航菜单架构（#103）
