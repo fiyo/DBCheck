@@ -1754,6 +1754,8 @@ function fetchMaintenanceStatus(){
     if (topoData && topoData.length){
       renderHealthMatrix(topoData);
       renderMatrix();
+      // 维护叠加态变化会改变 VR 建筑状态（维护/停用），激活时同步重建园区
+      if (typeof VR !== 'undefined' && VR.isActive && VR.isActive()) VR.rebuild();
     }
   }).catch(function(){});
 }
@@ -3354,6 +3356,8 @@ function syncSlaLink(){
 
 function refresh(data){
   renderGroupButtons(data.all_groups, data.group);
+  // 数字孪生环境筛选芯片与大屏分组同源（后端 all_groups），不靠实例名猜环境
+  if (typeof VR !== 'undefined' && VR.setGroups) VR.setGroups(data.all_groups);
   var k = data.kpis || {};
   setKpi('k-online', (k.online || 0) + ' / ' + (k.total || 0));
   setKpi('k-warn', k.warn || 0);
@@ -4483,7 +4487,16 @@ var VR = (function(){
     canvas.addEventListener('mousedown', function(e){
       if (e.button !== 0) return;
       dragging = true; moved = false; downX = e.clientX; downY = e.clientY;
+      camTween = null;   // 用户开始拖拽 → 打断相机飞行过渡，视角立即交还用户
       canvas.classList.add('dragging');
+    });
+    // 双击：命中建筑 → 拉近聚焦；双击空处 → 回到全景距离（角度保持当前）
+    canvas.addEventListener('dblclick', function(e){
+      if (viewMode !== 'vr') return;
+      var hit = pick(e.clientX, e.clientY);
+      if (hit){ setHover(hit); flyTo(hit.x, hit.z, Math.max(30, fitRadius * 0.36)); }
+      else flyTo(orbit.target.x, orbit.target.z, fitRadius * DEFAULT_ZOOM);
+      needRender = true;
     });
     window.addEventListener('mouseup', function(e){
       if (!dragging) return;
@@ -4559,20 +4572,27 @@ var VR = (function(){
       byId('vr-canvas').style.cursor = 'pointer';
     } else byId('vr-canvas').style.cursor = 'grab';
   }
+  /* 悬停信息卡：实例身份（名称/类型/版本/环境/IP端口/状态）+ 实时指标（QPS/TPS/
+     连接数及使用率/锁等待/慢查询/表空间剩余率）+ 异常原因 + 最后采集时间 + QPS 趋势。
+     缺失字段一律显示 N/A，不用 0 或 '-' 顶替真实含义（如「采集异常≠宕机」）。 */
+  function tipVal(v, suffix){
+    if (v === null || v === undefined || v === '') return 'N/A';
+    if (typeof v === 'number' && !isFinite(v)) return 'N/A';
+    return v + (suffix || '');
+  }
   function showTip(b, e){
     var tip = byId('vr-tip'), n = b.node;
     var fam = FAMILY[dbFamily(n.db_type)] || FAMILY.other;
     var col = hex(fam.color);
-    var st = { ok:S.st_ok, warn:S.st_warn, crit:S.st_crit, down:S.st_down,
-               pending:S.st_pending, unsupported:S.st_unsupported }[n.status] || (n.status || '-');
+    var st = vrStatus(n);                       // 复合状态：监控状态 + 维护叠加态
     var conn = n.conn || {};
-    var tbs = (n.tbs_free_pct !== null && n.tbs_free_pct !== undefined) ? n.tbs_free_pct + '%' : '-';
+    var host = n.host_res || {};
     var row = function(k, v, mono){
       return '<div class="vr"><span class="k">' + esc(k) + '</span><span class="v' +
              (mono ? ' mono' : '') + '">' + esc(v) + '</span></div>';
     };
     var sec = function(t){ return '<div class="vg">' + esc(t) + '</div>'; };
-    // QPS 趋势从标签移到悬停卡：标签保持极小，细节按需查看
+    // QPS 趋势：标签保持极小，细节按需查看悬停卡内的迷你折线
     var spark = '';
     var spk = (n.spark || []).filter(function(v){ return isFinite(Number(v)); }).slice(-18);
     if (spk.length > 1){
@@ -4583,8 +4603,12 @@ var VR = (function(){
       }
       spark = '<div class="vspark"><svg viewBox="0 0 270 36" preserveAspectRatio="none">' +
               '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col +
-              '" stroke-width="2" stroke-linejoin="round"/></svg></div>';
+              '" stroke-width="2" stroke-linejoin="round"/></svg>' +
+              '<div class="vspark-lb">' + esc(S.vr_tip_trend || 'QPS 趋势') + '</div></div>';
     }
+    // 最后采集时间：epoch 秒 → 本地时刻；未采集到显示 N/A
+    var lastTs = numOrNull(n.ts) != null
+      ? new Date(numOrNull(n.ts) * 1000).toLocaleTimeString() : 'N/A';
     tip.style.setProperty('--vr-tip-accent', col);
     tip.innerHTML = '<div class="vh"><b>' + esc(n.name || n.id) + '</b>' +
       '<div class="sub"><span class="badge">' + esc(fam.short) + '</span>' +
@@ -4592,19 +4616,36 @@ var VR = (function(){
       '<div class="vb">' + sec(S.vr_sec_source || 'DATA SOURCE') +
         row(S.d_type || '类型', fam.label) +
         row(S.vr_name || '名称', n.name || n.id) +
-        row('IP', n.host || '-', true) +
-        row(S.vr_port || '端口', n.port || '-', true) +
-        row(S.d_status || '状态', st) +
+        row(S.vr_tip_version || '版本', tipVal(n.version)) +
+        row('IP', tipVal(n.host), true) +
+        row(S.vr_port || '端口', tipVal(n.port), true) +
+        row(S.d_status || '状态', statusLabel(st)) +
         sec(S.vr_sec_live || 'LIVE METRICS') +
-        row('QPS', fmt(n.qps)) +
-        row(S.d_active || '活动连接', fmt(conn.active) + ' / ' + fmt(conn.max_conn)) +
-        row(S.node_tbs || '表空间', tbs) + spark +
-      '</div><div class="vf">' + esc(S.vr_tip_click || '点击建筑查看详情') + ' ▸</div>';
+        row('QPS', tipMetric(n.qps)) +
+        row(S.vr_tip_tps || 'TPS', tipMetric(n.tps)) + spark +
+        row(S.vr_tip_conn_total || '当前连接', tipVal(conn.total)) +
+        row(S.vr_tip_conn_util || '连接使用率', tipVal(conn.usage_pct, '%')) +
+        row(S.d_active || '活动连接', tipVal(conn.active) + (conn.max_conn != null ? ' / ' + conn.max_conn : '')) +
+        row(S.d_locks || '锁等待', tipVal(n.lock_waits)) +
+        row(S.d_slowq || '慢查询', tipVal(n.slowq)) +
+        row(S.node_tbs || '表空间', tipVal(n.tbs_free_pct, '%')) +
+        row('CPU', tipVal(host.host_cpu, '%')) +
+        row('MEM', tipVal(host.host_mem, '%')) +
+        row(S.vr_tip_last_ts || '最后采集', lastTs, true) +
+      '</div>' +
+      (n.err ? '<div class="vb" style="border-top:1px solid var(--vr-divider,rgba(255,255,255,.09))">' +
+        sec(S.vr_tip_err || '异常原因') + row('', n.err) + '</div>' : '') +
+      '<div class="vf">' + esc(S.vr_tip_click || '点击建筑查看详情') + ' ▸</div>';
     tip.style.display = 'block';
     var r = byId('vr-canvas').getBoundingClientRect();
     var w = tip.offsetWidth || 260, h = tip.offsetHeight || 200;
     tip.style.left = Math.min(Math.max(e.clientX - r.left + 18, 6), r.width - w - 6) + 'px';
     tip.style.top = Math.min(Math.max(e.clientY - r.top - h / 2, 6), r.height - h - 6) + 'px';
+  }
+  /* 悬停卡速率类指标：缺失 → 'N/A'，有值沿用 QPS 缩写格式（k 级） */
+  function tipMetric(v){
+    var x = numOrNull(v);
+    return x == null ? 'N/A' : fmtQps(x);
   }
 
   // ── 数据库类型 → 园区（类型集合与后端 driver_registry.DB_TYPE_CATALOG 一一对齐） ──
@@ -5173,8 +5214,8 @@ var VR = (function(){
       return sa - sb || b.ri - a.ri || a.ci - b.ci;
     });
     var slotOf = {};
-    active.forEach(function(f, i){ if (cells[i]) slotOf[f] = cells[i]; });
-    empties.forEach(function(f, i){ var c = cells[active.length + i]; if (c) slotOf[f] = c; });
+    activeFams.forEach(function(f, i){ if (cells[i]) slotOf[f] = cells[i]; });
+    empties.forEach(function(f, i){ var c = cells[activeFams.length + i]; if (c) slotOf[f] = c; });
 
     var meta = [], colW = [], rowD = [];
     fams.forEach(function(f){
@@ -5268,7 +5309,8 @@ var VR = (function(){
         var id = String(n.id), isNew = !(id in prev);
         var b = { id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, label:label,
           marker:null, x:x, z:z, color:stCol, st:st, baseGlow:TH.light ? 0.03 : 0.16,
-          h:h, bodyH:shape.bodyH, crownH:shape.crownH, crownY0:shape.crownY,
+          h:h, targetH:h, bodyH:shape.bodyH, bodyH0:shape.bodyH,
+          crownH:shape.crownH, crownY0:shape.crownY,
           crownX:shape.crownX, crownZ:shape.crownZ,
           curY:(animOn && isNew) ? -h : (prev[id] || 0), phase:(m.ci * 7 + m.ri * 3) * 0.61 + k * 0.37,
           picks:crown ? [mesh, crown] : [mesh] };
@@ -5341,8 +5383,8 @@ var VR = (function(){
       var label = makeLabel(n, FAMILY.other, stCol);
       var moreB = { id:'__more__', node:n, mesh:mesh, edge:edge, crown:null, ring:null,
         label:label, marker:null, x:mx, z:mz, color:stCol, st:'pending',
-        baseGlow:TH.light ? 0.06 : 0.3, h:h, bodyH:shape.bodyH, crownH:0, crownY0:0,
-        curY:0, phase:0, picks:[mesh] };
+        baseGlow:TH.light ? 0.06 : 0.3, h:h, targetH:h, bodyH:shape.bodyH,
+        bodyH0:shape.bodyH, crownH:0, crownY0:0, curY:0, phase:0, picks:[mesh] };
       buildings.push(moreB);
       bindLabel(moreB);
     }
@@ -5377,6 +5419,347 @@ var VR = (function(){
     }
     labelDirty = true; needRender = true;
   }
+
+  /* ── 状态字形标记：异常/维护/停用不单独依赖颜色 ──
+     每栋异常建筑头顶悬浮一枚「底色圆徽 + 字形」小牌：正常可远观辨状态，
+     色觉障碍用户也能靠字形区分预警/严重/宕机/维护/停用。纹理按状态缓存复用。 */
+  var markerTexCache = {};
+  /* 七态字形：正常✓ / 预警! / 严重✕ / 宕机■ / 维护🔧 / 停用⏸ / 采集异常? / 待采… */
+  var MARKER_GLYPH = { ok:'✓', warn:'!', crit:'✕', down:'■', maint:'🔧',
+                       stopped:'⏸', unsupported:'?', pending:'…' };
+  function markerTex(st){
+    if (markerTexCache[st]) return markerTexCache[st];
+    var cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+    var g = cv.getContext('2d');
+    var col = hex(STATUS[st] || STATUS.ok);
+    // 深色底圆徽 + 状态色环 + 白色字形：亮暗主题下都保持对比度
+    g.beginPath(); g.arc(48, 48, 44, 0, Math.PI * 2);
+    g.fillStyle = TH.light ? 'rgba(255,255,255,.95)' : 'rgba(6,16,32,.92)';
+    g.fill();
+    g.lineWidth = 7; g.strokeStyle = col; g.stroke();
+    g.fillStyle = col === hex(0xF59E0B) && TH.light ? hex(mixNum(0xF59E0B, 0x000000, 0.25)) : col;
+    g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(MARKER_GLYPH[st] || '•', 48, 51);
+    var tex = new T.CanvasTexture(cv);
+    tex.__shared = true;   // 缓存复用，避免 disposeObj 误释放
+    markerTexCache[st] = tex; return tex;
+  }
+  function addMarker(b){
+    var st = b.st;
+    if (!MARKER_GLYPH[st]) return;   // ok 等已有字形定义的状态之外不加牌
+    var spr = new T.Sprite(new T.SpriteMaterial({ map:markerTex(st),
+      transparent:true, depthWrite:false }));
+    spr.scale.set(2.5, 2.5, 1);
+    spr.position.set(b.x, b.h + 2.3, b.z);
+    spr.userData.role = 'marker';
+    bldLayer.add(spr);
+    b.marker = spr;
+  }
+  function removeMarker(b){
+    if (!b.marker) return;
+    bldLayer.remove(b.marker);
+    // 仅释放材质：贴图是 __shared 缓存、几何是 three 共享几何，不能随单栋释放
+    b.marker.material.dispose();
+    b.marker = null;
+  }
+
+  /* ── 增量更新：园区结构未变（成员一致）时只换视觉，不销毁重建几何/纹理 ──
+     每轮轮询调用：刷新节点引用 → 目标高度（选中指标）→ 状态变化才换纹理/颜色/标记。
+     高度平滑过渡在 tick 内完成（动画关闭则直接落位）。 */
+  function updateBuildings(shown, folded){
+    if (!ready) return;
+    var hOf = metricNorm(shown);
+    var byIdMap = {};
+    buildings.forEach(function(b){ byIdMap[b.id] = b; });
+    shown.forEach(function(n){
+      var b = byIdMap[String(n.id)];
+      if (!b || b.id === '__more__') return;
+      b.node = n;                       // 数据对象每轮整体替换，必须换引用
+      b.targetH = hOf(n);               // 高度随指标值平滑变化
+      var st = vrStatus(n), stCol = STATUS[st] || STATUS.ok;
+      if (st !== b.st){
+        b.st = st; b.color = stCol;
+        var fam = FAMILY[dbFamily(n.db_type)] || FAMILY.other;
+        b.mesh.material.map = buildingTex(dbFamily(n.db_type), fam.color, stCol, st);
+        b.mesh.material.emissive.setHex(stCol);
+        b.mesh.material.needsUpdate = true;
+        b.edge.material.color.setHex(stCol);
+        if (b.ring) b.ring.material.color.setHex(stCol);
+        if (b.crown){
+          b.crown.material.color.setHex(TH.light
+            ? mixNum(stCol, 0xffffff, 0.5) : mixNum(stCol, 0x000000, 0.55));
+          b.crown.material.emissive.setHex(stCol);
+        }
+        if (b.label){
+          b.label.style.setProperty('--ls', hex(stCol));
+          b.label.title = (n.name || n.id) + ' · ' + fam.label + ' · ' + statusLabel(st);
+        }
+        removeMarker(b); addMarker(b);  // 状态字形随状态切换
+      }
+      if (b.label && b.label.__q) b.label.__q.textContent = metricLabelVal(n);
+    });
+    // 聚合楼：聚合数量可能随折叠阈值变化（MAXB 固定，但成员排序变化时数量仍可能不同）
+    var moreB = byIdMap['__more__'];
+    if (moreB && folded.length){
+      moreB.node.name = folded.length + (S.vr_more_agg || ' 个实例已聚合展示');
+      if (moreB.label && moreB.label.__n) moreB.label.__n.textContent = moreB.node.name;
+    }
+    needRender = true;
+  }
+
+  /* ── 异常聚焦体系：⚠ 定位首个异常 → ◀▶ 逐个切换；双击建筑拉近、双击空处回全景 ── */
+  function bById(id){
+    for (var i = 0; i < buildings.length; i++) if (buildings[i].id === String(id)) return buildings[i];
+    return null;
+  }
+  function flyTo(x, z, radius){
+    if (!ready || !camera) return;
+    camTween = { t:0, dur:0.7,
+      fromTheta:orbit.theta, fromPhi:orbit.phi, fromRadius:orbit.radius,
+      fromTarget:orbit.target.clone(),
+      toTheta:orbit.theta,                          // 保持用户当前观察方位，只动目标点与距离
+      toPhi:Math.max(0.35, Math.min(1.25, orbit.phi)),
+      toRadius:Math.max(16, Math.min(fitRadius * 1.5, radius)),
+      toTarget:new T.Vector3(x, 3, z) };
+    needRender = true;
+  }
+  function refreshFocusList(){
+    if (!ready){ focusList = []; focusIdx = -1; return; }
+    var curId = (focusIdx >= 0 && focusList[focusIdx]) ? focusList[focusIdx].id : null;
+    focusList = buildings.filter(function(b){
+      return b.id !== '__more__' && vrIsAbnormal(b.node); });
+    focusIdx = -1;
+    if (curId) for (var i = 0; i < focusList.length; i++)
+      if (focusList[i].id === curId){ focusIdx = i; break; }   // 刷新后保持当前聚焦项
+    syncFocusPos();
+  }
+  function syncFocusPos(){
+    var el = byId('vr-focus-pos'); if (!el) return;
+    el.textContent = focusList.length
+      ? (focusIdx >= 0 ? (focusIdx + 1) : 0) + ' / ' + focusList.length : '';
+  }
+  function stepAbnormal(dir){
+    if (!ready) return;
+    if (!focusList.length) refreshFocusList();
+    var len = focusList.length;
+    if (!len) return;
+    focusIdx = dir === 0 ? (focusIdx >= 0 ? focusIdx : 0)
+                         : ((focusIdx + dir) % len + len) % len;
+    var b = focusList[focusIdx];
+    setHover(b);
+    flyTo(b.x, b.z, Math.max(34, fitRadius * 0.42));
+    syncFocusPos();
+  }
+  function focusInstance(id){
+    var b = bById(id);
+    if (!b) return false;
+    setHover(b);
+    flyTo(b.x, b.z, Math.max(34, fitRadius * 0.42));
+    focusIdx = focusList.indexOf(b);
+    if (focusIdx < 0){ focusList.push(b); focusIdx = focusList.length - 1; }
+    syncFocusPos();
+    openDetailById(b.node.id);
+    return true;
+  }
+
+  /* ── 实例明细面板：展示「标签未展示」与「被聚合折叠」的实例，点击行聚焦并打开详情 ── */
+  function openMorePanel(){
+    morePanelOpen = true;
+    var p = byId('vr-more-panel'); if (p) p.style.display = 'flex';
+    renderMoreList();
+  }
+  function closeMorePanel(){
+    morePanelOpen = false;
+    var p = byId('vr-more-panel'); if (p) p.style.display = 'none';
+  }
+  function renderMoreList(){
+    var list = byId('vmp-list'), title = byId('vmp-title'), sub = byId('vmp-sub');
+    if (!list) return;
+    var pass = (topoData || []).filter(vrNodePasses).filter(vrStatusPass);
+    var bmap = {};
+    buildings.forEach(function(b){ bmap[b.id] = b; });
+    // 两类「未单独展示」：① 超出 MAXB 被聚合进聚合楼；② 建筑在但标签被模式/数量/碰撞隐藏
+    var rows = pass.filter(function(n){
+      var b = bmap[String(n.id)];
+      if (!b) return true;
+      return b.label && b.label.style.visibility === 'hidden';
+    });
+    if (title) title.textContent = (S.vr_more_title || '实例明细') + ' · ' + rows.length;
+    if (sub) sub.textContent = S.vr_more_sub || '点击行聚焦对应建筑并打开详情';
+    if (!rows.length){
+      list.innerHTML = '<div class="vmp-row" style="cursor:default;color:var(--vr-tx2,#8FA3C0)">' +
+        esc(S.no_data || '无数据') + '</div>';
+      return;
+    }
+    var mv = curMetric();
+    list.innerHTML = rows.map(function(n){
+      var st = vrStatus(n), stCol = hex(STATUS[st] || STATUS.ok);
+      var fam = FAMILY[dbFamily(n.db_type)] || FAMILY.other;
+      var v = mv.get(n);
+      var vm = v == null ? 'N/A'
+               : (mv.kind === 'pct' ? v.toFixed(0) + (mv.unit || '') : fmtQps(v) + (mv.unit || ''));
+      return '<div class="vmp-row" data-id="' + esc(n.id) + '" title="' +
+        esc((n.name || n.id) + ' · ' + fam.label + ' · ' + statusLabel(st)) + '">' +
+        '<span class="vd" style="background:' + stCol + ';color:' + stCol + '"></span>' +
+        '<span class="vn">' + esc(n.name || n.id) + '</span>' +
+        '<span class="vt">' + esc(fam.short) + '</span>' +
+        '<span class="vm">' + esc(mv.name() + ' ' + vm) + '</span></div>';
+    }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('.vmp-row[data-id]'), function(row){
+      row.addEventListener('click', function(){
+        var id = row.getAttribute('data-id');
+        closeMorePanel();
+        if (!focusInstance(id)) openDetailById(id);   // 聚合折叠的实例无独立建筑，直接开详情
+      });
+    });
+  }
+
+  /* ── 控制栏 setter：全部持久化到 localStorage，刷新后沿用 ── */
+  function saveVRCfg(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function setMetric(v){
+    var ok = false;
+    METRICS.forEach(function(m){ if (m.key === v) ok = true; });
+    if (!ok) return;
+    heightMetric = v;
+    saveVRCfg(VR_CFG.metric, v);
+    var sel = byId('vr-metric-sel'); if (sel && sel.value !== v) sel.value = v;
+    rebuild(true);   // 指标切换 → 全园高度映射重建（相机角度不动，仅重新取景）
+  }
+  function setLabelMode(v){
+    if (['all', 'abnormal', 'hidden'].indexOf(v) < 0) return;
+    labelMode = v;
+    saveVRCfg(VR_CFG.labels, v);
+    labelDirty = true; needRender = true;   // 只影响标签布局，不重建建筑
+  }
+  function setLabelCount(v){
+    v = parseInt(v, 10);
+    if (v !== 12 && v !== 22 && v !== 48 && v !== 80) return;
+    labelCount = v;
+    saveVRCfg(VR_CFG.lcount, String(v));
+    labelDirty = true; needRender = true;
+  }
+  function toggleDensity(){
+    labelDensity = labelDensity === 'compact' ? 'normal' : 'compact';
+    saveVRCfg(VR_CFG.density, labelDensity);
+    if (labelLayer) labelLayer.classList.toggle('compact', labelDensity === 'compact');
+    var btn = byId('vr-density-btn'); if (btn) btn.classList.toggle('on', labelDensity === 'compact');
+    labelDirty = true; needRender = true;
+  }
+  function toggleLayout(){
+    layoutMode = layoutMode === 'compact' ? 'full' : 'compact';
+    saveVRCfg(VR_CFG.layout, layoutMode);
+    var btn = byId('vr-layout-btn');
+    if (btn) btn.textContent = layoutMode === 'compact'
+      ? (S.vr_layout_compact || '紧凑') : (S.vr_layout_full || '完整');
+    rebuild(true);   // 园区结构变化 → 全量重建；fitViewToParks 检测到模式变化会重新取景
+  }
+  function toggleAnim(){
+    animOn = !animOn;
+    saveVRCfg(VR_CFG.anim, animOn ? '1' : '0');
+    var btn = byId('vr-anim-btn'); if (btn) btn.classList.toggle('on', animOn);
+    needRender = true;
+  }
+  /* 环境筛选：数据源 group（后端 all_groups），不靠实例名猜测环境 */
+  function setGroups(groups){
+    groups = (groups || []).map(String);
+    if (groups.join(',') === vrGroups.join(',')) return;   // 每轮轮询都会调，去抖避免重绘 DOM
+    vrGroups = groups;
+    renderEnvChips();
+  }
+  function toggleEnv(g){
+    if (!g){ envFilter = []; }                            // 「全部」芯片：清空筛选
+    else {
+      var i = envFilter.indexOf(g);
+      if (i >= 0) envFilter.splice(i, 1); else envFilter.push(g);
+    }
+    saveVRCfg(VR_CFG.env, JSON.stringify(envFilter));
+    renderEnvChips();
+    rebuild();   // 签名含 envFilter → 结构变化自动全量重建
+  }
+  function renderEnvChips(){
+    var wrap = byId('vr-env-chips'); if (!wrap) return;
+    var all = [''].concat(vrGroups);   // '' = 全部环境
+    var html = all.map(function(g){
+      var on = g === '' ? envFilter.length === 0 : envFilter.indexOf(g) >= 0;
+      var label = g === '' ? (S.group_all || '全部') : groupLabelText(g);
+      return '<button class="vr-echip' + (on ? ' on' : '') + '" data-g="' + esc(g) +
+        '" title="' + esc(label) + '">' + esc(label) + '</button>';
+    }).join('');
+    if (wrap.innerHTML !== html){
+      wrap.innerHTML = html;
+      Array.prototype.forEach.call(wrap.querySelectorAll('.vr-echip'), function(b){
+        b.addEventListener('click', function(){ toggleEnv(b.getAttribute('data-g') || ''); });
+      });
+    }
+  }
+  /* 类型筛选：选项来自当前数据中真实出现的数据库类型（不虚构关联） */
+  function renderTypeMenu(){
+    var menu = byId('vr-type-menu'), btn = byId('vr-type-btn');
+    if (!menu) return;
+    var types = [];
+    (topoData || []).forEach(function(n){
+      var f = dbFamily(n.db_type);
+      if (types.indexOf(f) < 0) types.push(f);
+    });
+    types.sort();
+    if (!types.length){
+      menu.innerHTML = '<div style="padding:4px 6px;font-size:10.5px;color:var(--vr-tx2,#8FA3C0)">' +
+        esc(S.no_data || '无数据') + '</div>';
+    } else {
+      menu.innerHTML = types.map(function(f){
+        var fam = FAMILY[f] || FAMILY.other;
+        return '<label><input type="checkbox" value="' + esc(f) + '"' +
+          (typeFilter.indexOf(f) >= 0 ? ' checked' : '') + '>' + esc(fam.label) + '</label>';
+      }).join('');
+      Array.prototype.forEach.call(menu.querySelectorAll('input'), function(cb){
+        cb.addEventListener('change', function(){ toggleType(cb.value, cb.checked); });
+      });
+    }
+    if (btn) btn.textContent = (typeFilter.length
+      ? typeFilter.length + ' ' + (S.vr_type_some || '类')
+      : (S.vr_type_all || '全部类型')) + ' ▾';
+  }
+  function toggleType(f, on){
+    var i = typeFilter.indexOf(f);
+    if (on && i < 0) typeFilter.push(f);
+    if (!on && i >= 0) typeFilter.splice(i, 1);
+    saveVRCfg(VR_CFG.type, JSON.stringify(typeFilter));
+    renderTypeMenu();
+    rebuild();   // 签名含 typeFilter → 结构变化自动全量重建
+  }
+  function toggleTypeMenu(){
+    var menu = byId('vr-type-menu'); if (!menu) return;
+    var open = menu.style.display === 'block';
+    if (!open) renderTypeMenu();   // 打开前同步最新数据类型
+    menu.style.display = open ? 'none' : 'block';
+  }
+  /* 控制栏初始同步：把 localStorage 偏好回填到 DOM（指标下拉选项按当前语言生成） */
+  function initVRCtl(){
+    var sel = byId('vr-metric-sel');
+    if (sel){
+      sel.innerHTML = METRICS.map(function(m){
+        return '<option value="' + m.key + '"' + (m.key === heightMetric ? ' selected' : '') +
+          '>' + esc(m.name()) + '</option>';
+      }).join('');
+      sel.value = heightMetric;
+    }
+    var lm = byId('vr-labelmode-sel'); if (lm) lm.value = labelMode;
+    var lc = byId('vr-labelcount-sel'); if (lc) lc.value = String(labelCount);
+    var db = byId('vr-density-btn'); if (db) db.classList.toggle('on', labelDensity === 'compact');
+    var lb = byId('vr-layout-btn');
+    if (lb) lb.textContent = layoutMode === 'compact'
+      ? (S.vr_layout_compact || '紧凑') : (S.vr_layout_full || '完整');
+    var ab = byId('vr-anim-btn'); if (ab) ab.classList.toggle('on', animOn);
+    renderEnvChips();
+    renderTypeMenu();
+    // 点击类型菜单外部时收起
+    document.addEventListener('click', function(e){
+      var menu = byId('vr-type-menu'), wrap = byId('vr-type-wrap');
+      if (!menu || menu.style.display !== 'block') return;
+      if (wrap && !wrap.contains(e.target)) menu.style.display = 'none';
+    });
+  }
+  initVRCtl();
 
   // 装饰：默认关闭；打开时按需生成树木/云，关闭即从场景移除并释放
   function buildDecor(){
@@ -5429,8 +5812,9 @@ var VR = (function(){
     try { localStorage.setItem(DECOR_KEY, decorOn ? '1' : '0'); } catch(e){}
   }
   function resetCamera(){
-    orbit.theta = 0.55; orbit.phi = 0.98; orbit.radius = fitRadius * DEFAULT_ZOOM;
-    labelDirty = true;
+    /* 与首次进入同一取景逻辑：按园区包围盒重算角度/距离/目标点 */
+    fitViewToParks(true);
+    needRender = true;
   }
   // 主题切换：CSS 变量 + 园区色 + 静态场景对象 + 全部纹理一起换肤，然后重建园区
   function applyTheme(){
@@ -5441,6 +5825,8 @@ var VR = (function(){
     });
     FAMILY.other.color = TH.light ? mixNum(TH.border, 0x000000, 0.18) : 0x8FA3B8;
     if (!ready) return;
+    /* 未处于 VR 视图时延迟完整换肤：只同步色板（上方已完成），重活留到 activate() */
+    if (!active){ themeDirty = true; return; }
     scene.background.setHex(TH.bg);
     scene.fog.color.setHex(TH.bg);
     if (ambientObj){ ambientObj.color.setHex(TH.ambient); ambientObj.intensity = TH.light ? 0.95 : 0.9; }
@@ -5464,6 +5850,8 @@ var VR = (function(){
     groundTexCache = {};
     Object.keys(bldTexCache).forEach(function(k){ bldTexCache[k].dispose(); });
     bldTexCache = {};
+    Object.keys(markerTexCache).forEach(function(k){ markerTexCache[k].dispose(); });
+    markerTexCache = {};
     if (roadMat0){ if (roadMat0.map) roadMat0.map.dispose(); roadMat0.dispose(); }
     roadMat0 = null; roadTex0 = null;
     byId('vr-tip').style.display = 'none';
@@ -5486,6 +5874,31 @@ var VR = (function(){
     rafId = requestAnimationFrame(tick);
     if (document.hidden) return;
     var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+    /* 低性能设备自适应：每 60 帧取平均帧率，<30fps 时一次性降采样（像素比 →1），
+       不再反复调整，避免画质抖动。只降不升，保守策略。 */
+    fpsAcc.n++; fpsAcc.sum += dt;
+    if (fpsAcc.n >= 60){
+      var avgFps = fpsAcc.n / Math.max(0.001, fpsAcc.sum);
+      if (avgFps < 30 && !lowPerf && renderer){
+        lowPerf = true; renderer.setPixelRatio(1);
+      }
+      fpsAcc.n = 0; fpsAcc.sum = 0;
+    }
+    /* 相机飞行过渡（异常聚焦/双击聚焦）：easeInOutQuad，约 0.7s；拖拽会打断 */
+    var anim = false;
+    if (camTween){
+      var tw = camTween;
+      tw.t = Math.min(1, tw.t + dt / tw.dur);
+      var e = tw.t < 0.5 ? 2 * tw.t * tw.t : 1 - Math.pow(-2 * tw.t + 2, 2) / 2;
+      orbit.theta = tw.fromTheta + (tw.toTheta - tw.fromTheta) * e;
+      orbit.phi = tw.fromPhi + (tw.toPhi - tw.fromPhi) * e;
+      orbit.radius = tw.fromRadius + (tw.toRadius - tw.fromRadius) * e;
+      orbit.target.x = tw.fromTarget.x + (tw.toTarget.x - tw.fromTarget.x) * e;
+      orbit.target.y = tw.fromTarget.y + (tw.toTarget.y - tw.fromTarget.y) * e;
+      orbit.target.z = tw.fromTarget.z + (tw.toTarget.z - tw.fromTarget.z) * e;
+      if (tw.t >= 1) camTween = null;
+      anim = true; labelDirty = true;
+    }
     camera.position.set(
       orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
       orbit.target.y + orbit.radius * Math.cos(orbit.phi),
@@ -5495,17 +5908,33 @@ var VR = (function(){
     var rising = false;
     for (var i = 0; i < buildings.length; i++){
       var b = buildings[i];
+      /* 高度过渡：指标值变化 → targetH；动画开则平滑逼近，关则直接落位 */
+      if (b.targetH != null && Math.abs(b.h - b.targetH) > 0.04){
+        b.h = animOn ? b.h + (b.targetH - b.h) * Math.min(1, dt * 3.2) : b.targetH;
+        anim = true;
+      } else if (b.targetH != null){ b.h = b.targetH; }
+      /* 升起动画：新建筑从地下浮出；动画关闭时直接落位（不播动画） */
       if (b.curY < 0){
         rising = true;
-        b.curY = Math.min(0, b.curY + (-b.curY) * Math.min(1, dt * 3.4) + dt * 0.6);
-        var y = b.curY;
-        b.mesh.position.y = b.bodyH / 2 + y; b.edge.position.y = b.bodyH / 2 + y;
-        if (b.crown) b.crown.position.y += y - (b.lastY || 0);
-        if (b.ring) b.ring.position.y = 0.16 + y;
-        b.lastY = y;
+        b.curY = animOn
+          ? Math.min(0, b.curY + (-b.curY) * Math.min(1, dt * 3.4) + dt * 0.6) : 0;
       }
-      if (b.ring) b.ring.rotation.z += dt * 0.55;
-      if (b !== hovered) b.mesh.material.emissiveIntensity = b.baseGlow + Math.sin(ts * 0.0018 + b.phase) * 0.07;
+      var y = b.curY;
+      // 建筑高度变化用 Y 轴缩放实现：几何体不重建，仅 transform 更新（增量更新路径）
+      var bodyH = Math.max(1.2, b.h - b.crownH), ratio = bodyH / b.bodyH0;
+      if (b.mesh.scale.y !== ratio){
+        b.mesh.scale.y = ratio; b.edge.scale.y = ratio; anim = true;
+      }
+      b.mesh.position.y = bodyH / 2 + y;
+      b.edge.position.y = bodyH / 2 + y;
+      if (b.crown) b.crown.position.y = bodyH + (b.crownY0 - b.bodyH0) + y;
+      if (b.marker) b.marker.position.y = b.h + 2.3 + y;
+      if (b.ring){
+        b.ring.position.y = 0.16 + y;
+        if (animOn) b.ring.rotation.z += dt * 0.55;
+      }
+      if (b !== hovered && animOn)
+        b.mesh.material.emissiveIntensity = b.baseGlow + Math.sin(ts * 0.0018 + b.phase) * 0.07;
     }
     // 标签只在相机/布局/悬停/建筑升起时重排，静止时零 DOM 写入
     var camKey = [camera.position.x, camera.position.y, camera.position.z,
@@ -5513,26 +5942,38 @@ var VR = (function(){
     if (labelDirty || rising || camKey !== lastCamKey){
       lastCamKey = camKey; labelDirty = false; layoutLabels();
     }
-    for (var k = 0; k < flows.length; k++){
-      var f = flows[k]; f.t += f.speed; if (f.t >= 1) f.t -= 1;
-      f.dot.position.set(f.from.x + (f.to.x - f.from.x) * f.t,
-        0.45 + Math.sin(f.t * Math.PI) * 3.2, f.from.z + (f.to.z - f.from.z) * f.t);
-      f.dot.material.opacity = 0.3 + 0.65 * Math.sin(f.t * Math.PI);
-    }
-    scanPlane.position.z = ((Date.now() / 38) % 560) - 280;
-    halo.rotation.z += dt * 0.35;
-    if (core.userData.crystal) core.userData.crystal.rotation.y += dt * 0.7;
-    for (var d = 0; d < decorParts.length; d++){
-      var o = decorParts[d];
-      if (o.isSprite && o.userData.speed){
-        o.position.x += o.userData.speed; if (o.position.x > 80) o.position.x = -80;
+    /* 动画关闭时以下动态元素静止：光点/扫描带/核心旋转/云朵漂移全部停摆 */
+    if (animOn){
+      for (var k = 0; k < flows.length; k++){
+        var f = flows[k]; f.t += f.speed; if (f.t >= 1) f.t -= 1;
+        f.dot.position.set(f.from.x + (f.to.x - f.from.x) * f.t,
+          0.45 + Math.sin(f.t * Math.PI) * 3.2, f.from.z + (f.to.z - f.from.z) * f.t);
+        f.dot.material.opacity = 0.3 + 0.65 * Math.sin(f.t * Math.PI);
       }
+      scanPlane.position.z = ((Date.now() / 38) % 560) - 280;
+      halo.rotation.z += dt * 0.35;
+      if (core.userData.crystal) core.userData.crystal.rotation.y += dt * 0.7;
+      for (var d = 0; d < decorParts.length; d++){
+        var o = decorParts[d];
+        if (o.isSprite && o.userData.speed){
+          o.position.x += o.userData.speed; if (o.position.x > 80) o.position.x = -80;
+        }
+      }
+      anim = true;
     }
-    renderer.render(scene, camera);
+    /* 按需渲染：动画关闭时仅在相机移动/数据更新/标签重排时出帧，静止画面零 GPU 开销 */
+    if (animOn || needRender || camTween || dragging || rising){
+      renderer.render(scene, camera);
+      needRender = false;
+    }
   }
 
   function activate(){
-    applyTheme();   // 进入 VR 前按当前大屏主题同步色板；未初始化时只准备，已初始化则完整换肤
+    active = true;   // 视图激活：tick 持续渲染、主题变更立即换肤（而非 themeDirty 延迟）
+    /* 进入 VR 前按当前大屏主题同步色板：未初始化只准备色板；已初始化则完整换肤
+       （含 themeDirty 场景——离开期间主题变过，这里补一次完整重建）。 */
+    applyTheme();
+    themeDirty = false;
     if (ready){ resize(); labelDirty = true;
       if (labelLayer) labelLayer.style.display = 'block';
       if (!rafId) rafId = requestAnimationFrame(tick); return; }
@@ -5548,14 +5989,38 @@ var VR = (function(){
     }).catch(function(e){ failed = e && e.message || String(e); starting = false; loading(true, '3D 引擎加载失败：' + failed); });
   }
   function deactivate(){
+    active = false;   // 停止渲染循环；期间主题变更走 themeDirty 延迟路径，回到视图再换肤
     if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
     setHover(null); byId('vr-tip').style.display = 'none';
     if (labelLayer) labelLayer.style.display = 'none';
     var ctag = byId('vr-core-tag'); if (ctag) ctag.style.display = 'none';
+    closeMorePanel();   // 离开 VR 视图收起实例明细面板
+    var tm = byId('vr-type-menu'); if (tm) tm.style.display = 'none';
   }
   return { activate:activate, deactivate:deactivate, rebuild:rebuild, resize:resize,
            toggleDecor:toggleDecor, resetCamera:resetCamera, applyTheme:applyTheme,
            applyBrand:applyBrand,
+           // 控制栏 setter / 聚焦导航 / 明细面板（供 HTML onclick 与全局钩子调用）
+           setMetric:setMetric, setLabelMode:setLabelMode, setLabelCount:setLabelCount,
+           toggleDensity:toggleDensity, toggleLayout:toggleLayout, toggleAnim:toggleAnim,
+           setGroups:setGroups, toggleEnv:toggleEnv, toggleType:toggleType,
+           toggleTypeMenu:toggleTypeMenu,
+           focusAbnormal:function(){ stepAbnormal(0); },
+           prevAbnormal:function(){ stepAbnormal(-1); },
+           nextAbnormal:function(){ stepAbnormal(1); },
+           focusInstance:focusInstance,
+           openMorePanel:openMorePanel, closeMorePanel:closeMorePanel,
+           // 性能观测：场景规模 + renderer.info，验证增量更新的资源复用/释放
+           stats:function(){
+             return { buildings: buildings.length,
+                      labels: labelLayer ? labelLayer.children.length : 0,
+                      geometries: renderer ? renderer.info.memory.geometries : 0,
+                      textures: renderer ? renderer.info.memory.textures : 0,
+                      calls: renderer ? renderer.info.render.calls : 0,
+                      triangles: renderer ? renderer.info.render.triangles : 0,
+                      pixelRatio: renderer ? renderer.getPixelRatio() : 0 };
+           },
+           isActive:function(){ return active; },
            isReady:function(){ return ready; } };
 })();
 
