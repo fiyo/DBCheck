@@ -5315,9 +5315,12 @@ var VR = (function(){
     roadXs.forEach(function(rx, i){ roadDecor(rx, zMin, rx, zMax, i); });
     roadZs.forEach(function(rz, i){ roadDecor(xMin, rz, xMax, rz, i + roadXs.length); });
 
-    // 超出上限的实例折叠为核心旁的聚合楼
+    // 超出上限的实例折叠为核心旁的聚合楼：名称明示聚合数量，点击打开实例明细面板下钻，
+    // 不再打开一个不存在的「+N」实例详情。
     if (folded.length){
-      var n = { id:'__more__', name:'+' + folded.length, db_type:'more', status:'pending', qps:0, spark:[] };
+      var n = { id:'__more__',
+                name: folded.length + (S.vr_more_agg || ' 个实例已聚合展示'),
+                db_type:'more', status:'pending', qps:0, spark:[] };
       var h = 5, stCol = STATUS.pending, shape = shapeFor('box', h);
       var mx = xMin - 9, mz = zMax - 10;
       // 聚合楼也单独给一块小园区地面，避免任何建筑孤零零站在路面上
@@ -5336,20 +5339,43 @@ var VR = (function(){
         new T.LineBasicMaterial({ color:stCol, transparent:true, opacity:0.8 }));
       edge.position.copy(mesh.position); bldLayer.add(edge);
       var label = makeLabel(n, FAMILY.other, stCol);
-      buildings.push({ id:'__more__', node:n, mesh:mesh, edge:edge, crown:null, ring:null, label:label,
-        x:mx, z:mz, color:stCol, baseGlow:TH.light ? 0.06 : 0.3, h:h, bodyH:shape.bodyH, curY:0, phase:0, picks:[mesh] });
+      var moreB = { id:'__more__', node:n, mesh:mesh, edge:edge, crown:null, ring:null,
+        label:label, marker:null, x:mx, z:mz, color:stCol, st:'pending',
+        baseGlow:TH.light ? 0.06 : 0.3, h:h, bodyH:shape.bodyH, crownH:0, crownY0:0,
+        curY:0, phase:0, picks:[mesh] };
+      buildings.push(moreB);
+      bindLabel(moreB);
     }
-    // 按园区网格实际跨度自适应默认视角与雾浓度：类型全集铺开时不会只看到局部
-    var spanW = totalW + 30;
-    var spanD = (coreZ + 16 - zMin) * 0.8;
-    fitRadius = Math.max(150, Math.min(480, Math.max(spanW, spanD) * 1.36));
-    if (scene.fog) scene.fog.density = 0.8 / fitRadius;
-    if (!framed){
-      orbit.radius = fitRadius * DEFAULT_ZOOM;
-      orbit.target.set(0, 3, (zMin + zMax) / 2 + 8);
-      framed = true;
-    }
+    // 按实际园区分布自适应视野与雾浓度：紧凑模式跨度变小，视角随之收紧，
+    // 减少顶部及周围无效空白；首次进入或布局模式切换时重新取景
+    fitViewToParks(false);
+    refreshFocusList();
     if (decorOn){ clearDecor(); buildDecor(); }   // 园区边界变了，树木重新沿新墙边布置
+  }
+  /* 按园区地面 + 数据核心的真实包围盒取景：fitRadius 供雾浓度/滚轮上限，
+     forceFrame 时同时重置观察角度与缩放（重置视角/布局模式切换用）。 */
+  function fitViewToParks(forceFrame){
+    var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    parkBounds.forEach(function(p){
+      minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2);
+      minZ = Math.min(minZ, p.z - p.d / 2); maxZ = Math.max(maxZ, p.z + p.d / 2);
+    });
+    if (core){
+      minX = Math.min(minX, core.position.x - 14); maxX = Math.max(maxX, core.position.x + 14);
+      minZ = Math.min(minZ, core.position.z - 8);  maxZ = Math.max(maxZ, core.position.z + 14);
+    }
+    if (minX > maxX){ minX = -60; maxX = 60; minZ = -40; maxZ = 40; }   // 空场景兜底
+    var spanW = (maxX - minX) + 26, spanD = (maxZ - minZ) + 22;
+    fitRadius = Math.max(110, Math.min(520, Math.max(spanW, spanD) * 1.24));
+    if (scene.fog) scene.fog.density = 0.8 / fitRadius;
+    if (forceFrame || !framed || lastFramedMode !== layoutMode){
+      orbit.theta = 0.62; orbit.phi = 1.06;       // 比旧默认角略低，建筑立面更立体
+      orbit.radius = fitRadius * DEFAULT_ZOOM;
+      orbit.target.set((minX + maxX) / 2, 3, (minZ + maxZ) / 2 + 4);
+      framed = true; lastFramedMode = layoutMode;
+      camTween = null;
+    }
+    labelDirty = true; needRender = true;
   }
 
   // 装饰：默认关闭；打开时按需生成树木/云，关闭即从场景移除并释放
