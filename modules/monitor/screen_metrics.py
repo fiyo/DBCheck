@@ -1508,6 +1508,8 @@ def _build_nodes(snap):
             'stat_hint': s.get('stat_hint'),
             'ssh': s.get('ssh'),
             'host_res': s.get('host_res'),
+            # 本轮采集时刻（epoch 秒）：数字孪生悬停卡「最后采集」用，缺失显示 N/A
+            'ts': s.get('ts'),
         })
     return nodes
 

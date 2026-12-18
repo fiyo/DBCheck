@@ -6921,6 +6921,21 @@ def monitor_screen_page():
              'vr_hint', 'vr_tip_click', 'vr_flow', 'vr_cluster',
              'vr_name', 'vr_port', 'vr_sec_source', 'vr_sec_live', 'vr_park_unit',
              'vr_core_sub', 'vr_park_empty',
+             # 数字孪生增强：布局模式 / 高度指标 / 标签 / 异常聚焦 / 动画 / 环境类型筛选
+             'vr_layout_label', 'vr_layout_full', 'vr_layout_compact', 'vr_layout_tip',
+             'vr_metric_label', 'vr_metric_tip',
+             'vr_m_qps', 'vr_m_tps', 'vr_m_conn', 'vr_m_conn_util',
+             'vr_m_cpu', 'vr_m_mem', 'vr_m_tbs',
+             'vr_labels_label', 'vr_labels_tip', 'vr_lm_all', 'vr_lm_abnormal', 'vr_lm_hidden',
+             'vr_labelcount_tip', 'vr_density', 'vr_density_tip',
+             'vr_focus', 'vr_focus_tip', 'vr_prev', 'vr_next',
+             'vr_anim', 'vr_anim_tip',
+             'vr_env_label', 'vr_type_label', 'vr_type_all', 'vr_type_some',
+             'vr_more_title', 'vr_more_sub', 'vr_more_close',
+             'vr_more_chip', 'vr_more_chip_tip', 'vr_more_agg',
+             # 悬停卡增强字段：版本 / TPS / 连接总数 / 连接使用率 / 最后采集 / 趋势 / 异常原因
+             'vr_tip_version', 'vr_tip_tps', 'vr_tip_conn_total', 'vr_tip_conn_util',
+             'vr_tip_last_ts', 'vr_tip_trend', 'vr_tip_err',
              'hm_title', 'hm_inst', 'hm_qps', 'hm_conn', 'hm_tbs', 'hm_risk', 'hm_tip',
              'role_primary', 'role_standby', 'adg_link',
              'host_title', 'host_no_data', 'host_col_inst', 'host_col_cpu', 'host_col_mem',
@@ -6979,6 +6994,30 @@ def monitor_screen_page():
         ('ds_version_label', '显示版本号'),
         ('ds_saved', '显示设置已保存'),
         ('ds_reset', '已恢复默认显示设置'),
+        # 企业品牌自定义（feature/dashboard-branding-layout）：Logo 管理文案
+        ('ds_logo_label', '企业 Logo'),
+        ('ds_logo_tip', '上传大屏展示的企业 Logo，支持 PNG/JPG/WebP，显示高度可调'),
+        ('ds_logo_upload', '上传 Logo'),
+        ('ds_logo_replace', '更换 Logo'),
+        ('ds_logo_delete', '删除 Logo'),
+        ('ds_logo_height', '显示高度'),
+        ('ds_logo_reuse_report', '复用报告模板企业 Logo'),
+        ('ds_logo_none', '未设置 Logo'),
+        ('ds_logo_saved', '大屏 Logo 已保存'),
+        ('ds_logo_deleted', '大屏 Logo 已删除'),
+        ('ds_logo_err_type', '仅支持 PNG/JPG/WebP 格式'),
+        ('ds_logo_err_size', 'Logo 文件不能超过 1 MB'),
+        ('ds_logo_err_dim', 'Logo 尺寸需在 16 ~ 8192 像素之间'),
+        # 数字孪生品牌联动（feature/dashboard-branding-layout）：VR 继承大屏品牌配置
+        ('ds_vr_label', '数字孪生品牌'),
+        ('ds_vr_tip', '数字孪生默认继承大屏品牌配置，可单独覆盖孪生简称与数据核心名称'),
+        ('ds_vr_abbr_label', '孪生简称'),
+        ('ds_vr_abbr_ph', '如 RX 或企业简称'),
+        ('ds_vr_core_label', '数据核心名称'),
+        ('ds_vr_core_ph', '如 数据核心'),
+        ('ds_vr_sub_label', '核心副标题'),
+        ('ds_vr_sub_ph', '可选，如 2026 容量规划'),
+        ('ds_vr_generic_main', '数据库监控中心'),
     ):
         S[_ds_k] = _t('webui.screen_' + _ds_k, default=_ds_d)
     return render_template('monitor_screen.html', version=__version__, S=S)
@@ -7798,6 +7837,60 @@ def api_get_report_logo_file():
         return jsonify({'success': True, 'data': {'logo_data_uri': uri}})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
+
+
+# ── 监控大屏企业 Logo（与报告模板 Logo 相互独立，见 screen_logo 模块）──
+
+@app.route('/api/screen/logo', methods=['POST'])
+def api_upload_screen_logo():
+    """上传监控大屏企业 Logo（写操作仅管理员；类型/大小/尺寸校验）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能上传大屏企业 Logo'}), 403
+        from modules.monitor.screen_logo import save_logo, load_logo_data_uri
+        f = request.files.get('logo') or request.files.get('file')
+        if f is None or not f.filename:
+            return jsonify({'success': False, 'message': '未选择 Logo 文件'})
+        content = f.read()
+        ok, msg = save_logo(content, f.mimetype)
+        if not ok:
+            return jsonify({'success': False, 'message': msg}), 400
+        return jsonify({'success': True, 'message': msg,
+                        'data': {'logo_data_uri': load_logo_data_uri()}})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/screen/logo', methods=['DELETE'])
+def api_delete_screen_logo():
+    """删除监控大屏企业 Logo（写操作仅管理员；不影响报告模板 Logo）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能删除大屏企业 Logo'}), 403
+        from modules.monitor.screen_logo import delete_logo
+        delete_logo()
+        return jsonify({'success': True, 'message': '大屏企业 Logo 已删除'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/screen/logo/file', methods=['GET'])
+def api_get_screen_logo_file():
+    """读取大屏企业 Logo（界面渲染用；不存在时返回 exists=False，不报错）。"""
+    try:
+        from modules.monitor.screen_logo import (load_logo_data_uri,
+                                                 get_logo_info)
+        info = get_logo_info()
+        return jsonify({'success': True, 'data': {
+            'exists': info['exists'],
+            'type': info['type'],
+            'size': info['size'],
+            'logo_data_uri': load_logo_data_uri(),
+        }})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @app.route('/api/report/template/preview', methods=['GET', 'POST'])
