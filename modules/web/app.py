@@ -6979,6 +6979,20 @@ def monitor_screen_page():
         ('ds_version_label', '显示版本号'),
         ('ds_saved', '显示设置已保存'),
         ('ds_reset', '已恢复默认显示设置'),
+        # 企业品牌自定义（feature/dashboard-branding-layout）：Logo 管理文案
+        ('ds_logo_label', '企业 Logo'),
+        ('ds_logo_tip', '上传大屏展示的企业 Logo，支持 PNG/JPG/WebP，显示高度可调'),
+        ('ds_logo_upload', '上传 Logo'),
+        ('ds_logo_replace', '更换 Logo'),
+        ('ds_logo_delete', '删除 Logo'),
+        ('ds_logo_height', '显示高度'),
+        ('ds_logo_reuse_report', '复用报告模板企业 Logo'),
+        ('ds_logo_none', '未设置 Logo'),
+        ('ds_logo_saved', '大屏 Logo 已保存'),
+        ('ds_logo_deleted', '大屏 Logo 已删除'),
+        ('ds_logo_err_type', '仅支持 PNG/JPG/WebP 格式'),
+        ('ds_logo_err_size', 'Logo 文件不能超过 1 MB'),
+        ('ds_logo_err_dim', 'Logo 尺寸需在 16 ~ 8192 像素之间'),
     ):
         S[_ds_k] = _t('webui.screen_' + _ds_k, default=_ds_d)
     return render_template('monitor_screen.html', version=__version__, S=S)
@@ -7798,6 +7812,60 @@ def api_get_report_logo_file():
         return jsonify({'success': True, 'data': {'logo_data_uri': uri}})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
+
+
+# ── 监控大屏企业 Logo（与报告模板 Logo 相互独立，见 screen_logo 模块）──
+
+@app.route('/api/screen/logo', methods=['POST'])
+def api_upload_screen_logo():
+    """上传监控大屏企业 Logo（写操作仅管理员；类型/大小/尺寸校验）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能上传大屏企业 Logo'}), 403
+        from modules.monitor.screen_logo import save_logo, load_logo_data_uri
+        f = request.files.get('logo') or request.files.get('file')
+        if f is None or not f.filename:
+            return jsonify({'success': False, 'message': '未选择 Logo 文件'})
+        content = f.read()
+        ok, msg = save_logo(content, f.mimetype)
+        if not ok:
+            return jsonify({'success': False, 'message': msg}), 400
+        return jsonify({'success': True, 'message': msg,
+                        'data': {'logo_data_uri': load_logo_data_uri()}})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/screen/logo', methods=['DELETE'])
+def api_delete_screen_logo():
+    """删除监控大屏企业 Logo（写操作仅管理员；不影响报告模板 Logo）。"""
+    try:
+        if not session.get("is_admin", False):
+            return jsonify({'success': False,
+                            'message': '只有管理员才能删除大屏企业 Logo'}), 403
+        from modules.monitor.screen_logo import delete_logo
+        delete_logo()
+        return jsonify({'success': True, 'message': '大屏企业 Logo 已删除'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@app.route('/api/screen/logo/file', methods=['GET'])
+def api_get_screen_logo_file():
+    """读取大屏企业 Logo（界面渲染用；不存在时返回 exists=False，不报错）。"""
+    try:
+        from modules.monitor.screen_logo import (load_logo_data_uri,
+                                                 get_logo_info)
+        info = get_logo_info()
+        return jsonify({'success': True, 'data': {
+            'exists': info['exists'],
+            'type': info['type'],
+            'size': info['size'],
+            'logo_data_uri': load_logo_data_uri(),
+        }})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @app.route('/api/report/template/preview', methods=['GET', 'POST'])

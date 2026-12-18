@@ -116,7 +116,14 @@
     background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.28;
     pointer-events:none;
   }
-  .logo { display: flex; align-items: baseline; gap: 7px; flex: none; min-width: 0; }
+  .logo { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+  /* 品牌区：企业 Logo → 大屏标题（隐藏品牌区域时仅隐藏 .logo-main，齿轮入口保留） */
+  .logo-main { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .screen-logo-img { height: 30px; width: auto; max-width: 170px; object-fit: contain;
+                     display: block; flex: none; }
+  .hdr-icon-btn { display: inline-flex; align-items: center; justify-content: center;
+                  padding: 0 7px; }
+  .hdr-icon-btn .ds-gear { width: 14px; height: 14px; display: block; }
   .logo b { font-size: 17px; color: var(--accent); letter-spacing: .3px; }
   .logo span { font-size: 11px; color: var(--tx2); white-space: nowrap;
                overflow: hidden; text-overflow: ellipsis; }
@@ -819,14 +826,40 @@
   #ds-msg { font-size: 12px; min-height: 16px; margin-top: 10px; }
   #ds-msg.ok { color: var(--ok); }
   #ds-msg.err { color: var(--crit); }
+  /* 企业 Logo 管理区（显示设置抽屉内） */
+  .ds-logo-tip { font-size: 11px; color: var(--tx2); margin: 0 0 8px; }
+  .ds-logo-row { display: flex; align-items: center; gap: 10px; }
+  .ds-logo-preview { width: 132px; height: 56px; flex: none; display: flex;
+    align-items: center; justify-content: center; background: var(--bg);
+    border: 1px dashed var(--border); border-radius: 8px; overflow: hidden; }
+  .ds-logo-preview-img { max-width: 124px; max-height: 48px; object-fit: contain;
+    display: block; }
+  .ds-logo-preview span { font-size: 10.5px; color: var(--tx2); }
+  .ds-logo-actions { display: flex; flex-direction: column; gap: 6px; }
+  .ds-mini-btn { display: inline-block; background: var(--panel2); color: var(--tx);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+    font-size: 11.5px; cursor: pointer; text-align: center; }
+  .ds-mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ds-logo-height-row { display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    font-size: 11.5px; color: var(--tx); }
+  .ds-logo-height-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .ds-logo-height-row #ds-logo-height-val { color: var(--tx2); min-width: 34px;
+    text-align: right; font-variant-numeric: tabular-nums; }
+  .ds-logo-height-row + .ds-check { margin-top: 8px; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="logo" id="screen-logo">
-    <b id="screen-logo-brand">RaccoonX</b>
-    <span id="screen-logo-sub"><span id="screen-logo-subtitle">{{ S.subtitle }}</span><span id="screen-logo-version"> · {{ version }}</span></span>
+    <div class="logo-main" id="screen-logo-main">
+      <img id="screen-logo-img" class="screen-logo-img" alt="" style="display:none">
+      <b id="screen-logo-brand">RaccoonX</b>
+      <span id="screen-logo-sub"><span id="screen-logo-subtitle">{{ S.subtitle }}</span><span id="screen-logo-version"> · {{ version }}</span></span>
+    </div>
+    <button class="hdr-btn hdr-icon-btn" id="btn-ds" onclick="openDisplaySettings()" title="{{ S.ds_btn }}" aria-label="{{ S.ds_btn }}">
+      <svg class="ds-gear" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.7"/><path d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2"/></svg>
+    </button>
   </div>
   <div class="kpis">
     <div class="kpi ok" title="{{ S.k_online }}"><div class="v" id="k-online">–</div><div class="l">{{ S.k_online }}</div></div>
@@ -845,10 +878,9 @@
     <select class="theme-select-screen" id="theme-select" onchange="setTheme(this.value)" title="{{ S.theme_select_title }}" aria-label="{{ S.theme_select_title }}">
       {% for tk in S.theme_order %}<option value="{{ tk }}">{{ S.theme_labels[tk] }}</option>{% endfor %}
     </select>
-    <button class="hdr-btn" id="btn-ds" onclick="openDisplaySettings()" title="{{ S.ds_btn }}" aria-label="{{ S.ds_btn }}">{{ S.ds_btn }}</button>
-    <button class="hdr-btn" id="btn-fs" onclick="toggleFs()">{{ S.btn_fs }}</button>
     <button class="hdr-btn" id="btn-th" onclick="openSettings()" title="{{ S.th_tip }}">{{ S.th_btn }}</button>
     <button class="hdr-btn" id="btn-hist" onclick="toggleHistory()" title="{{ S.hist_tip }}">{{ S.hist_btn }}</button>
+    <button class="hdr-btn" id="btn-fs" onclick="toggleFs()">{{ S.btn_fs }}</button>
   </div>
 </header>
 
@@ -1006,6 +1038,26 @@
     </div>
     <div class="th-group">
       <label class="ds-check"><input type="checkbox" id="ds-version-check" onchange="dsSyncFromForm()" checked> {{ S.ds_version_label }}</label>
+    </div>
+    <div class="th-group">
+      <div class="th-glabel">{{ S.ds_logo_label }}</div>
+      <p class="ds-logo-tip">{{ S.ds_logo_tip }}</p>
+      <div class="ds-logo-row">
+        <div class="ds-logo-preview">
+          <img id="ds-logo-preview" class="ds-logo-preview-img" alt="" style="display:none">
+          <span id="ds-logo-none-txt">{{ S.ds_logo_none }}</span>
+        </div>
+        <div class="ds-logo-actions">
+          <label class="ds-mini-btn"><span id="ds-logo-upload-txt">{{ S.ds_logo_upload }}</span><input type="file" id="ds-logo-file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="dsHandleLogoUpload(this)" style="display:none"></label>
+          <button class="ds-mini-btn" id="ds-logo-del-btn" onclick="dsDeleteScreenLogo()" style="display:none">{{ S.ds_logo_delete }}</button>
+        </div>
+      </div>
+      <div class="ds-logo-height-row">
+        <span>{{ S.ds_logo_height }}</span>
+        <input type="range" id="ds-logo-height" min="16" max="64" step="2" value="32" oninput="dsSyncLogoForm()">
+        <span id="ds-logo-height-val">32px</span>
+      </div>
+      <label class="ds-check"><input type="checkbox" id="ds-logo-reuse-report" onchange="dsSyncLogoForm()"> {{ S.ds_logo_reuse_report }}</label>
     </div>
     <div class="th-actions">
       <button onclick="resetDisplaySettings()">{{ S.th_reset }}</button>
@@ -3380,38 +3432,57 @@ function resetThresholds(){
   saveThresholds();
 }
 
-/* ── 显示设置抽屉：标题模式（original/generic/custom/hidden）+ 版本号独立显隐 ──
-   配置全部存 localStorage（本机浏览器独立，不影响其他用户的偏好），刷新/重新登录/
-   程序重启后自动恢复；仅控制视觉元素显示方式，不触及数据采集、实时刷新、实例
-   状态、告警及 SLA 统计逻辑。 */
+/* ── 显示设置抽屉：标题模式（original/generic/custom/hidden）+ 版本号独立显隐
+   + 企业 Logo 管理（上传/更换/删除/高度调整/复用报告模板 Logo）。
+   标题偏好存 localStorage（本机浏览器独立，不影响其他用户的偏好），刷新/重新
+   登录/程序重启后自动恢复；Logo 二进制存服务端 data/screen_logo/，与报告模板
+   Logo 相互独立（大屏配置更新不改变报告导出效果）。仅控制视觉元素显示方式，
+   不触及数据采集、实时刷新、实例状态、告警及 SLA 统计逻辑。 */
 var DS_MODE_KEY = 'dbcheck-screen-title-mode';
 var DS_CUSTOM_KEY = 'dbcheck-screen-title-custom';
 var DS_VERSION_KEY = 'dbcheck-screen-version-visible';
+var DS_LOGO_HEIGHT_KEY = 'dbcheck-screen-logo-height';
+var DS_LOGO_SOURCE_KEY = 'dbcheck-screen-logo-source';
 var DS_TITLE_LIMIT = 40;
+var DS_LOGO_DEFAULT_HEIGHT = 32;
+var DS_LOGO_MIN_HEIGHT = 16;
+var DS_LOGO_MAX_HEIGHT = 64;
 var DS_MODES = ['original', 'generic', 'custom', 'hidden'];
 /* 记录原始品牌文字，切回「原始品牌」模式时原样恢复（不改项目原始名称与默认 Logo） */
 var DS_ORIG_BRAND = (function(){
   var el = document.getElementById('screen-logo-brand');
   return el ? el.textContent : 'RaccoonX';
 })();
+/* 当前生效的大屏 Logo data URI（own=大屏独立上传；report=复用报告模板企业 Logo） */
+var DS_LOGO_URI = '';
 function dsReadState(){
   var mode = 'original', custom = '', showVersion = true;
+  var logoHeight = DS_LOGO_DEFAULT_HEIGHT, logoSource = 'own';
   try {
     var m = localStorage.getItem(DS_MODE_KEY);
     if (DS_MODES.indexOf(m) >= 0) mode = m;
     custom = (localStorage.getItem(DS_CUSTOM_KEY) || '').trim().slice(0, DS_TITLE_LIMIT);
     showVersion = localStorage.getItem(DS_VERSION_KEY) !== '0';
+    logoHeight = parseInt(localStorage.getItem(DS_LOGO_HEIGHT_KEY), 10) || DS_LOGO_DEFAULT_HEIGHT;
+    if (logoHeight < DS_LOGO_MIN_HEIGHT) logoHeight = DS_LOGO_MIN_HEIGHT;
+    if (logoHeight > DS_LOGO_MAX_HEIGHT) logoHeight = DS_LOGO_MAX_HEIGHT;
+    logoSource = localStorage.getItem(DS_LOGO_SOURCE_KEY) === 'report' ? 'report' : 'own';
   } catch(e){}
-  return { mode: mode, custom: custom, showVersion: showVersion };
+  return { mode: mode, custom: custom, showVersion: showVersion,
+           logoHeight: logoHeight, logoSource: logoSource };
 }
 function dsApply(st){
-  var logo = document.getElementById('screen-logo');
-  if (!logo) return;
+  var main = document.getElementById('screen-logo-main');
+  if (!main) return;
   var brand = document.getElementById('screen-logo-brand');
   var subtitle = document.getElementById('screen-logo-subtitle');
   var ver = document.getElementById('screen-logo-version');
-  if (st.mode === 'hidden') { logo.style.display = 'none'; return; }  // 隐藏标题：左上角整区让位，KPI 卡片自动填充
-  logo.style.display = '';
+  var img = document.getElementById('screen-logo-img');
+  if (st.mode === 'hidden') {
+    main.style.display = 'none';  // 隐藏品牌区域：整区让位 KPI 卡片，齿轮设置入口保留
+    return;
+  }
+  main.style.display = '';
   if (ver) ver.style.display = st.showVersion ? '' : 'none';          // 版本号独立显隐
   if (st.mode === 'generic') {
     if (brand) brand.textContent = S.ds_generic_title || '数据库监控大屏';
@@ -3420,9 +3491,15 @@ function dsApply(st){
     // 自定义标题经 textContent 赋值，天然 HTML 转义，防 XSS 注入
     if (brand) brand.textContent = st.custom || S.ds_generic_title || '数据库监控大屏';
     if (subtitle) subtitle.style.display = 'none';
-  } else {  // original：恢复原始 RaccoonX 品牌与平台副标题
+  } else {  // original：恢复原始 RaccoonX 品牌与平台副标题（企业 Logo 不显示）
     if (brand) brand.textContent = DS_ORIG_BRAND;
     if (subtitle) subtitle.style.display = '';
+  }
+  if (img) {
+    img.style.height = (st.logoHeight || DS_LOGO_DEFAULT_HEIGHT) + 'px';  // 等比缩放：width auto + object-fit contain
+    var showImg = !!DS_LOGO_URI && st.mode !== 'original' && st.mode !== 'hidden';
+    img.style.display = showImg ? '' : 'none';
+    if (showImg) img.src = DS_LOGO_URI;
   }
 }
 function dsSyncCustomEnabled(){
@@ -3437,11 +3514,18 @@ function dsSyncFromForm(){
   var customEl = document.getElementById('ds-custom-input');
   var custom = customEl ? String(customEl.value || '').trim().slice(0, DS_TITLE_LIMIT) : '';
   var verEl = document.getElementById('ds-version-check');
-  var st = { mode: mode, custom: custom, showVersion: verEl ? !!verEl.checked : true };
+  var hEl = document.getElementById('ds-logo-height');
+  var h = hEl ? (parseInt(hEl.value, 10) || DS_LOGO_DEFAULT_HEIGHT) : DS_LOGO_DEFAULT_HEIGHT;
+  var rEl = document.getElementById('ds-logo-reuse-report');
+  var src = rEl ? (rEl.checked ? 'report' : 'own') : 'own';
+  var st = { mode: mode, custom: custom, showVersion: verEl ? !!verEl.checked : true,
+             logoHeight: h, logoSource: src };
   try {
     localStorage.setItem(DS_MODE_KEY, st.mode);
     localStorage.setItem(DS_CUSTOM_KEY, st.custom);
     localStorage.setItem(DS_VERSION_KEY, st.showVersion ? '1' : '0');
+    localStorage.setItem(DS_LOGO_HEIGHT_KEY, String(st.logoHeight));
+    localStorage.setItem(DS_LOGO_SOURCE_KEY, st.logoSource);
   } catch(e){}
   dsSyncCustomEnabled();
   dsApply(st);  // 改动即时生效并持久化，无需先按保存
@@ -3455,9 +3539,19 @@ function openDisplaySettings(){
   if (customEl) customEl.value = st.custom;
   var verEl = document.getElementById('ds-version-check');
   if (verEl) verEl.checked = st.showVersion;
+  var hEl = document.getElementById('ds-logo-height');
+  if (hEl) {
+    hEl.value = st.logoHeight;
+    var hv = document.getElementById('ds-logo-height-val');
+    if (hv) hv.textContent = st.logoHeight + 'px';
+  }
+  var rEl = document.getElementById('ds-logo-reuse-report');
+  if (rEl) rEl.checked = (st.logoSource === 'report');
   dsSyncCustomEnabled();
+  dsSyncLogoPreview();
   var msg = document.getElementById('ds-msg'); msg.textContent = ''; msg.className = '';
   document.getElementById('ds-overlay').classList.add('show');
+  dsLoadLogo(st);  // 打开抽屉时刷新 Logo 预览（own/report 来源各取一次）
 }
 function closeDisplaySettings(){
   document.getElementById('ds-overlay').classList.remove('show');
@@ -3475,9 +3569,130 @@ function resetDisplaySettings(){
   if (customEl) customEl.value = '';
   var verEl = document.getElementById('ds-version-check');
   if (verEl) verEl.checked = true;
-  dsSyncFromForm();  // 恢复默认并持久化：原始品牌模式 + 显示版本号
+  var hEl = document.getElementById('ds-logo-height');  // Logo 高度/来源恢复默认（不删除已传 Logo 文件）
+  if (hEl) {
+    hEl.value = DS_LOGO_DEFAULT_HEIGHT;
+    var hv = document.getElementById('ds-logo-height-val');
+    if (hv) hv.textContent = DS_LOGO_DEFAULT_HEIGHT + 'px';
+  }
+  var rEl = document.getElementById('ds-logo-reuse-report');
+  if (rEl) rEl.checked = false;
+  dsSyncFromForm();  // 恢复默认并持久化：原始品牌模式 + 显示版本号 + 默认 Logo 高度/来源
   var msg = document.getElementById('ds-msg');
   msg.textContent = S.ds_reset || '已恢复默认显示设置'; msg.className = 'ok';
+}
+
+/* ── 企业 Logo 管理：上传/更换/删除/高度/来源（own=大屏独立，report=复用报告模板 Logo）── */
+function dsLogoMsg(text, cls){
+  var msg = document.getElementById('ds-msg');
+  if (msg) { msg.textContent = text; msg.className = cls || ''; }
+}
+function dsLoadLogo(st){
+  st = st || dsReadState();
+  var url = st.logoSource === 'report' ? '/api/report/template/logo/file'
+                                       : '/api/screen/logo/file';
+  fetch(url).then(function(r){ return r.json(); }).then(function(d){
+    DS_LOGO_URI = (d && d.success && d.data && d.data.logo_data_uri)
+                  ? d.data.logo_data_uri : '';
+    dsSyncLogoPreview();
+    dsApply(dsReadState());
+  }).catch(function(){
+    DS_LOGO_URI = '';
+    dsSyncLogoPreview();
+    dsApply(dsReadState());
+  });
+}
+function dsSyncLogoPreview(){
+  var pImg = document.getElementById('ds-logo-preview');
+  var noneTxt = document.getElementById('ds-logo-none-txt');
+  var delBtn = document.getElementById('ds-logo-del-btn');
+  var upTxt = document.getElementById('ds-logo-upload-txt');
+  if (pImg) { pImg.style.display = DS_LOGO_URI ? '' : 'none';
+              if (DS_LOGO_URI) pImg.src = DS_LOGO_URI; }
+  if (noneTxt) noneTxt.style.display = DS_LOGO_URI ? 'none' : '';
+  if (delBtn) delBtn.style.display = DS_LOGO_URI ? '' : 'none';
+  if (upTxt) upTxt.textContent = DS_LOGO_URI
+    ? (S.ds_logo_replace || '更换 Logo') : (S.ds_logo_upload || '上传 Logo');
+}
+function dsHandleLogoUpload(input){
+  var f = input.files && input.files[0];
+  if (!f) return;
+  // 客户端校验：类型（PNG/JPG/WebP）+ 大小（≤1MB）+ 尺寸（16~8192px）
+  var okType = ['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) >= 0
+             || /\.(png|jpe?g|webp)$/i.test(f.name);
+  if (!okType) {
+    dsLogoMsg(S.ds_logo_err_type || '仅支持 PNG/JPG/WebP 格式', 'err');
+    input.value = ''; return;
+  }
+  if (f.size > 1024 * 1024) {
+    dsLogoMsg(S.ds_logo_err_size || 'Logo 文件不能超过 1 MB', 'err');
+    input.value = ''; return;
+  }
+  var url = URL.createObjectURL(f);
+  var probe = new Image();
+  probe.onload = function(){
+    URL.revokeObjectURL(url);
+    var w = probe.naturalWidth, h = probe.naturalHeight;
+    if (!w || !h || w < 16 || h < 16 || w > 8192 || h > 8192) {
+      dsLogoMsg(S.ds_logo_err_dim || 'Logo 尺寸需在 16 ~ 8192 像素之间', 'err');
+      input.value = ''; return;
+    }
+    var fd = new FormData();
+    fd.append('logo', f);
+    fetch('/api/screen/logo', { method: 'POST', body: fd })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(res){
+        input.value = '';
+        if (res.ok && res.j.success) {
+          // 上传成功：切回大屏自有 Logo 来源并实时预览
+          try { localStorage.setItem(DS_LOGO_SOURCE_KEY, 'own'); } catch(e){}
+          var reuse = document.getElementById('ds-logo-reuse-report');
+          if (reuse) reuse.checked = false;
+          DS_LOGO_URI = (res.j.data && res.j.data.logo_data_uri) || '';
+          dsSyncLogoPreview();
+          dsApply(dsReadState());
+          dsLogoMsg(res.j.message || (S.ds_logo_saved || '大屏 Logo 已保存'), 'ok');
+        } else {
+          dsLogoMsg((res.j && res.j.message) || '上传失败', 'err');
+        }
+      })
+      .catch(function(){ input.value = ''; dsLogoMsg('上传失败（网络错误）', 'err'); });
+  };
+  probe.onerror = function(){
+    URL.revokeObjectURL(url); input.value = '';
+    dsLogoMsg(S.ds_logo_err_dim || 'Logo 图片无法读取', 'err');
+  };
+  probe.src = url;
+}
+function dsDeleteScreenLogo(){
+  fetch('/api/screen/logo', { method: 'DELETE' })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.success) {
+        dsLoadLogo();  // 删除后刷新顶栏与预览（复用报告来源时不受影响）
+        dsLogoMsg(d.message || (S.ds_logo_deleted || '大屏 Logo 已删除'), 'ok');
+      } else {
+        dsLogoMsg((d && d.message) || '删除失败', 'err');
+      }
+    })
+    .catch(function(){ dsLogoMsg('删除失败（网络错误）', 'err'); });
+}
+function dsSyncLogoForm(){
+  var hEl = document.getElementById('ds-logo-height');
+  var rEl = document.getElementById('ds-logo-reuse-report');
+  var hVal = document.getElementById('ds-logo-height-val');
+  if (hEl) {
+    var h = parseInt(hEl.value, 10) || DS_LOGO_DEFAULT_HEIGHT;
+    try { localStorage.setItem(DS_LOGO_HEIGHT_KEY, String(h)); } catch(e){}
+    if (hVal) hVal.textContent = h + 'px';
+  }
+  var src = rEl && rEl.checked ? 'report' : 'own';
+  var prev = null;
+  try { prev = localStorage.getItem(DS_LOGO_SOURCE_KEY); } catch(e){}
+  try { localStorage.setItem(DS_LOGO_SOURCE_KEY, src); } catch(e){}
+  var st = dsReadState();
+  if (src !== prev) { dsLoadLogo(st); }  // 来源切换需重新取 Logo；高度变化直接应用
+  else { dsApply(st); }
 }
 
 /* ── 历史回放（P2-4）：仅回放非敏感指标快照 ── */
@@ -3580,7 +3795,7 @@ try { groupFilter = localStorage.getItem(GROUP_STORAGE_KEY) || ''; } catch(e) {}
 try { matrixAuto = localStorage.getItem(MX_AUTO_KEY) === '1'; } catch(e){}
 syncMatrixAutoBtn();
 /* 启动即恢复显示设置：标题模式 / 自定义标题 / 版本号显隐（localStorage 持久化，仅影响视觉） */
-try { dsApply(dsReadState()); } catch(e){}
+try { var _dsSt = dsReadState(); dsApply(_dsSt); dsLoadLogo(_dsSt); } catch(e){}
 (function bindMatrixCarousel(){
   var vp = document.getElementById('matrix-viewport');
   if (vp){
