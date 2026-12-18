@@ -4997,7 +4997,8 @@ var VR = (function(){
       case 'twin': body = new T.BoxGeometry(2.1,bodyH,2.1); crown = new T.BoxGeometry(0.9,bodyH*0.62,0.9); cy = bodyH*0.31; cx = 1.55; cz = -0.5; break;
       default: body = new T.BoxGeometry(2.5,bodyH,2.5);
     }
-    return { body:body, crown:crown, bodyH:bodyH, crownY:cy, crownX:cx, crownZ:cz, crownScaleY:csy };
+    return { body:body, crown:crown, bodyH:bodyH, crownH:crownH, crownY:cy,
+             crownX:cx, crownZ:cz, crownScaleY:csy };
   }
   // 街道：画布纹理（路面 + 双边缘线 + 中央虚线），每条路独立 repeat，避免拉伸
   var roadTex0 = null, roadMat0 = null;
@@ -5234,11 +5235,11 @@ var VR = (function(){
         // 横坐标必须按本园区实际列数居中，旧版写死 4 列会让 1~3 列的园区把楼甩到地面外
         var x = px + (col - (m.cols - 1) / 2) * CELL;
         var z = pz + (row - (m.rowsIn - 1) / 2) * CELL;
-        var q = Number(n.qps) || 0;
-        var h = 2.8 + Math.pow(q / maxQps, 0.55) * 13;
-        var stCol = STATUS[n.status] || STATUS.ok;
+        // 建筑高度 = 选中指标映射；颜色继续表达健康状态（含维护/停用叠加态）
+        var h = hOf(n);
+        var st = vrStatus(n), stCol = STATUS[st] || STATUS.ok;
         var shape = shapeFor(fam.shape, h);
-        var mat = new T.MeshStandardMaterial({ map:buildingTex(f, fam.color, stCol, n.status),
+        var mat = new T.MeshStandardMaterial({ map:buildingTex(f, fam.color, stCol, st),
           color:0xffffff, emissive:new T.Color(stCol), emissiveIntensity:TH.light ? 0.12 : 0.26,
           metalness:0.4, roughness:0.5, transparent:true, opacity:0.98 });
         var mesh = new T.Mesh(shape.body, mat);
@@ -5248,8 +5249,8 @@ var VR = (function(){
         edge.position.copy(mesh.position); bldLayer.add(edge);
         var crown = null;
         if (shape.crown){
-          // 顶部球按实例状态上色（正常绿 / 预警橙 / 严重红 / 宕机灰），亮度沿用旧版
-          // 的高亮自发光（light 0.22 / dark 0.7），让状态在远景也能一眼识别。
+          // 顶部球按实例状态上色（正常绿 / 预警橙 / 严重红 / 宕机灰 / 维护 / 停用），
+          // 亮度沿用旧版的高亮自发光（light 0.22 / dark 0.7），让状态在远景也能一眼识别。
           // 数据库类型识别仍由园区地面色 / 楼顶 6px 色带 / 贴地铭牌承担。
           crown = new T.Mesh(shape.crown, new T.MeshStandardMaterial({
             color:TH.light ? new T.Color(stCol).lerp(new T.Color(0xffffff), 0.5)
@@ -5265,11 +5266,15 @@ var VR = (function(){
         ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.16, z); bldLayer.add(ring);
         var label = makeLabel(n, fam, stCol);
         var id = String(n.id), isNew = !(id in prev);
-        buildings.push({ id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, label:label,
-          x:x, z:z, color:stCol, baseGlow:TH.light ? 0.03 : 0.16, h:h, bodyH:shape.bodyH, crownY:shape.crownY,
+        var b = { id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, label:label,
+          marker:null, x:x, z:z, color:stCol, st:st, baseGlow:TH.light ? 0.03 : 0.16,
+          h:h, bodyH:shape.bodyH, crownH:shape.crownH, crownY0:shape.crownY,
           crownX:shape.crownX, crownZ:shape.crownZ,
-          curY:isNew ? -h : (prev[id] || 0), phase:(m.ci * 7 + m.ri * 3) * 0.61 + k * 0.37,
-          picks:crown ? [mesh, crown] : [mesh] });
+          curY:(animOn && isNew) ? -h : (prev[id] || 0), phase:(m.ci * 7 + m.ri * 3) * 0.61 + k * 0.37,
+          picks:crown ? [mesh, crown] : [mesh] };
+        buildings.push(b);
+        addMarker(b);      // 重要状态不单独依赖颜色：字形徽标悬浮建筑顶部
+        bindLabel(b);      // 标签悬停显完整名称 / 点击下钻
       });
     });
 
