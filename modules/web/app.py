@@ -6930,6 +6930,15 @@ def monitor_screen_page():
              'vr_labelcount_tip', 'vr_density', 'vr_density_tip',
              'vr_focus', 'vr_focus_tip', 'vr_prev', 'vr_next',
              'vr_anim', 'vr_anim_tip',
+             'vr_cruise', 'vr_cruise_stop', 'vr_cruise_tip',
+             'vr_cap', 'vr_cap_tip',
+             'vr_kpi', 'vr_kpi_tip', 'vr_kpi_inst', 'vr_kpi_abn', 'vr_kpi_sla', 'vr_kpi_qps',
+             # 折叠可见性（显示 N / 共 M）与投屏展示模式
+             'vr_vis_fmt', 'vr_vis_folded', 'vr_vis_tip',
+             'vr_present', 'vr_present_tip', 'vr_present_exit', 'vr_present_hint',
+             # 异常关联连线（第6条）与色盲友好形状编码（第7条）
+             'vr_link', 'vr_link_badge', 'vr_link_tip',
+             'vr_cb_tip', 'vr_cb_crit', 'vr_cb_down',
              'vr_env_label', 'vr_type_label', 'vr_type_all', 'vr_type_some',
              'vr_more_title', 'vr_more_sub', 'vr_more_close',
              'vr_more_chip', 'vr_more_chip_tip', 'vr_more_agg',

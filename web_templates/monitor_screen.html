@@ -437,8 +437,13 @@
                          var(--vr-bg2,#050B18) 70%, var(--vr-bg3,#03070F) 100%); }
   #vr-canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
   #vr-canvas.dragging { cursor: grabbing; }
-  #vr-hud { position: absolute; left: 12px; right: 12px; top: 9px; display: flex; align-items: center;
-            gap: 8px; pointer-events: none; z-index: 25; font-size: 11px;
+  /* 顶部工具区：HUD 与控制栏放进同一个纵向流式容器，各自内部可自由换行，
+     但两栏之间永远顺排不重叠。旧版两栏各自 absolute（top:9px / 34px），
+     侧栏吃掉约 620px 后园区变窄、HUD 一换行就会压到控制栏上。 */
+  #vr-top { position: absolute; left: 12px; right: 12px; top: 9px; z-index: 24;
+            display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  #vr-hud { display: flex; align-items: center;
+            gap: 8px; pointer-events: none; font-size: 11px;
             color: var(--vr-tx2,#8FA3C0); flex-wrap: wrap; }
   /* 数据源标签：屏幕空间 DOM 小立牌，像素尺寸恒定，不随相机距离放大、不遮挡 3D 建筑 */
   #vr-labels { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
@@ -474,6 +479,24 @@
                         background: linear-gradient(var(--vr-accent,#00E5BC), transparent); }
   #vr-core-tag span { color: var(--vr-accent,#00E5BC); font-size: 10px; font-weight: 500;
                       letter-spacing: 0; margin-left: 6px; }
+  /* 中央数据核心 KPI 条：复用核心投影定位，叠在品牌标牌上方，纯 HTML 屏幕空间恒定像素。
+     与品牌隐藏开关解耦（品牌隐藏只隐藏标牌，态势总览仍显示）。 */
+  #vr-core-kpi { position: absolute; display: none; z-index: 23; pointer-events: none;
+                 transform: translate(-50%, -100%); white-space: nowrap;
+                 padding: 6px 10px; border-radius: 5px;
+                 border: 1px solid var(--vr-accent-soft,rgba(0,200,160,.45));
+                 background: linear-gradient(160deg, var(--vr-core-bg1,rgba(4,34,40,.95)),
+                             var(--vr-core-bg2,rgba(3,14,26,.95)));
+                 box-shadow: 0 3px 16px var(--vr-shadow,rgba(0,0,0,.5)); }
+  #vr-core-kpi .vck { display: inline-flex; flex-direction: column; align-items: center;
+                      min-width: 54px; padding: 0 9px;
+                      border-right: 1px solid var(--vr-divider,rgba(255,255,255,.12)); }
+  #vr-core-kpi .vck:last-child { border-right: 0; }
+  #vr-core-kpi .vck b { color: var(--vr-tx,#EAFFFA); font-size: 14px; font-weight: 700;
+                        line-height: 1.25; font-variant-numeric: tabular-nums; }
+  #vr-core-kpi .vck small { color: var(--vr-tx2,#8FA3C0); font-size: 9.5px;
+                            letter-spacing: .3px; margin-top: 2px; }
+  #vr-core-kpi .vck.alert b { color: #F59E0B; }
   .vr-label.on { border-color: var(--vr-tx,#EAF6FF); z-index: 25;
                  box-shadow: 0 0 0 1px var(--vr-accent-soft,rgba(0,229,188,.35)),
                              0 0 18px var(--vr-accent-glow,rgba(0,229,188,.45)); }
@@ -492,10 +515,105 @@
                box-shadow: 0 0 10px var(--vr-accent-soft,rgba(0,200,160,.25)); }
   .vr-hint { color: var(--vr-tx2,#6E86A8); font-size: 10.5px; letter-spacing: .2px; }
   .vr-loading { color: var(--vr-accent,#00C8A0); font-size: 11px; }
+  /* 自动巡航字幕条：底部居中，单行走 --vr-* 主题变量；pointer-events:none 不挡画布 */
+  #vr-cruise-bar { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:26;
+                   display:none; pointer-events:none; max-width:min(80%,760px); white-space:nowrap;
+                   padding:7px 14px; border-radius:6px; font-size:12px; line-height:1.5;
+                   color:var(--vr-tx,#EAF6FF);
+                   background:linear-gradient(160deg,var(--vr-label-bg1,rgba(8,22,40,.95)),
+                              var(--vr-label-bg2,rgba(4,12,26,.93)));
+                   border:1px solid var(--vr-accent,#00C8A0);
+                   box-shadow:0 4px 18px var(--vr-shadow,rgba(0,0,0,.55)); }
+  #vr-cruise-bar .vcb-tag { color:var(--vr-accent,#00E5BC); font-weight:700; letter-spacing:.6px; margin-right:10px; }
+  #vr-cruise-bar .vcb-name { font-weight:600; }
+  #vr-cruise-bar .vcb-st { margin:0 8px; padding:1px 6px; border-radius:3px; font-size:10.5px;
+                            background:var(--vr-accent-soft,rgba(0,200,160,.25)); }
+  #vr-cruise-bar .vcb-meta { color:var(--vr-tx2,#8FA3C0); margin-left:8px; font-variant-numeric:tabular-nums; }
+  #vr-cruise-bar .vcb-pos { color:var(--vr-tx2,#6E86A8); margin-left:12px; font-size:11px; }
   .vr-legend { margin-left: auto; display: inline-flex; align-items: center; gap: 10px;
                font-size: 10.5px; color: var(--vr-tx2,#8FA3C0); }
-  .vr-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 3px;
-                 box-shadow: 0 0 6px currentColor; }
+  /* ── 第7条 色盲友好：颜色与图标合二为一——只有一个带状态色的字形，
+     字形与 3D 楼顶 MARKER_GLYPH 同源（正常绿 ✓、预警橙 !、严重红 ✕、宕机灰 ■ …）。
+     既不额外占宽度，也不单独依赖颜色；严重楼顶另有闪烁警示标。 ── */
+  .vr-legend .vl-g { font-size: 11px; font-weight: 700; line-height: 1; margin-right: 3px;
+                     text-shadow: 0 0 6px currentColor; flex: none; }
+  .vr-legend .lg-ok .vl-g { color:#22C55E; }
+  .vr-legend .lg-warn .vl-g { color:#F59E0B; }
+  .vr-legend .lg-crit .vl-g { color:#EF4444; }
+  .vr-legend .lg-down .vl-g { color:#64748B; }
+  .vr-legend .lg-maint .vl-g { color:var(--vr-accent,#00C8A0); }
+  .vr-legend .lg-stopped .vl-g { color:#8FA3B8; }
+  .vr-legend .lg-pending .vl-g { color:#7C8699; }
+  .vr-legend .lg-unsupported .vl-g { color:#F59E0B; }
+  /* ── 第6条 异常关联信息牌：仅在存在关联簇时出现，兼作连线显隐开关，不新增工具条按钮 ── */
+  #vr-link-badge { display:none; pointer-events:auto; cursor:pointer; font-size:10.5px;
+                   line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap;
+                   color:#F59E0B; border:1px solid rgba(245,158,11,.55);
+                   background:var(--vr-btn-bg,rgba(9,22,42,.82));
+                   font-variant-numeric:tabular-nums; }
+  #vr-link-badge:hover { color:var(--vr-tx,#EAF6FF); border-color:#F59E0B; }
+  #vr-link-badge.off { opacity:.45; color:var(--vr-tx2,#8FA3C0);
+                       border-color:var(--vr-divider,rgba(255,255,255,.14)); }
+  /* 容量环：三色环点常驻按钮内，完整图例 hover/focus 才浮出，不常驻占工具条宽度。
+     三道弧=由内到外连接/CPU/内存占用率；色点空心环与 3D 里的弧同形。 */
+  #vr-cap-btn { position:relative; display:inline-flex; align-items:center; gap:5px; }
+  .vr-cap-dots, #vr-cap-pop .vcp-row > span { display:inline-flex; align-items:center; }
+  .vr-cap-dots { gap:2px; }
+  .vr-cap-dots i, #vr-cap-pop i { display:inline-block; box-sizing:border-box;
+                 border:1.5px solid currentColor; border-radius:50%; }
+  .vr-cap-dots i { width:7px; height:7px; }
+  #vr-cap-pop i { width:9px; height:9px; margin-right:4px; }
+  .c-conn { color:#22D3EE; } .c-cpu { color:#F59E0B; } .c-mem { color:#A78BFA; }
+  #vr-cap-pop { position:absolute; top:calc(100% + 7px); left:0; z-index:31;
+                display:none; flex-direction:column; gap:5px;
+                width:max-content; max-width:min(268px, calc(100vw - 30px));
+                padding:8px 10px; border-radius:5px; pointer-events:none;
+                border:1px solid var(--vr-accent-soft,rgba(0,200,160,.45));
+                background:linear-gradient(160deg, var(--vr-label-bg1,rgba(8,22,40,.97)),
+                            var(--vr-label-bg2,rgba(4,12,26,.96)));
+                box-shadow:0 6px 20px var(--vr-shadow,rgba(0,0,0,.55));
+                font-size:10.5px; color:var(--vr-tx2,#8FA3C0); }
+  #vr-cap-pop .vcp-row { display:inline-flex; align-items:center; gap:10px; }
+  #vr-cap-pop .vcp-tip { color:var(--vr-tx2,#8FA3C0); font-size:10px;
+                         line-height:1.5; white-space:normal; }
+  #vr-cap-btn:hover #vr-cap-pop, #vr-cap-btn:focus-visible #vr-cap-pop { display:flex; }
+  /* 窄屏：浮层改为相对工具条左缘定位，避免按钮靠右时浮层被挤出视口 */
+  @media (max-width: 520px){
+    #vr-cap-btn { position:static; }
+    #vr-cap-pop { left:0; top:100%; margin-top:7px; max-width:calc(100% - 4px); }
+  }
+  /* ── 折叠可见性 + 展示模式 ──
+     可见性牌常驻 HUD：显示 N / 共 M；有实例被聚合折叠时变橙并可点开明细面板。
+     展示模式隐藏全部控制栏/图例/面板，只留 3D 园区与内容层（标签、核心 KPI、巡航字幕）。 */
+  #vr-visible { display:none; pointer-events:auto; font-size:10.5px; line-height:18px;
+                padding:0 8px; border-radius:9px; white-space:nowrap;
+                color:var(--vr-tx2,#8FA3C0);
+                border:1px solid var(--vr-divider,rgba(255,255,255,.14));
+                background:var(--vr-btn-bg,rgba(9,22,42,.82));
+                font-variant-numeric:tabular-nums; }
+  #vr-visible.folded { color:#F59E0B; border-color:rgba(245,158,11,.55); cursor:pointer; }
+  #vr-visible.folded:hover { color:var(--vr-tx,#EAF6FF); border-color:#F59E0B; }
+  #vr-present-exit { display:none; position:absolute; right:12px; top:10px; z-index:32;
+                     align-items:center; gap:5px; pointer-events:auto; cursor:pointer;
+                     padding:3px 9px; border-radius:5px; opacity:.38;
+                     font-size:11px; line-height:18px; color:var(--vr-tx,#DCEBFA);
+                     border:1px solid var(--vr-accent-soft,rgba(0,200,160,.35));
+                     background:var(--vr-btn-bg,rgba(9,22,42,.82)); }
+  #vr-present-exit:hover, #vr-present-exit:focus-visible { opacity:1; }
+  #vr-present-hint { display:none; position:absolute; left:50%; top:12px; transform:translateX(-50%);
+                     z-index:32; pointer-events:none; padding:6px 13px; border-radius:5px;
+                     font-size:11.5px; white-space:nowrap; color:var(--vr-tx,#EAF6FF);
+                     border:1px solid var(--vr-accent-soft,rgba(0,200,160,.45));
+                     background:linear-gradient(160deg,var(--vr-label-bg1,rgba(8,22,40,.95)),
+                                 var(--vr-label-bg2,rgba(4,12,26,.93)));
+                     box-shadow:0 4px 18px var(--vr-shadow,rgba(0,0,0,.5)); }
+  #vr-wrap.present #vr-top,
+  #vr-wrap.present #vr-more-panel, #vr-wrap.present #vr-type-menu { display:none !important; }
+  #vr-wrap.present #vr-present-exit { display:inline-flex; }
+  @media (max-width: 520px){
+    #vr-present-hint { max-width:calc(100% - 24px); white-space:normal; text-align:center; }
+    #vr-present-exit { right:8px; top:8px; }
+  }
   /* 游戏式悬停卡：颜色随主题切换，浅色主题下浅底深字
      数据源身份（类型/名称/IP/端口）置顶、字号加大，实时指标分组在下方 */
   #vr-tip { position: absolute; display: none; pointer-events: none; z-index: 30; min-width: 270px;
@@ -531,9 +649,24 @@
   /* ── 数字孪生增强（feature/digital-twin-enhancement）：控制栏 / 环境类型筛选 / 实例明细面板 ──
      控件全部走 --vr-* 主题变量，亮暗主题下自动换肤；容器 pointer-events:none，
      只有交互子元素接收事件，不挡住画布拖拽/滚轮。 */
-  #vr-ctl-bar { position: absolute; left: 12px; right: 12px; top: 34px; z-index: 24;
-                display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  #vr-ctl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
                 pointer-events: none; }
+  /* 园区内容区偏窄时按容器实际宽度精简：视口媒体查询不可靠（侧栏恒定占约 620px）。
+     长操作提示让位给按钮，图例独占一行右对齐，控制栏收紧内边距，容量环浮层贴容器左缘。 */
+  #vr-wrap.compact .vr-hint { display: none; }
+  #vr-wrap.compact .vr-legend { margin-left: 0; flex-basis: 100%;
+                                justify-content: flex-end; gap: 8px; }
+  #vr-wrap.compact #vr-ctl-bar { gap: 5px; }
+  #vr-wrap.compact #vr-ctl-bar .vr-seg { padding: 2px 6px; }
+  #vr-wrap.compact #vr-cap-btn { position: static; }
+  #vr-wrap.compact #vr-cap-pop { left: 0; top: 100%; margin-top: 7px;
+                                 max-width: calc(100% - 4px); }
+  /* 极矮窗口（园区可视高度不足）时工具区可滚动，避免按钮溢出到页面外；
+     图例与容量环浮层在这类窗口无纵向空间，暂让位给按钮。 */
+  #vr-wrap.tight #vr-top { max-height: calc(100% - 18px); overflow-y: auto; overflow-x: hidden;
+                           pointer-events: auto; }
+  #vr-wrap.tight #vr-top > * { flex-shrink: 0; }
+  #vr-wrap.tight .vr-legend, #vr-wrap.tight #vr-cap-pop { display: none !important; }
   #vr-ctl-bar .vr-seg { display: inline-flex; align-items: center; gap: 5px; pointer-events: auto;
                         padding: 2px 7px; border-radius: 5px;
                         background: var(--vr-btn-bg,rgba(9,22,42,.82));
@@ -1015,12 +1148,18 @@
       <canvas id="vr-canvas"></canvas>
       <div id="vr-labels"></div>
       <div id="vr-core-tag">RaccoonX <span>{{ S.vr_core_sub }}</span></div>
+      <div id="vr-core-kpi"></div>
+      <div id="vr-top">
       <div id="vr-hud">
         <button class="vr-btn" id="vr-decor-btn" onclick="VR.toggleDecor()" title="{{ S.vr_decor_tip }}">🌳 {{ S.vr_decor }}</button>
         <button class="vr-btn" onclick="VR.resetCamera()" title="{{ S.vr_reset }}">⟲ {{ S.vr_reset }}</button>
+        <button class="vr-btn on" id="vr-kpi-btn" onclick="VR.toggleCoreKpi()" title="{{ S.vr_kpi_tip }}">◈ {{ S.vr_kpi }}</button>
+        <button class="vr-btn" id="vr-present-btn" onclick="VR.togglePresent()" title="{{ S.vr_present_tip }}" aria-label="{{ S.vr_present }}">⛶ {{ S.vr_present }}</button>
         <span class="vr-hint">{{ S.vr_hint }}</span>
         <span class="vr-btn" id="vr-label-more" title="{{ S.vr_hint }}"></span>
-        <span class="vr-legend"><span title="{{ S.st_ok }}"><i style="background:#22C55E;color:#22C55E"></i>{{ S.st_ok }}</span><span title="{{ S.st_warn }}"><i style="background:#F59E0B;color:#F59E0B"></i>{{ S.st_warn }}</span><span title="{{ S.st_crit }}"><i style="background:#EF4444;color:#EF4444"></i>{{ S.st_crit }}</span><span title="{{ S.st_down }}"><i style="background:#64748B;color:#64748B"></i>{{ S.st_down }}</span><span title="{{ S.maint_badge }}"><i style="background:var(--vr-accent,#00C8A0);color:var(--vr-accent,#00C8A0)"></i>{{ S.maint_badge }}</span><span title="{{ S.maint_paused_badge }}"><i style="background:#8FA3B8;color:#8FA3B8"></i>{{ S.maint_paused_badge }}</span><span title="{{ S.st_pending }}"><i style="background:#7C8699;color:#7C8699"></i>{{ S.st_pending }}</span><span title="{{ S.st_unsupported }}"><i style="background:#F59E0B;color:#F59E0B"></i>{{ S.st_unsupported }}</span></span>
+        <span id="vr-visible" title="{{ S.vr_vis_tip }}"></span>
+        <span id="vr-link-badge" title="{{ S.vr_link_tip }}" aria-label="{{ S.vr_link }}" aria-pressed="true"></span>
+        <span class="vr-legend" title="{{ S.vr_cb_tip }}"><span class="lg-ok" title="{{ S.st_ok }}"><b class="vl-g">✓</b>{{ S.st_ok }}</span><span class="lg-warn" title="{{ S.st_warn }}"><b class="vl-g">!</b>{{ S.st_warn }}</span><span class="lg-crit" title="{{ S.st_crit }} · {{ S.vr_cb_crit }}"><b class="vl-g">✕</b>{{ S.st_crit }}</span><span class="lg-down" title="{{ S.st_down }} · {{ S.vr_cb_down }}"><b class="vl-g">■</b>{{ S.st_down }}</span><span class="lg-maint" title="{{ S.maint_badge }}"><b class="vl-g">🔧</b>{{ S.maint_badge }}</span><span class="lg-stopped" title="{{ S.maint_paused_badge }}"><b class="vl-g">⏸</b>{{ S.maint_paused_badge }}</span><span class="lg-pending" title="{{ S.st_pending }}"><b class="vl-g">…</b>{{ S.st_pending }}</span><span class="lg-unsupported" title="{{ S.st_unsupported }}"><b class="vl-g">?</b>{{ S.st_unsupported }}</span></span>
       </div>
       <!-- 数字孪生增强控制栏：布局模式 / 高度指标 / 标签 / 异常聚焦 / 动画 / 环境类型筛选 -->
       <div id="vr-ctl-bar">
@@ -1051,7 +1190,12 @@
           <button class="vr-btn" onclick="VR.nextAbnormal()" title="{{ S.vr_next }}">▶</button>
           <span id="vr-focus-pos" title="{{ S.vr_focus_tip }}"></span>
         </span>
-        <button class="vr-btn" id="vr-anim-btn" onclick="VR.toggleAnim()" title="{{ S.vr_anim_tip }}">{{ S.vr_anim }}</button>
+        <!-- 展示类开关收成一组，避免三个散按钮造成视觉碎片 -->
+        <span class="vr-seg">
+          <button class="vr-btn" id="vr-anim-btn" onclick="VR.toggleAnim()" title="{{ S.vr_anim_tip }}">{{ S.vr_anim }}</button>
+          <button class="vr-btn" id="vr-cruise-btn" onclick="VR.toggleCruise()" title="{{ S.vr_cruise_tip }}">▶ {{ S.vr_cruise }}</button>
+          <button class="vr-btn on" id="vr-cap-btn" onclick="VR.toggleCapRing()" aria-label="{{ S.vr_cap }}" aria-pressed="true">◎ {{ S.vr_cap }}<span class="vr-cap-dots"><i class="c-conn"></i><i class="c-cpu"></i><i class="c-mem"></i></span><span id="vr-cap-pop"><span class="vcp-row"><span><i class="c-conn"></i>{{ S.vr_m_conn_util }}</span><span><i class="c-cpu"></i>{{ S.vr_m_cpu }}</span><span><i class="c-mem"></i>{{ S.vr_m_mem }}</span></span><span class="vcp-tip">{{ S.vr_cap_tip }}</span></span></button>
+        </span>
         <span class="vr-seg">
           <span class="seg-lb">{{ S.vr_env_label }}</span>
           <span class="vr-chips" id="vr-env-chips"></span>
@@ -1062,6 +1206,7 @@
           <div id="vr-type-menu"></div>
         </span>
       </div>
+      </div>
       <!-- 未展示标签 / 被折叠实例的明细面板：点击行聚焦建筑并打开详情 -->
       <div id="vr-more-panel">
         <div class="vmp-head"><span id="vmp-title"></span>
@@ -1070,6 +1215,9 @@
         <div class="vmp-list" id="vmp-list"></div>
       </div>
       <div id="vr-loading" class="vr-loading" style="display:none">{{ S.loading }}</div>
+      <div id="vr-cruise-bar"></div>
+      <button id="vr-present-exit" onclick="VR.togglePresent()" title="{{ S.vr_present_exit }}" aria-label="{{ S.vr_present_exit }}">✕ {{ S.vr_present_exit }}</button>
+      <div id="vr-present-hint"></div>
       <div id="vr-tip"></div>
     </div>
     <div class="topo-tip" id="tip"></div>
@@ -3343,6 +3491,8 @@ async function refreshSLACard(){
     if (d && d.ok && d.overall) {
       var v = d.overall.sla_pct;
       setKpi('k-sla', (v === null || v === undefined) ? '–' : String(v) + '%');
+      // 中央数据核心 KPI 条的 SLA 与顶部卡同源，5 分钟刷新后同步一次
+      if (typeof VR !== 'undefined' && VR.refreshCoreKpi) VR.refreshCoreKpi();
     }
   } catch (e) {}
 }
@@ -3366,6 +3516,8 @@ function refresh(data){
   setKpi('k-qps', k.total_qps || 0);
   setKpi('k-tps', k.total_tps || 0);
   setKpi('k-disabled', k.disabled || 0);
+  // 中央数据核心全局态势条与大屏顶部 KPI 同源（不改采集/统计口径）
+  if (typeof VR !== 'undefined' && VR.setCoreKpi) VR.setCoreKpi(k);
 
   var T = data.topn || {};
   // 静态排名统一由「实例健康矩阵」呈现，不再按指标各画一张 Top10 横向条形图
@@ -4151,6 +4303,7 @@ setInterval(updateFreshness, 1000);
 var VR = (function(){
   var T = null, ready = false, starting = false, failed = false;
   var scene, camera, renderer, raycaster, core, halo, scanPlane, comp;
+  var coreTime = 0;   // 数据核心动画累计时长（只在「动画」开启时累加，关闭后接着播，不跳变）
   var gridObj, floorObj, ambientObj, keyObj, rimObj;   // 静态场景对象，主题切换时换色/重建
   var bldLayer, pathLayer, decoLayer;
   var buildings = [], flows = [], parkBounds = [];
@@ -4171,6 +4324,32 @@ var VR = (function(){
   var camTween = null;
   var layoutSig = '', lastFamMembers = {}, lastFramedMode = '';
   var vrGroups = [], focusList = [], focusIdx = -1, morePanelOpen = false;
+  /* 自动巡航（导演模式）：异常优先逐个聚焦，无异常时轮播高负载 Top-N。
+     手动拖拽/滚轮/点击/prev-next 立即停止巡航，把控制权交还用户。 */
+  var cruiseOn = false, cruiseList = [], cruiseIdx = -1, cruiseWait = 0;
+  var CRUISE_DWELL = 5;   // 每站停留秒数（含约 0.7s 飞行过渡）
+  /* 容量环双编码：楼高=当前高度指标（负载），楼底三道同心弧=连接/CPU/内存占用率。
+     capOn 决定是否显示；每道弧几何固定，按占用率 drawRange 截断，不重建几何。 */
+  var capOn = true;
+  var CAP_SEGS = 48;                 // 每道弧的角度采样段数（越多越平滑）
+  var CAP_COLORS = [0x22D3EE, 0xF59E0B, 0xA78BFA];  // 连接/CPU/内存
+  var CAP_KEYS = ['conn_util', 'cpu', 'mem'];        // 与 METRICS key 对应
+  var capRings = [];                 // 当前楼群的容量弧组，与 buildings 一一对应
+  /* 中央核心全局态势条：复用 refresh(data) 的 kpis 与 SLA 卡，屏幕空间 HTML 显示，
+     与 3D 园区重建/主题换肤解耦，品牌隐藏模式也不影响（态势不是品牌信息）。 */
+  var kpiOn = true, coreKpi = null;
+  /* 折叠可见性 + 展示模式：visibleStat 由 rebuild 按当前筛选口径统计（显示数/总数/折叠数）；
+     presentOn 刻意不持久化——刷新后若停在无控件画面会让人无从退出（与巡航偏好一致）。 */
+  var visibleStat = { shown:0, total:0, folded:0 };
+  var presentOn = false, presentHintTimer = null;
+  /* 第6条：异常关联连线。口径 = 同一数据库类型园区（dbFamily）+ 同一环境分组（n.group），
+     且簇内异常楼 ≥2 才连；复用后端已有的 group 字段，不需要新增关联字段/接口。
+     链式连相邻楼而非全连接，避免大屏变成网状噪声；簇签名不变时几何复用。 */
+  var linkOn = true, alertLinks = [], linkDots = [], linkSig = '';
+  var linkClusters = 0, linkHosts = 0;
+  var LINK_PER_CLUSTER = 6, LINK_MAX_ALL = 24;   // 每簇最多 6 条、全场最多 24 条
+  /* 第7条：形状编码，与颜色正交。crit 楼顶加闪烁八面体警示标；楼体不做位移，保持园区整齐。 */
+  var BEACON_COLOR = 0xEF4444;
   /* VR 偏好持久化键（与大屏既有 dbcheck-screen-* 前缀一致） */
   var VR_CFG = {
     layout:  'dbcheck-screen-vr-layout',    // full=完整模式（全部受支持类型园区）| compact=紧凑（仅含实例园区）
@@ -4179,6 +4358,9 @@ var VR = (function(){
     lcount:  'dbcheck-screen-vr-labelcount',// 标签数量上限 12/22/48/80
     density: 'dbcheck-screen-vr-density',   // normal=标准 | compact=紧凑密度
     anim:    'dbcheck-screen-vr-anim',      // 动画开关（1/0）
+    cap:     'dbcheck-screen-vr-cap',       // 容量环开关（1/0）
+    kpi:     'dbcheck-screen-vr-kpi',       // 中央核心全局 KPI 条开关（1/0）
+    link:    'dbcheck-screen-vr-link',      // 异常关联连线开关（1/0）
     env:     'dbcheck-screen-vr-env',       // 环境（分组）多选筛选，空=全部
     type:    'dbcheck-screen-vr-type'       // 数据库类型多选筛选，空=全部
   };
@@ -4351,6 +4533,8 @@ var VR = (function(){
     { key:'tbs',       name:function(){ return S.vr_m_tbs || '表空间使用率'; }, unit:'%', kind:'pct',
       get:function(n){ var f = numOrNull(n.tbs_free_pct); return f == null ? null : 100 - f; } }
   ];
+  var METRICS_BY_KEY = {};
+  METRICS.forEach(function(m){ METRICS_BY_KEY[m.key] = m; });
   function curMetric(){
     for (var i = 0; i < METRICS.length; i++) if (METRICS[i].key === heightMetric) return METRICS[i];
     return METRICS[0];
@@ -4389,6 +4573,9 @@ var VR = (function(){
       if (v === 12 || v === 22 || v === 48 || v === 80) labelCount = v;
       v = localStorage.getItem(VR_CFG.density); if (v === 'normal' || v === 'compact') labelDensity = v;
       v = localStorage.getItem(VR_CFG.anim); if (v === '0') animOn = false;
+      v = localStorage.getItem(VR_CFG.cap); if (v === '0') capOn = false;
+      v = localStorage.getItem(VR_CFG.kpi); if (v === '0') kpiOn = false;
+      v = localStorage.getItem(VR_CFG.link); if (v === '0') linkOn = false;
       v = JSON.parse(localStorage.getItem(VR_CFG.env) || '[]');
       if (Object.prototype.toString.call(v) === '[object Array]') envFilter = v.map(String);
       v = JSON.parse(localStorage.getItem(VR_CFG.type) || '[]');
@@ -4454,38 +4641,118 @@ var VR = (function(){
     bldLayer = new T.Group(); pathLayer = new T.Group(); decoLayer = new T.Group();
     scene.add(bldLayer); scene.add(pathLayer); scene.add(decoLayer);
 
-    // 数据核心：环形基座 + 光柱 + 悬浮晶体，刻意区别于「数据源建筑」；
-    // 每个部件打 role，主题切换时按角色换色
+    /* 数据核心：三层同心基座 + 二十面体悬浮水晶（内核/线框笼）+ 三层倾斜轨道与环绕节点
+       + 扩散能量环 + 浮动碎片 + 柔和光柱，刻意区别于「数据源建筑」。
+       每个部件打 role，主题切换时按角色换色；运动部件引用集中挂在 core.userData.parts。 */
     core = new T.Group();
-    var plaza = new T.Mesh(new T.CylinderGeometry(5, 5.4, 0.32, 40),
-      new T.MeshStandardMaterial({ color:TH.corePlaza, emissive:TH.accent,
-        emissiveIntensity:TH.light ? 0.12 : 0.5, metalness:0.7, roughness:0.42 }));
-    plaza.position.y = 0.06; plaza.userData.role = 'plaza'; core.add(plaza);
-    var beam = new T.Mesh(new T.CylinderGeometry(0.26, 0.5, 7, 10),
-      new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.5, depthWrite:false }));
-    beam.position.y = 3.6; beam.userData.role = 'beam'; core.add(beam);
-    var crystal = new T.Mesh(new T.OctahedronGeometry(1.1, 0),
+    var cp = { crystal:null, core:null, shell:null, wire:null, orbits:[], pulses:[],
+               shards:[], beam:null, halo2:null };
+    core.userData.parts = cp;
+    // 三层同心台阶（金属基座）+ 边缘光圈 + 8 根径向刻度，形成明显的立体层次
+    [[5.0,5.4,0.32,0.06],[3.5,4.0,0.26,0.34],[2.2,2.6,0.22,0.58]].forEach(function(s){
+      var m = new T.Mesh(new T.CylinderGeometry(s[0], s[1], s[2], 48),
+        new T.MeshStandardMaterial({ color:TH.corePlaza, emissive:TH.accent,
+          emissiveIntensity:TH.light ? 0.1 : 0.3, metalness:0.72, roughness:0.4 }));
+      m.position.y = s[3]; m.userData.role = 'plaza'; core.add(m);
+    });
+    var rim = new T.Mesh(new T.TorusGeometry(4.85, 0.07, 8, 64),
+      new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.75 }));
+    rim.rotation.x = Math.PI/2; rim.position.y = 0.24; rim.userData.role = 'rim'; core.add(rim);
+    for (var ti = 0; ti < 8; ti++){
+      var ta = ti * Math.PI / 4;
+      var tk = new T.Mesh(new T.BoxGeometry(0.1, 0.02, 0.7),
+        new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.5 }));
+      tk.position.set(Math.cos(ta) * 4.4, 0.23, Math.sin(ta) * 4.4);
+      tk.rotation.y = Math.PI/2 - ta; tk.userData.role = 'tick'; core.add(tk);
+    }
+    // 悬浮水晶核：二十面体主壳 + 反向自转的内核 + 外层线框笼（子对象随主核一起浮动）
+    var crystal = new T.Mesh(new T.IcosahedronGeometry(1.55, 0),
       new T.MeshStandardMaterial({ color:TH.coreCrystal, emissive:TH.accent,
-        emissiveIntensity:TH.light ? 0.45 : 0.95, metalness:0.8, roughness:0.2 }));
-    crystal.position.y = 6.4; crystal.userData.role = 'crystal';
-    core.add(crystal); core.userData.crystal = crystal;
+        emissiveIntensity:TH.light ? 0.25 : 0.5, metalness:0.62, roughness:0.26,
+        flatShading:true, transparent:true, opacity:0.96 }));
+    crystal.position.y = 3.9; crystal.userData.role = 'crystal';
+    core.add(crystal); cp.crystal = crystal; core.userData.crystal = crystal;
+    var inner = new T.Mesh(new T.OctahedronGeometry(0.82, 0),
+      new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.9 }));
+    inner.userData.role = 'accent'; crystal.add(inner); cp.core = inner;
+    // 半透明玻璃外壳：介于主晶体与线框笼之间，三层套叠才有真正的体积感
+    var shell = new T.Mesh(new T.IcosahedronGeometry(1.78, 0),
+      new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.12,
+        side:T.DoubleSide, depthWrite:false }));
+    shell.userData.role = 'accent'; crystal.add(shell); cp.shell = shell;
+    var wire = new T.LineSegments(
+      new T.EdgesGeometry(new T.IcosahedronGeometry(1.95, 0)),
+      new T.LineBasicMaterial({ color:TH.accent, transparent:true, opacity:0.38 }));
+    wire.userData.role = 'accent'; crystal.add(wire); cp.wire = wire;
+    // 三层倾斜轨道：每组一个环 + 2 个数据节点；组自转叠加节点公转 = 双重 3D 运动
+    [{r:3.35,tube:0.06,tilt:[0,0,0],speed:0.26,ns:0.55,op:0.8},
+     {r:2.85,tube:0.05,tilt:[0.62,0.3,0],speed:-0.34,ns:-0.7,op:0.65},
+     {r:2.4,tube:0.05,tilt:[-0.5,0,0.42],speed:0.42,ns:0.9,op:0.55}]
+      .forEach(function(o, oi){
+        var g = new T.Group();
+        g.position.y = 3.9; g.rotation.set(o.tilt[0], o.tilt[1], o.tilt[2]);
+        var tor = new T.Mesh(new T.TorusGeometry(o.r, o.tube, 8, 64),
+          new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:o.op }));
+        tor.rotation.x = Math.PI/2; tor.userData.role = 'orbit'; g.add(tor);
+        var nodes = [];
+        for (var ni = 0; ni < 2; ni++){
+          var nd = new T.Mesh(new T.OctahedronGeometry(0.22, 0),
+            new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.95 }));
+          nd.userData.role = 'node'; g.add(nd);
+          nodes.push({ mesh:nd, phase:ni * Math.PI + oi * 0.7 });
+        }
+        core.add(g);
+        cp.orbits.push({ group:g, r:o.r, speed:o.speed, nodeSpeed:o.ns, nodes:nodes });
+      });
+    // 能量脉冲环：自基座向外扩散并淡出，3 道错相位
+    for (var pi = 0; pi < 3; pi++){
+      var pr = new T.Mesh(new T.RingGeometry(4.6, 4.74, 64),
+        new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.34,
+          side:T.DoubleSide, depthWrite:false }));
+      pr.rotation.x = -Math.PI/2; pr.position.y = 0.26 + pi * 0.002;
+      pr.userData.role = 'pulse'; core.add(pr);
+      cp.pulses.push({ mesh:pr, phase:pi / 3 });
+    }
+    // 上下贯通的柔和光锥（连接基座与悬浮核心）
+    var beam = new T.Mesh(new T.CylinderGeometry(0.16, 0.6, 3.4, 14, 1, true),
+      new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.18,
+        side:T.DoubleSide, depthWrite:false }));
+    beam.position.y = 1.9; beam.userData.role = 'beam'; core.add(beam); cp.beam = beam;
+    // 环绕碎片：不同半径/高度/相位，自转 + 上下浮动
+    [{r:2.6,y:2.6,a:0.3},{r:3.0,y:4.9,a:2.2},{r:2.3,y:5.6,a:4.1}].forEach(function(s){
+      var sh = new T.Mesh(new T.OctahedronGeometry(0.3, 0),
+        new T.MeshStandardMaterial({ color:TH.coreCrystal, emissive:TH.accent,
+          emissiveIntensity:TH.light ? 0.25 : 0.5, metalness:0.7, roughness:0.25,
+          flatShading:true }));
+      sh.position.set(Math.cos(s.a) * s.r, s.y, Math.sin(s.a) * s.r);
+      sh.userData.role = 'crystal'; core.add(sh);
+      cp.shards.push({ mesh:sh, baseY:s.y, phase:s.a });
+    });
     halo = new T.Mesh(new T.TorusGeometry(3.1, 0.11, 8, 48),
       new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.8 }));
     halo.rotation.x = Math.PI/2; halo.position.y = 0.5; halo.userData.role = 'halo'; core.add(halo);
     var halo2 = new T.Mesh(new T.TorusGeometry(2.2, 0.07, 8, 40),
       new T.MeshBasicMaterial({ color:TH.accent, transparent:true, opacity:0.55 }));
-    halo2.rotation.x = Math.PI/2; halo2.position.y = 2.2; halo2.userData.role = 'halo2'; core.add(halo2);
+    halo2.rotation.x = Math.PI/2; halo2.position.y = 2.2; halo2.userData.role = 'halo2';
+    core.add(halo2); cp.halo2 = halo2;
     core.position.set(0, 0, 38); scene.add(core);
 
     bind(canvas);
     resize();
     var btn = byId('vr-decor-btn'); if (btn) btn.classList.toggle('on', decorOn);
+    /* 园区宽度变化不一定伴随 window.resize（侧栏收缩、分屏、嵌入容器），
+       用 ResizeObserver 触发一次标签/工具区重排，保证 compact 与面板定位跟上。 */
+    var wrapEl = byId('vr-wrap');
+    if (window.ResizeObserver && wrapEl){
+      new ResizeObserver(function(){ labelDirty = true; needRender = true; }).observe(wrapEl);
+    }
     ready = true;
   }
 
   function bind(canvas){
     canvas.addEventListener('mousedown', function(e){
       if (e.button !== 0) return;
+      stopCruise();   // 手动拖拽接管，立即退出巡航
       dragging = true; moved = false; downX = e.clientX; downY = e.clientY;
       camTween = null;   // 用户开始拖拽 → 打断相机飞行过渡，视角立即交还用户
       canvas.classList.add('dragging');
@@ -4501,6 +4768,7 @@ var VR = (function(){
     window.addEventListener('mouseup', function(e){
       if (!dragging) return;
       dragging = false; canvas.classList.remove('dragging');
+      needRender = true;   // 补最后一帧：松手后 dragging 条件失效，避免末帧丢失
       if (!moved && viewMode === 'vr'){
         var hit = pick(e.clientX, e.clientY);
         if (hit && hit.node) openDetailById(hit.node.id);
@@ -4513,6 +4781,7 @@ var VR = (function(){
       orbit.theta -= dx * 0.006;
       orbit.phi = Math.max(0.2, Math.min(1.46, orbit.phi - dy * 0.005));
       downX = e.clientX; downY = e.clientY;
+      needRender = true;   // 按需渲染（动画关闭）下拖拽旋转也必须出帧
     });
     canvas.addEventListener('mousemove', function(e){
       if (dragging || viewMode !== 'vr') return;
@@ -4524,12 +4793,18 @@ var VR = (function(){
     canvas.addEventListener('mouseleave', function(){ setHover(null); byId('vr-tip').style.display = 'none'; });
     canvas.addEventListener('wheel', function(e){
       e.preventDefault();
+      stopCruise();   // 手动缩放接管
+      camTween = null;   // 手动缩放打断相机飞行过渡，视角立即交还用户
       orbit.radius = Math.max(16, Math.min(fitRadius * 1.5, orbit.radius * (e.deltaY < 0 ? 0.9 : 1.11)));
+      needRender = true; // 关键：按需渲染（动画关闭）时必须显式请求出帧，
+                         // 否则只有标签随 camKey 重排、3D 园区停在旧帧，要等点击才刷新
     }, { passive:false });
     // 触摸：单指旋转
     canvas.addEventListener('touchstart', function(e){
       if (e.touches.length !== 1) return;
+      stopCruise(); camTween = null;
       dragging = true; moved = false; downX = e.touches[0].clientX; downY = e.touches[0].clientY;
+      needRender = true;
     }, { passive:true });
     canvas.addEventListener('touchmove', function(e){
       if (!dragging || e.touches.length !== 1) return;
@@ -4538,8 +4813,11 @@ var VR = (function(){
       orbit.theta -= dx * 0.008;
       orbit.phi = Math.max(0.2, Math.min(1.46, orbit.phi - dy * 0.006));
       downX = e.touches[0].clientX; downY = e.touches[0].clientY;
+      needRender = true;   // 触摸旋转同样需显式出帧
     }, { passive:true });
-    canvas.addEventListener('touchend', function(){ dragging = false; byId('vr-tip').style.display = 'none'; }, { passive:true });
+    canvas.addEventListener('touchend', function(){
+      dragging = false; needRender = true; byId('vr-tip').style.display = 'none';
+    }, { passive:true });
   }
 
   function pick(cx, cy){
@@ -4716,6 +4994,32 @@ var VR = (function(){
     if (x >= 1000) return (x / 1000).toFixed(2) + 'k';
     return x.toFixed(1);
   }
+  /* ── spark 趋势进 3D：异常楼体呼吸脉冲强度 ──
+     悬浮卡已有 QPS 迷你折线，这里让 3D 楼体本身也「动」起来：用同一份 nodes[].spark
+     最近 12 点的相对变化幅度 + 离散度算 0~1 的变化强度，只作用于异常实例。
+     趋势越陡/波动越大 → 脉冲越快越亮，让静态快照变成可感知的动态过程。
+     正常楼保持原有微弱发光呼吸，不制造视觉噪音；动画关闭时脉冲静止。 */
+  function trendPulse(n){
+    if (!n || !vrIsAbnormal(n)) return 0;
+    var vals = (n.spark || []).map(Number).filter(function(v){
+      return isFinite(v) && v >= 0; }).slice(-12);
+    if (vals.length < 4) return 0.3;   // 异常但趋势样本不足：给温和基准脉冲，不静默
+    var mean = function(xs){ return xs.reduce(function(s, v){ return s + v; }, 0) / xs.length; };
+    var mv = mean(vals), half = Math.floor(vals.length / 2);
+    var ma = mean(vals.slice(0, half)), mc = mean(vals.slice(half));
+    var chg = Math.abs(mc - ma) / Math.max(1, ma);          // 前后半段相对变化
+    var vol = Math.sqrt(mean(vals.map(function(v){ var d = v - mv; return d * d; }))) / Math.max(1, mv);
+    return Math.max(0, Math.min(1, 0.25 + chg * 1.2 + vol * 0.6));
+  }
+  /* 呼吸波形：0~trendPulse。楼体发光/顶部球/状态环/字形牌共用同一相位，
+     强度越大则频率越快、幅度越大（用同一份 spark 趋势，不引入第二套判定）。
+     独立于 animOn：脉冲是异常状态的编码，不是装饰动画；关「动画」只停
+     扫描光带/光点/核心旋转等装饰。 */
+  function pulseWave(b, ts){
+    if (!b.trendPulse) return 0;
+    return b.trendPulse * (0.5 + 0.5 *
+      Math.sin(ts * (0.0032 + b.trendPulse * 0.004) + b.phase));
+  }
   // ── 数据源标签：屏幕空间 DOM 小立牌 ──
   // 旧版用 3D Sprite + 按相机距离补偿放大，远景被放大到 20+ 世界单位，比建筑还宽，
   // 既挡楼又互相叠字。改为 DOM 后尺寸恒定为像素级，并由 layoutLabels 做碰撞避让。
@@ -4772,12 +5076,27 @@ var VR = (function(){
     var wrap = byId('vr-wrap');
     var W = wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) return;
+    /* 顶部工具区是纵向流式容器，HUD/控制栏无论怎么换行都顺排不叠。
+       这里只按园区实际宽度切换 compact（视口媒体查询不可靠：侧栏恒定占约 620px），
+       并把明细面板顶部同步到工具区底部，避免面板压住按钮。 */
+    var topBar = byId('vr-top');
+    if (topBar){
+      if (W < 1000) wrap.classList.add('compact');
+      else wrap.classList.remove('compact');
+      /* 只在工具区（按钮行 + 控制栏）确实放不下时才进入极矮模式；
+         用不含图例的基准高度做判断，避免隐藏图例后基准变小而来回抖动。 */
+      var ctlEl = byId('vr-ctl-bar');
+      var baseNeed = 26 + (ctlEl ? ctlEl.offsetHeight : 46) + 6;
+      if (H < baseNeed + 40) wrap.classList.add('tight');
+      else wrap.classList.remove('tight');
+      var panel = byId('vr-more-panel');
+      if (panel) panel.style.top = (topBar.offsetTop + topBar.offsetHeight + 6) + 'px';
+    }
     camera.updateMatrixWorld();   // project() 依赖 matrixWorldInverse，须先于 renderer.render 更新
-    // 顶部留白随 HUD/控制栏实际高度动态计算：控制栏换行变高时标签不再被压住
-    var ctl = byId('vr-ctl-bar'), hud = byId('vr-hud');
-    var topPad = Math.max(52,
-      (ctl && ctl.offsetHeight ? ctl.offsetTop + ctl.offsetHeight + 10 : 46),
-      (hud && hud.offsetHeight ? hud.offsetTop + hud.offsetHeight + 10 : 44));
+    // 顶部留白随工具区实际高度动态计算：换行变高时标签不再被压住
+    // 展示模式下工具区已隐藏，顶部不再需要留白，标签可用上整块画面
+    var topPad = presentOn ? 18 : Math.max(52,
+      (topBar ? topBar.offsetTop + topBar.offsetHeight + 10 : 46));
     // 数据核心标牌跟随核心投影，尺寸恒定；贴地铭牌在远景会糊，这块牌保证随时可读
     var ctag = byId('vr-core-tag');
     if (ctag && core){
@@ -4787,6 +5106,20 @@ var VR = (function(){
       // 隐藏品牌模式：vrApplyBrand 置 vrTagVisible=false，悬浮标牌不显示
       ctag.style.display = (ok && vrTagVisible) ? 'block' : 'none';
       if (ok){ ctag.style.left = Math.round(cx) + 'px'; ctag.style.top = Math.round(cy) + 'px'; }
+      /* 全局 KPI 条：复用同一投影点，叠在品牌标牌上方（屏幕空间，恒定像素）。
+         与品牌显隐无关；顶部多留 KPI 自身高度，避免被 HUD/控制栏压住。 */
+      var kpiEl = byId('vr-core-kpi');
+      if (kpiEl){
+        var kh = kpiEl.offsetHeight || 40;
+        var kw = kpiEl.offsetWidth || 306;
+        var kpiOk = kpiOn && cp.z < 1 && cx > kw / 2 + 8 && cx < W - kw / 2 - 8 &&
+                    cy > topPad + kh + 52 && cy < H - 8;
+        kpiEl.style.display = kpiOk ? 'block' : 'none';
+        if (kpiOk){
+          kpiEl.style.left = Math.round(cx) + 'px';
+          kpiEl.style.top = Math.round(cy - 52) + 'px';   // 底边距标牌顶边约 8px
+        }
+      }
     }
     var vp = new T.Vector3(), cands = [], i, b;
     for (i = 0; i < buildings.length; i++){
@@ -4900,7 +5233,9 @@ var VR = (function(){
     bldTexCache[key] = tex; return tex;
   }
   // 园区名称平铺在园区地面上（不再是悬浮大牌子）；empty=true 时显示「暂无实例」
-  function makeGroundSign(fam, count, parkW, empty){
+  /* total = 该园区筛选后的实例总数（含被 MAXB 折叠掉的），count = 实际建楼数。
+     两者不等时铭牌第二行改成「显示 N / 共 M」，投屏/远景也能看出园区被折叠了多少。 */
+  function makeGroundSign(fam, count, parkW, empty, total){
     var cv = document.createElement('canvas'); cv.width = 768; cv.height = 176;
     var g = cv.getContext('2d'), accent = hex(fam.color);
     if (TH.light){
@@ -4924,8 +5259,10 @@ var VR = (function(){
     g.fillText(fam.label, 384, 62, 690);
     g.fillStyle = empty ? TH.signEmptySub : accent;
     g.font = (TH.light ? 34 : 32) + 'px sans-serif';
-    g.fillText(empty ? (S.vr_park_empty || '暂无实例')
-                    : (count + (S.vr_park_unit || ' instances')), 384, 130);
+    var sub = empty ? (S.vr_park_empty || '暂无实例') : (count + (S.vr_park_unit || ' instances'));
+    if (!empty && total > count && S.vr_vis_fmt)
+      sub = String(S.vr_vis_fmt).replace('{0}', count).replace('{1}', total);
+    g.fillText(sub, 384, 130);
     var tex = new T.CanvasTexture(cv);
     // 贴地铭牌斜视缩小后不能用 mipmap：细笔画会被平均成灰字，浅色主题尤其看不清
     tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
@@ -5040,6 +5377,56 @@ var VR = (function(){
     }
     return { body:body, crown:crown, bodyH:bodyH, crownH:crownH, crownY:cy,
              crownX:cx, crownZ:cz, crownScaleY:csy };
+  }
+  /* ── 容量环双编码 ──
+     三道同心弧画在楼底（半径依次增大），表达 conn_util/cpu/mem 占用率（0~100）。
+     与楼高指标正交：楼高=负载（QPS 等），弧长=容量占用，一眼区分
+     「高负载但健康」和「低负载但快满」。缺数据不画弧（不造数）。
+     实现：每道弧一份固定 RingGeometry（phiSegments=1），索引按角度段顺序排列，
+     更新时只改 drawRange 截断显示段数——不重建几何、不触发 texture 上传。 */
+  /* 为一栋楼创建容量环：3 道底槽（整圈低亮）+ 3 道值弧（按占用率 drawRange）。
+     每道几何独立实例：drawRange 是几何级状态，且 disposeObj 会逐节点释放几何，
+     共享几何会在第一栋楼销毁时连带失效——故不共享，代价是 6 个小几何/楼（MAXB 有上限）。
+     返回 { group, arcs:[mesh×3], tracks:[mesh×3] }，group 挂楼群层，随 curY 升降。 */
+  function makeCapRing(x, z, n){
+    var radii = [2.34, 2.62, 2.90], width = 0.13;
+    var group = new T.Group(), arcs = [], tracks = [];
+    for (var i = 0; i < 3; i++){
+      var col = CAP_COLORS[i];
+      // thetaStart=PI/2（12 点方向），thetaLength=2PI 顺时针铺满；RingGeometry 在 XY 平面
+      var tgeo = new T.RingGeometry(radii[i] - width / 2, radii[i] + width / 2,
+                                    CAP_SEGS, 1, Math.PI / 2, Math.PI * 2);
+      var track = new T.Mesh(tgeo, new T.MeshBasicMaterial({
+        color:TH.light ? mixNum(col, 0xffffff, 0.55) : mixNum(col, 0x000000, 0.72),
+        transparent:true, opacity:TH.light ? 0.32 : 0.26,
+        side:T.DoubleSide, depthWrite:false }));
+      track.rotation.x = -Math.PI / 2; track.position.set(x, 0.18, z); group.add(track);
+      tracks.push(track);
+      var vgeo = new T.RingGeometry(radii[i] - width / 2, radii[i] + width / 2,
+                                    CAP_SEGS, 1, Math.PI / 2, Math.PI * 2);
+      vgeo.setDrawRange(0, 0);   // 初始不显示，updateCapRing 按数据截断
+      var arc = new T.Mesh(vgeo, new T.MeshBasicMaterial({
+        color:TH.light ? mixNum(col, 0x000000, 0.18) : col,
+        transparent:true, opacity:0.95, side:T.DoubleSide, depthWrite:false }));
+      arc.rotation.x = -Math.PI / 2; arc.position.set(x, 0.20, z); group.add(arc);
+      arcs.push(arc);
+    }
+    group.visible = capOn;
+    var cr = { group:group, arcs:arcs, tracks:tracks, x:x, z:z };
+    updateCapRing(cr, n);
+    return cr;
+  }
+  /* 按占用率截断三道弧：pct 取 METRICS 同源 getter（缺数=null→不画）。
+     RingGeometry(phiSegments=1) 每角度段 6 个索引，drawRange(0, segs*6) 即画前 segs 段。 */
+  function updateCapRing(cr, n){
+    if (!cr || !n) return;
+    for (var i = 0; i < 3; i++){
+      var m = METRICS_BY_KEY[CAP_KEYS[i]];
+      var v = m ? m.get(n) : null;
+      var segs = 0;
+      if (v != null){ segs = Math.round(Math.max(0, Math.min(100, v)) / 100 * CAP_SEGS); }
+      cr.arcs[i].geometry.setDrawRange(0, segs * 6);
+    }
   }
   // 街道：画布纹理（路面 + 双边缘线 + 中央虚线），每条路独立 repeat，避免拉伸
   var roadTex0 = null, roadMat0 = null;
@@ -5157,6 +5544,12 @@ var VR = (function(){
       return (vb == null ? -1 : vb) - (va == null ? -1 : va);
     });
     var shown = sorted.slice(0, MAXB), folded = sorted.slice(MAXB);
+    /* 折叠可见性：口径为「筛选后实例总数 → 实际建楼数 → 被聚合折叠数」，
+       与 hOf/byFam 同源，不另造统计；园区铭牌再按 famTotal 显示各园区的显示/共。 */
+    visibleStat = { shown:shown.length, total:data.length, folded:folded.length };
+    renderVisible();
+    var famTotal = {};
+    data.forEach(function(n){ var f = dbFamily(n.db_type); famTotal[f] = (famTotal[f] || 0) + 1; });
     var byFam = {};
     shown.forEach(function(n){
       var f = dbFamily(n.db_type);
@@ -5185,7 +5578,9 @@ var VR = (function(){
     while (bldLayer.children.length) disposeObj(bldLayer.children.pop());
     while (pathLayer.children.length) disposeObj(pathLayer.children.pop());
     clearLabels();
-    buildings = []; flows = []; parkBounds = [];
+    buildings = []; flows = []; parkBounds = []; capRings = [];
+    // pathLayer 已整体释放：关联连线引用/签名一并失效，末尾 refreshAlertLinks() 会重建
+    alertLinks = []; linkDots = []; linkSig = '';
     labelDirty = true;
     var hOf = metricNorm(shown);    // 当前指标 → 建筑高度映射（缺数据=最小高度，不虚构数值）
 
@@ -5265,7 +5660,7 @@ var VR = (function(){
           new T.MeshBasicMaterial({ color:fam.color, transparent:true, opacity:0.4 }));
         pr.rotation.x = Math.PI / 2; pr.position.set(px, 0.18, pz); bldLayer.add(pr);
       }
-      var sign = makeGroundSign(fam, arr.length, PW, m.empty);
+      var sign = makeGroundSign(fam, arr.length, PW, m.empty, famTotal[f] || arr.length);
       // 园区地面顶面在 y=0.04，铭牌须明显高于它，否则远距相机下深度精度不足会被地面吃掉
       sign.position.set(px, 0.14, pz + PD / 2 - sign.userData.h / 2 - 0.6);
       bldLayer.add(sign);
@@ -5305,16 +5700,21 @@ var VR = (function(){
         var ring = new T.Mesh(new T.TorusGeometry(2, 0.075, 6, 36),
           new T.MeshBasicMaterial({ color:stCol, transparent:true, opacity:0.8 }));
         ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.16, z); bldLayer.add(ring);
+        // 容量环双编码：楼底三道同心弧，弧长=连接/CPU/内存占用率（与楼高指标正交）
+        var cap = makeCapRing(x, z, n); bldLayer.add(cap.group); capRings.push(cap);
         var label = makeLabel(n, fam, stCol);
         var id = String(n.id), isNew = !(id in prev);
-        var b = { id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, label:label,
+        var b = { id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, cap:cap, label:label,
           marker:null, x:x, z:z, color:stCol, st:st, baseGlow:TH.light ? 0.03 : 0.16,
           h:h, targetH:h, bodyH:shape.bodyH, bodyH0:shape.bodyH,
           crownH:shape.crownH, crownY0:shape.crownY,
           crownX:shape.crownX, crownZ:shape.crownZ,
           curY:(animOn && isNew) ? -h : (prev[id] || 0), phase:(m.ci * 7 + m.ri * 3) * 0.61 + k * 0.37,
+          trendPulse:trendPulse(n),
+          beacon:null,
           picks:crown ? [mesh, crown] : [mesh] };
         buildings.push(b);
+        if (needBeacon(st)) addBeacon(b);   // 严重：楼顶闪烁警示标（形状编码，不依赖颜色）
         addMarker(b);      // 重要状态不单独依赖颜色：字形徽标悬浮建筑顶部
         bindLabel(b);      // 标签悬停显完整名称 / 点击下钻
       });
@@ -5384,7 +5784,8 @@ var VR = (function(){
       var moreB = { id:'__more__', node:n, mesh:mesh, edge:edge, crown:null, ring:null,
         label:label, marker:null, x:mx, z:mz, color:stCol, st:'pending',
         baseGlow:TH.light ? 0.06 : 0.3, h:h, targetH:h, bodyH:shape.bodyH,
-        bodyH0:shape.bodyH, crownH:0, crownY0:0, curY:0, phase:0, picks:[mesh] };
+        bodyH0:shape.bodyH, crownH:0, crownY0:0, curY:0, phase:0,
+        beacon:null, picks:[mesh] };
       buildings.push(moreB);
       bindLabel(moreB);
     }
@@ -5392,6 +5793,7 @@ var VR = (function(){
     // 减少顶部及周围无效空白；首次进入或布局模式切换时重新取景
     fitViewToParks(false);
     refreshFocusList();
+    refreshAlertLinks();    // 异常关联连线：按本轮楼群重算簇（签名不变时几何复用）
     if (decorOn){ clearDecor(); buildDecor(); }   // 园区边界变了，树木重新沿新墙边布置
   }
   /* 按园区地面 + 数据核心的真实包围盒取景：fitRadius 供雾浓度/滚轮上限，
@@ -5476,6 +5878,8 @@ var VR = (function(){
       if (!b || b.id === '__more__') return;
       b.node = n;                       // 数据对象每轮整体替换，必须换引用
       b.targetH = hOf(n);               // 高度随指标值平滑变化
+      b.trendPulse = trendPulse(n);     // 异常楼体脉冲强度随最新 spark 趋势更新
+      if (b.cap) updateCapRing(b.cap, n);   // 容量环按最新占用率截断弧长（仅改 drawRange）
       var st = vrStatus(n), stCol = STATUS[st] || STATUS.ok;
       if (st !== b.st){
         b.st = st; b.color = stCol;
@@ -5494,6 +5898,7 @@ var VR = (function(){
           b.label.style.setProperty('--ls', hex(stCol));
           b.label.title = (n.name || n.id) + ' · ' + fam.label + ' · ' + statusLabel(st);
         }
+        removeBeacon(b); if (needBeacon(st)) addBeacon(b);   // 严重闪标随状态增删
         removeMarker(b); addMarker(b);  // 状态字形随状态切换
       }
       if (b.label && b.label.__q) b.label.__q.textContent = metricLabelVal(n);
@@ -5504,6 +5909,7 @@ var VR = (function(){
       moreB.node.name = folded.length + (S.vr_more_agg || ' 个实例已聚合展示');
       if (moreB.label && moreB.label.__n) moreB.label.__n.textContent = moreB.node.name;
     }
+    refreshAlertLinks();   // 状态/成员变化会改簇签名，几何才重建；否则零开销返回
     needRender = true;
   }
 
@@ -5532,6 +5938,19 @@ var VR = (function(){
     if (curId) for (var i = 0; i < focusList.length; i++)
       if (focusList[i].id === curId){ focusIdx = i; break; }   // 刷新后保持当前聚焦项
     syncFocusPos();
+    syncCruiseAfterRebuild();   // 园区重建后同步巡航序列（对象引用已换）
+  }
+  /* 重建后巡航序列按 id 找回当前项，避免旧 building 引用导致字幕/悬停在失效对象上 */
+  function syncCruiseAfterRebuild(){
+    if (!cruiseOn) return;
+    var curId = cruiseList[cruiseIdx] ? cruiseList[cruiseIdx].id : null;
+    buildCruiseList();
+    cruiseIdx = -1;
+    if (curId) for (var i = 0; i < cruiseList.length; i++)
+      if (cruiseList[i].id === curId){ cruiseIdx = i; break; }
+    cruiseWait = 0;
+    if (cruiseList[cruiseIdx]) setHover(cruiseList[cruiseIdx]);
+    renderCruiseBar(cruiseList[cruiseIdx] || null);
   }
   function syncFocusPos(){
     var el = byId('vr-focus-pos'); if (!el) return;
@@ -5540,6 +5959,7 @@ var VR = (function(){
   }
   function stepAbnormal(dir){
     if (!ready) return;
+    stopCruise();   // 手动 prev/next 接管，退出巡航
     if (!focusList.length) refreshFocusList();
     var len = focusList.length;
     if (!len) return;
@@ -5549,6 +5969,61 @@ var VR = (function(){
     setHover(b);
     flyTo(b.x, b.z, Math.max(34, fitRadius * 0.42));
     syncFocusPos();
+  }
+  /* ── 自动巡航（导演模式）──
+     序列：异常实例优先（复用 focusList / vrIsAbnormal），无异常时按当前高度指标取 Top-N 高负载；
+     每站复用 setHover + flyTo + 字幕条，不新建渲染管线。手动交互立即 stopCruise。 */
+  function buildCruiseList(){
+    if (!ready){ cruiseList = []; return; }
+    var all = buildings.filter(function(b){ return b.id !== '__more__'; });
+    var abn = all.filter(function(b){ return vrIsAbnormal(b.node); });
+    if (abn.length){ cruiseList = abn; return; }
+    // 无异常：按当前指标降序取前 6 台高负载实例轮播（缺值排末尾）
+    var m = curMetric();
+    cruiseList = all.slice().sort(function(a, b){
+      var va = m.get(a.node), vb = m.get(b.node);
+      return (vb == null ? -1 : vb) - (va == null ? -1 : va);
+    }).slice(0, 6);
+  }
+  function stepCruise(){
+    if (!ready || !cruiseOn) return;
+    if (!cruiseList.length) buildCruiseList();
+    if (!cruiseList.length) return;
+    cruiseIdx = ((cruiseIdx + 1) % cruiseList.length + cruiseList.length) % cruiseList.length;
+    cruiseWait = 0;   // 每站从零计时（含飞行过渡，停满 DWELL 再切下一站）
+    var b = cruiseList[cruiseIdx];
+    setHover(b);
+    flyTo(b.x, b.z, Math.max(34, fitRadius * 0.42));
+    renderCruiseBar(b);
+  }
+  function renderCruiseBar(b){
+    var el = byId('vr-cruise-bar'); if (!el) return;
+    if (!b){ el.style.display = 'none'; return; }
+    var n = b.node, st = vrStatus(n), col = hex(STATUS[st] || STATUS.ok);
+    var meta = fmtQps(n.qps) + ' QPS';
+    if (n.conn && n.conn.usage_pct != null) meta += ' · ' + esc(S.vr_tip_conn_util || '连接使用率') + ' ' + tipVal(n.conn.usage_pct, '%');
+    el.innerHTML = '<span class="vcb-tag">▶ ' + esc(S.vr_cruise || '自动巡航') + '</span>' +
+      '<span class="vcb-name">' + esc(n.name || n.id) + '</span>' +
+      '<span class="vcb-st" style="color:' + col + '">' + esc(statusLabel(st)) + '</span>' +
+      '<span class="vcb-meta">' + meta + '</span>' +
+      '<span class="vcb-pos">' + (cruiseIdx + 1) + ' / ' + cruiseList.length + '</span>';
+    el.style.display = 'block';
+  }
+  function startCruise(){
+    if (!ready) return;
+    cruiseOn = true; cruiseIdx = -1; cruiseWait = 0;
+    buildCruiseList(); syncCruiseBtn(); stepCruise();
+  }
+  function stopCruise(){
+    if (!cruiseOn) return;
+    cruiseOn = false; cruiseIdx = -1; cruiseWait = 0;
+    setHover(null); renderCruiseBar(null); syncCruiseBtn();
+  }
+  function toggleCruise(){ if (cruiseOn) stopCruise(); else startCruise(); }
+  function syncCruiseBtn(){
+    var btn = byId('vr-cruise-btn'); if (!btn) return;
+    btn.classList.toggle('on', cruiseOn);
+    btn.textContent = cruiseOn ? ('■ ' + (S.vr_cruise_stop || '停止巡航')) : ('▶ ' + (S.vr_cruise || '自动巡航'));
   }
   function focusInstance(id){
     var b = bById(id);
@@ -5659,6 +6134,236 @@ var VR = (function(){
     var btn = byId('vr-anim-btn'); if (btn) btn.classList.toggle('on', animOn);
     needRender = true;
   }
+  /* 容量环开关：只切 visible，不动几何/数据；切换后立即渲染（含重建后的楼群也遵循该偏好） */
+  function syncCapBtn(){
+    var btn = byId('vr-cap-btn');
+    if (btn){
+      btn.classList.toggle('on', capOn);
+      btn.setAttribute('aria-pressed', capOn ? 'true' : 'false');
+    }
+    // 图例只在 hover 时浮出；关闭容量环时浮层置灰表示当前不显示
+    var pop = byId('vr-cap-pop'); if (pop) pop.style.opacity = capOn ? '1' : '0.55';
+    capRings.forEach(function(c){ if (c) c.group.visible = capOn; });
+  }
+  function toggleCapRing(){
+    capOn = !capOn;
+    saveVRCfg(VR_CFG.cap, capOn ? '1' : '0');
+    syncCapBtn();
+    needRender = true;
+  }
+  /* ── 中央数据核心：全局态势 KPI 条 ──
+     数据来自 refresh(data) 的 kpis（与大屏顶部 KPI 同源），SLA 读独立的 30 天 SLA 卡。
+     只用屏幕空间 HTML，不建 3D 纹理/几何，主题切换与园区重建都不影响。 */
+  function renderCoreKpi(){
+    var el = byId('vr-core-kpi'); if (!el) return;
+    var k = coreKpi || {};
+    var slaEl = byId('k-sla');
+    var sla = slaEl ? String(slaEl.textContent || '').trim() : '';
+    var total = (k.total == null) ? (topoData || []).length : k.total;
+    var abn = (Number(k.warn) || 0) + (Number(k.crit) || 0) + (Number(k.down) || 0);
+    var items = [
+      { v: coreKpi ? String(total) : '–', l: S.vr_kpi_inst || '实例', alert:false },
+      { v: coreKpi ? String(abn) : '–',  l: S.vr_kpi_abn || '异常', alert:abn > 0 },
+      { v: sla || '–',                   l: S.vr_kpi_sla || 'SLA',  alert:false },
+      { v: coreKpi ? fmtQps(k.total_qps) : '–', l: S.vr_kpi_qps || 'QPS', alert:false }
+    ];
+    el.innerHTML = items.map(function(it){
+      return '<span class="vck' + (it.alert ? ' alert' : '') + '"><b>' + esc(it.v) +
+             '</b><small>' + esc(it.l) + '</small></span>';
+    }).join('');
+  }
+  function setCoreKpi(k){ coreKpi = k || {}; renderCoreKpi(); }
+  function refreshCoreKpi(){ renderCoreKpi(); }   // SLA 卡 5 分钟刷新后同步
+  function syncCoreKpiBtn(){
+    var btn = byId('vr-kpi-btn'); if (btn) btn.classList.toggle('on', kpiOn);
+    var el = byId('vr-core-kpi');
+    if (!kpiOn && el) el.style.display = 'none';   // 关闭时立即隐藏；开启由 layoutLabels 按投影定位
+  }
+  function toggleCoreKpi(){
+    kpiOn = !kpiOn;
+    saveVRCfg(VR_CFG.kpi, kpiOn ? '1' : '0');
+    syncCoreKpiBtn();
+    labelDirty = true;   // 触发一次 layoutLabels 重排定位
+    needRender = true;
+  }
+  /* ── 折叠可见性 ──
+     「显示 N / 共 M」常驻 HUD，M>N 时标橙并作为明细面板入口；同一口径也写进园区贴地铭牌，
+     这样展示模式（隐藏 HUD）下仍能从 3D 画面读出被折叠了多少，不误判全貌。 */
+  function visFmt(){
+    return String(S.vr_vis_fmt || '显示 {0} / 共 {1}')
+      .replace('{0}', visibleStat.shown).replace('{1}', visibleStat.total);
+  }
+  function renderVisible(){
+    var el = byId('vr-visible'); if (!el) return;
+    if (!visibleStat.total || viewMode !== 'vr'){ el.style.display = 'none'; return; }
+    el.textContent = visFmt();
+    var folded = visibleStat.folded > 0;
+    el.classList.toggle('folded', folded);
+    el.title = folded
+      ? String(S.vr_vis_folded || '已折叠 {0}').replace('{0}', visibleStat.folded) +
+        ' · ' + (S.vr_vis_tip || '')
+      : (S.vr_vis_tip || '');
+    el.setAttribute('aria-label', el.title);
+    el.style.display = 'inline-block';
+  }
+  /* ── 展示模式（投屏）──
+     只隐藏控件层（HUD / 控制栏 / 图例 / 明细面板 / 类型菜单），保留内容层：
+     3D 园区、贴地铭牌、屏幕空间标签、中央 KPI、巡航字幕。刻意不持久化，刷新即回常规视图。
+     退出途径：右上角低透明度 ✕ 按钮、Esc、切换视图（deactivate）。 */
+  function syncPresentBtn(){
+    var b = byId('vr-present-btn');
+    if (b){ b.classList.toggle('on', presentOn);
+            b.setAttribute('aria-pressed', presentOn ? 'true' : 'false'); }
+  }
+  function enterPresent(){
+    if (presentOn) return;
+    presentOn = true;
+    var w = byId('vr-wrap'); if (w) w.classList.add('present');
+    closeMorePanel();
+    var tm = byId('vr-type-menu'); if (tm) tm.style.display = 'none';
+    setHover(null); var tp = byId('vr-tip'); if (tp) tp.style.display = 'none';
+    var h = byId('vr-present-hint');
+    if (h){
+      h.textContent = S.vr_present_hint || '展示模式 · 按 Esc 退出';
+      h.style.display = 'block';
+      clearTimeout(presentHintTimer);
+      presentHintTimer = setTimeout(function(){ h.style.display = 'none'; }, 3200);
+    }
+    labelDirty = true; needRender = true;   // topPad 变化 → 标签重排 + 按需渲染补帧
+    syncPresentBtn();
+  }
+  function exitPresent(){
+    if (!presentOn) return;
+    presentOn = false;
+    var w = byId('vr-wrap'); if (w) w.classList.remove('present');
+    var h = byId('vr-present-hint'); if (h) h.style.display = 'none';
+    clearTimeout(presentHintTimer); presentHintTimer = null;
+    labelDirty = true; needRender = true; syncPresentBtn();
+  }
+  function togglePresent(){ if (presentOn) exitPresent(); else enterPresent(); }
+
+  /* ── 第6条 异常关联可视化 ──
+     同一「数据库类型园区 + 环境分组」内同时出现 ≥2 台异常时，用警戒虚线把楼宇链式相连，
+     表达「同业务域/同环境并发异常，可能同源故障」。关联字段沿用后端已有的 n.group，
+     无需后端补字段；连线端点固定在楼身中下部（LINK_Y），指标高度变化不触发几何重建。 */
+  var LINK_Y = 5.2;
+  function clusterKeyOf(b){
+    return dbFamily(b.node.db_type) + '|' + String(b.node.group || 'development');
+  }
+  function computeLinkClusters(){
+    var gs = {};
+    buildings.forEach(function(b){
+      if (b.id === '__more__' || !vrIsAbnormal(b.node)) return;
+      var k = clusterKeyOf(b);
+      (gs[k] = gs[k] || []).push(b);
+    });
+    var out = [];
+    Object.keys(gs).sort().forEach(function(k){
+      var arr = gs[k];
+      if (arr.length < 2) return;                 // 单台异常不构成「关联」
+      arr.sort(function(a, b){
+        return (a.x - b.x) || (a.z - b.z) || (a.id < b.id ? -1 : 1);
+      });
+      out.push({ key:k, nodes:arr });
+    });
+    return out;
+  }
+  function linkColor(a, b){
+    return (a.st === 'crit' || a.st === 'down' || b.st === 'crit' || b.st === 'down')
+      ? 0xEF4444 : 0xF59E0B;
+  }
+  function clearAlertLinks(){
+    alertLinks.forEach(function(o){ pathLayer.remove(o); disposeObj(o); });
+    alertLinks = []; linkDots = [];
+  }
+  function refreshAlertLinks(){
+    if (!ready) return;
+    var cl = computeLinkClusters();
+    var sig = cl.map(function(c){
+      return c.key + ':' + c.nodes.map(function(b){
+        return b.id + '@' + b.x.toFixed(1) + ',' + b.z.toFixed(1) + '#' + b.st;
+      }).join(';');
+    }).join('|');
+    if (sig === linkSig){ syncLinkBadge(); return; }   // 簇未变：几何/材质全部复用
+    linkSig = sig;
+    clearAlertLinks();
+    linkClusters = 0; linkHosts = 0;
+    var used = 0;
+    cl.forEach(function(c){
+      if (used >= LINK_MAX_ALL) return;
+      var arr = c.nodes;
+      var n = Math.min(arr.length - 1, LINK_PER_CLUSTER, LINK_MAX_ALL - used);
+      if (n < 1) return;
+      linkClusters++; linkHosts += n + 1;    // 链式 n 条线覆盖 n+1 栋楼
+      for (var i = 0; i < n; i++){
+        var a = arr[i], b = arr[i + 1];
+        var p0 = new T.Vector3(a.x, LINK_Y, a.z), p2 = new T.Vector3(b.x, LINK_Y, b.z);
+        var dist = p0.distanceTo(p2);
+        var pm = p0.clone().lerp(p2, 0.5);
+        pm.y = Math.max(p0.y, p2.y) + 2 + Math.min(6, dist * 0.18);
+        var curve = new T.QuadraticBezierCurve3(p0, pm, p2);
+        var col = linkColor(a, b);
+        var line = new T.Line(new T.BufferGeometry().setFromPoints(curve.getPoints(18)),
+          new T.LineDashedMaterial({ color:col, dashSize:0.9, gapSize:0.6,
+                                    transparent:true, opacity:0.75, depthWrite:false }));
+        line.computeLineDistances();
+        line.userData.role = 'alert-link';
+        pathLayer.add(line); alertLinks.push(line);
+        var dot = new T.Mesh(new T.SphereGeometry(0.3, 8, 8),
+          new T.MeshBasicMaterial({ color:col, transparent:true, opacity:0.9 }));
+        dot.userData.role = 'alert-dot';
+        dot.userData.curve = curve;
+        dot.userData.t = (i % 3) / 3;
+        pathLayer.add(dot); alertLinks.push(dot); linkDots.push(dot);
+        used++;
+      }
+    });
+    applyLinkVisible();
+    syncLinkBadge();
+    needRender = true;
+  }
+  function applyLinkVisible(){
+    alertLinks.forEach(function(o){ o.visible = linkOn; });
+  }
+  function syncLinkBadge(){
+    var el = byId('vr-link-badge'); if (!el) return;
+    if (!linkClusters || viewMode !== 'vr'){ el.style.display = 'none'; return; }
+    el.textContent = String(S.vr_link_badge || '关联 {0} 组 / {1} 台')
+      .replace('{0}', linkClusters).replace('{1}', linkHosts);
+    el.classList.toggle('off', !linkOn);
+    el.setAttribute('aria-pressed', linkOn ? 'true' : 'false');
+    el.title = (S.vr_link_tip || '') + (linkOn ? '' : ' · ' + (S.vr_link || ''));
+    el.style.display = 'inline-block';
+  }
+  function toggleLinks(){
+    linkOn = !linkOn;
+    saveVRCfg(VR_CFG.link, linkOn ? '1' : '0');
+    applyLinkVisible(); syncLinkBadge();
+    needRender = true;
+  }
+
+  /* ── 第7条 色盲友好形状编码 ──
+     与颜色正交：crit 楼顶悬浮闪烁八面体警示标；字形徽标（addMarker）与 HUD 图例的
+     带色字形同源，色觉障碍下仍可区分状态。宕机仅用灰色方块徽标，楼体保持原位。 */
+  function needBeacon(st){
+    return st === 'crit';
+  }
+  function addBeacon(b){
+    if (b.beacon) return;
+    var m = new T.Mesh(new T.OctahedronGeometry(0.62, 0),
+      new T.MeshBasicMaterial({ color:BEACON_COLOR, transparent:true, opacity:0.9,
+                               depthWrite:false }));
+    m.position.set(b.x, b.h + 3.9, b.z);
+    m.userData.role = 'crit-beacon';
+    bldLayer.add(m);
+    b.beacon = m;
+  }
+  function removeBeacon(b){
+    if (!b.beacon) return;
+    bldLayer.remove(b.beacon);
+    disposeObj(b.beacon);          // 几何/材质为单栋独有，可安全释放
+    b.beacon = null;
+  }
   /* 环境筛选：数据源 group（后端 all_groups），不靠实例名猜测环境 */
   function setGroups(groups){
     groups = (groups || []).map(String);
@@ -5758,6 +6463,17 @@ var VR = (function(){
       if (!menu || menu.style.display !== 'block') return;
       if (wrap && !wrap.contains(e.target)) menu.style.display = 'none';
     });
+    // 可见性牌：有实例被折叠时点击直达明细面板；Esc 退出展示模式（控件全隐藏时的兜底出口）
+    var vis = byId('vr-visible');
+    if (vis) vis.addEventListener('click', function(){
+      if (visibleStat.folded > 0) openMorePanel();
+    });
+    // 关联信息牌兼作连线显隐开关（不新增工具条按钮）
+    var lk = byId('vr-link-badge');
+    if (lk) lk.addEventListener('click', function(){ toggleLinks(); });
+    document.addEventListener('keydown', function(e){
+      if (presentOn && (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27)) exitPresent();
+    });
   }
   initVRCtl();
 
@@ -5839,10 +6555,10 @@ var VR = (function(){
       var m = o.material; if (!m || !o.userData.role) return;
       if (o.userData.role === 'plaza'){
         m.color.setHex(TH.corePlaza); m.emissive.setHex(TH.accent);
-        m.emissiveIntensity = TH.light ? 0.12 : 0.5;
+        m.emissiveIntensity = TH.light ? 0.1 : 0.3;
       } else if (o.userData.role === 'crystal'){
         m.color.setHex(TH.coreCrystal); m.emissive.setHex(TH.accent);
-        m.emissiveIntensity = TH.light ? 0.45 : 0.95;
+        m.emissiveIntensity = TH.light ? 0.25 : 0.5;
       } else m.color.setHex(TH.accent);
     });
     // 纹理按主题重新生成：旧共享纹理释放 + 清缓存 + 道路底纹重建
@@ -5874,6 +6590,11 @@ var VR = (function(){
     rafId = requestAnimationFrame(tick);
     if (document.hidden) return;
     var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+    /* 自动巡航：非拖拽、非飞行过渡时累计停留时间，到点切下一站 */
+    if (cruiseOn && !camTween && !dragging){
+      cruiseWait += dt;
+      if (cruiseWait >= CRUISE_DWELL) stepCruise();   // stepCruise 内部从零计时
+    }
     /* 低性能设备自适应：每 60 帧取平均帧率，<30fps 时一次性降采样（像素比 →1），
        不再反复调整，避免画质抖动。只降不升，保守策略。 */
     fpsAcc.n++; fpsAcc.sum += dt;
@@ -5905,9 +6626,13 @@ var VR = (function(){
       orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
     camera.lookAt(orbit.target);
 
-    var rising = false;
+    var rising = false, pulseCount = 0, beaconCount = 0;
     for (var i = 0; i < buildings.length; i++){
       var b = buildings[i];
+      /* 异常楼呼吸波形：只由 spark 趋势强度驱动，与「动画」开关解耦。
+         有脉冲楼时下方请求持续出帧，保证按需渲染（动画关闭）下也能看见。 */
+      var pv = pulseWave(b, ts);
+      if (b.trendPulse) pulseCount++;
       /* 高度过渡：指标值变化 → targetH；动画开则平滑逼近，关则直接落位 */
       if (b.targetH != null && Math.abs(b.h - b.targetH) > 0.04){
         b.h = animOn ? b.h + (b.targetH - b.h) * Math.min(1, dt * 3.2) : b.targetH;
@@ -5919,7 +6644,7 @@ var VR = (function(){
         b.curY = animOn
           ? Math.min(0, b.curY + (-b.curY) * Math.min(1, dt * 3.4) + dt * 0.6) : 0;
       }
-      var y = b.curY;
+      var y = b.curY;   // 升起动画的 Y 基准；楼体不做状态位移，园区保持整齐
       // 建筑高度变化用 Y 轴缩放实现：几何体不重建，仅 transform 更新（增量更新路径）
       var bodyH = Math.max(1.2, b.h - b.crownH), ratio = bodyH / b.bodyH0;
       if (b.mesh.scale.y !== ratio){
@@ -5928,13 +6653,43 @@ var VR = (function(){
       b.mesh.position.y = bodyH / 2 + y;
       b.edge.position.y = bodyH / 2 + y;
       if (b.crown) b.crown.position.y = bodyH + (b.crownY0 - b.bodyH0) + y;
-      if (b.marker) b.marker.position.y = b.h + 2.3 + y;
+      if (b.marker){
+        b.marker.position.y = b.h + 2.3 + y;
+        var ms = 2.5 * (1 + pv * 0.12);
+        b.marker.scale.set(ms, ms, 1);
+      }
       if (b.ring){
         b.ring.position.y = 0.16 + y;
         if (animOn) b.ring.rotation.z += dt * 0.55;
+        if (b === hovered){
+          b.ring.material.opacity = 1; b.ring.scale.set(1, 1, 1);
+        } else if (pv){
+          // 几何尺寸呼吸比单纯亮度变化易察觉：半径 1→1.28，透明度 0.5→1
+          var rs = 1 + pv * 0.28;
+          b.ring.scale.set(rs, rs, 1);
+          b.ring.material.opacity = 0.5 + pv * 0.5;
+        } else {
+          b.ring.material.opacity = 0.8; b.ring.scale.set(1, 1, 1);
+        }
       }
-      if (b !== hovered && animOn)
-        b.mesh.material.emissiveIntensity = b.baseGlow + Math.sin(ts * 0.0018 + b.phase) * 0.07;
+      if (b.crown)
+        b.crown.material.emissiveIntensity = (TH.light ? 0.22 : 0.7) + pv * 0.9;
+      if (b.beacon){   // 严重闪标：旋转 + 明灭，与「动画」开关无关（状态编码）
+        b.beacon.position.y = b.h + 3.9 + y;
+        b.beacon.rotation.y = ts * 0.0022;
+        b.beacon.material.opacity = 0.28 + 0.72 * Math.abs(Math.sin(ts * 0.005 + b.phase));
+        beaconCount++;
+      }
+      if (b.cap){   // 容量环随建筑升起动画同步升降；弧起点固定在 12 点方向，保持编码可读
+        b.cap.group.position.y = y;
+      }
+      if (b !== hovered){
+        // 楼体发光呼吸：正常楼只有动画开启时的微弱起伏，异常楼叠加 pv 强脉冲。
+        // 幅度从 0.55 提到 1.35（浅色 1.15），贴图窗户纹理下也能明显看出明暗变化。
+        b.mesh.material.emissiveIntensity = b.baseGlow +
+          (animOn ? Math.sin(ts * 0.0018 + b.phase) * 0.07 : 0) +
+          pv * (TH.light ? 1.15 : 1.35);
+      }
     }
     // 标签只在相机/布局/悬停/建筑升起时重排，静止时零 DOM 写入
     var camKey = [camera.position.x, camera.position.y, camera.position.z,
@@ -5951,16 +6706,61 @@ var VR = (function(){
         f.dot.material.opacity = 0.3 + 0.65 * Math.sin(f.t * Math.PI);
       }
       scanPlane.position.z = ((Date.now() / 38) % 560) - 280;
+      /* 数据核心动画：水晶自转+上下浮动、内核/线框笼反向旋转、三层倾斜轨道自转 +
+         节点公转、碎片浮动、能量环扩散、光柱呼吸；全部只随「动画」开关运动。 */
+      coreTime += dt;
+      var cps = core.userData.parts;
+      if (cps){
+        cps.crystal.position.y = 3.9 + Math.sin(coreTime * 1.1) * 0.22;
+        cps.crystal.rotation.y += dt * 0.55;
+        cps.crystal.rotation.x = Math.sin(coreTime * 0.7) * 0.12;
+        cps.core.rotation.y -= dt * 1.3; cps.core.rotation.x += dt * 0.5;
+        cps.shell.rotation.y -= dt * 0.6;    // 玻璃外壳反向缓转，三层套叠层次更活
+        cps.wire.rotation.y += dt * 0.9; cps.wire.rotation.z -= dt * 0.3;
+        for (var oi = 0; oi < cps.orbits.length; oi++){
+          var co = cps.orbits[oi];
+          co.group.rotation.y += dt * co.speed;
+          for (var ni = 0; ni < co.nodes.length; ni++){
+            var cn = co.nodes[ni], ca = coreTime * co.nodeSpeed + cn.phase;
+            cn.mesh.position.set(Math.cos(ca) * co.r,
+              Math.sin(ca * 1.7) * 0.12, Math.sin(ca) * co.r);
+            cn.mesh.rotation.y += dt * 1.2;
+          }
+        }
+        for (var qi = 0; qi < cps.pulses.length; qi++){
+          var cpu = cps.pulses[qi], p = (coreTime * 0.38 + cpu.phase) % 1;
+          cpu.mesh.scale.set(1 + p * 0.62, 1 + p * 0.62, 1);
+          cpu.mesh.material.opacity = 0.34 * (1 - p);
+        }
+        cps.beam.material.opacity = 0.13 + 0.09 * (0.5 + 0.5 * Math.sin(coreTime * 1.6));
+        for (var si = 0; si < cps.shards.length; si++){
+          var cs = cps.shards[si];
+          cs.mesh.position.y = cs.baseY + Math.sin(coreTime * 1.3 + cs.phase) * 0.3;
+          cs.mesh.rotation.y += dt * 1.0; cs.mesh.rotation.x += dt * 0.55;
+        }
+        cps.halo2.rotation.z -= dt * 0.25;
+      }
       halo.rotation.z += dt * 0.35;
-      if (core.userData.crystal) core.userData.crystal.rotation.y += dt * 0.7;
       for (var d = 0; d < decorParts.length; d++){
         var o = decorParts[d];
         if (o.isSprite && o.userData.speed){
           o.position.x += o.userData.speed; if (o.position.x > 80) o.position.x = -80;
         }
       }
+      /* 关联连线流动光点属于装饰级运动，只随「动画」开关移动；虚线本身静态常显，
+         不因连线存在而在动画关闭时额外请求出帧。 */
+      if (linkOn && animOn) for (var li = 0; li < linkDots.length; li++){
+        var ld = linkDots[li];
+        ld.userData.t += dt * 0.32;
+        if (ld.userData.t >= 1) ld.userData.t -= 1;
+        ld.position.copy(ld.userData.curve.getPoint(ld.userData.t));
+        ld.material.opacity = 0.35 + 0.6 * Math.sin(ld.userData.t * Math.PI);
+      }
       anim = true;
     }
+    /* 有异常楼在呼吸或有严重楼顶闪标时持续出帧：二者都是状态指示，不能被「动画」开关关掉；
+       无异常楼时仍保持按需渲染的零 GPU 开销。 */
+    if (pulseCount || beaconCount) needRender = true;
     /* 按需渲染：动画关闭时仅在相机移动/数据更新/标签重排时出帧，静止画面零 GPU 开销 */
     if (animOn || needRender || camTween || dragging || rising){
       renderer.render(scene, camera);
@@ -5970,6 +6770,10 @@ var VR = (function(){
 
   function activate(){
     active = true;   // 视图激活：tick 持续渲染、主题变更立即换肤（而非 themeDirty 延迟）
+    syncCapBtn();    // 同步容量环按钮/图例（localStorage 偏好 → DOM 状态）
+    syncCoreKpiBtn(); renderCoreKpi();   // 中央核心 KPI 条：按钮偏好 + 当前缓存数据渲染
+    syncPresentBtn(); renderVisible();   // 展示模式按钮 + 折叠可见性牌（按当前缓存统计）
+    syncLinkBadge();                     // 关联信息牌按当前簇统计恢复文本/开关态
     /* 进入 VR 前按当前大屏主题同步色板：未初始化只准备色板；已初始化则完整换肤
        （含 themeDirty 场景——离开期间主题变过，这里补一次完整重建）。 */
     applyTheme();
@@ -5990,10 +6794,13 @@ var VR = (function(){
   }
   function deactivate(){
     active = false;   // 停止渲染循环；期间主题变更走 themeDirty 延迟路径，回到视图再换肤
+    stopCruise();      // 离开数字孪生视图：巡航暂停（不持久化，回来手动开启）
+    exitPresent();     // 展示模式同样不跨视图保留，回到矩阵/拓扑后重进 VR 是常规界面
     if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
     setHover(null); byId('vr-tip').style.display = 'none';
     if (labelLayer) labelLayer.style.display = 'none';
     var ctag = byId('vr-core-tag'); if (ctag) ctag.style.display = 'none';
+    var kel = byId('vr-core-kpi'); if (kel) kel.style.display = 'none';
     closeMorePanel();   // 离开 VR 视图收起实例明细面板
     var tm = byId('vr-type-menu'); if (tm) tm.style.display = 'none';
   }
@@ -6003,16 +6810,34 @@ var VR = (function(){
            // 控制栏 setter / 聚焦导航 / 明细面板（供 HTML onclick 与全局钩子调用）
            setMetric:setMetric, setLabelMode:setLabelMode, setLabelCount:setLabelCount,
            toggleDensity:toggleDensity, toggleLayout:toggleLayout, toggleAnim:toggleAnim,
+           toggleCapRing:toggleCapRing,
+           setCoreKpi:setCoreKpi, refreshCoreKpi:refreshCoreKpi, toggleCoreKpi:toggleCoreKpi,
            setGroups:setGroups, toggleEnv:toggleEnv, toggleType:toggleType,
            toggleTypeMenu:toggleTypeMenu,
            focusAbnormal:function(){ stepAbnormal(0); },
            prevAbnormal:function(){ stepAbnormal(-1); },
            nextAbnormal:function(){ stepAbnormal(1); },
+           toggleCruise:toggleCruise,
+           togglePresent:togglePresent, toggleLinks:toggleLinks,
            focusInstance:focusInstance,
            openMorePanel:openMorePanel, closeMorePanel:closeMorePanel,
            // 性能观测：场景规模 + renderer.info，验证增量更新的资源复用/释放
            stats:function(){
              return { buildings: buildings.length,
+                      coreParts: core && core.userData.parts ? core.children.length : 0,
+                      capRings: capRings.length,
+                      capOn: capOn,
+                      coreKpiOn: kpiOn,
+                      presentOn: presentOn,
+                      links: alertLinks.filter(function(o){ return o.userData.role === 'alert-link'; }).length,
+                      linkClusters: linkClusters, linkHosts: linkHosts, linkOn: linkOn,
+                      beacons: buildings.filter(function(b){ return !!b.beacon; }).length,
+                      visible: visibleStat.shown + '/' + visibleStat.total +
+                               ' (folded ' + visibleStat.folded + ')',
+                      animOn: animOn,
+                      pulses: buildings.filter(function(b){ return b.trendPulse; }).length,
+                      pulseMax: buildings.reduce(function(m, b){
+                        return Math.max(m, b.trendPulse || 0); }, 0),
                       labels: labelLayer ? labelLayer.children.length : 0,
                       geometries: renderer ? renderer.info.memory.geometries : 0,
                       textures: renderer ? renderer.info.memory.textures : 0,
