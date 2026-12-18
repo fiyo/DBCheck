@@ -528,6 +528,70 @@
   #vr-tip .vf { padding: 6px 12px 8px 15px; border-top: 1px solid var(--vr-divider,rgba(255,255,255,.09));
                 color: var(--vr-accent,#00E5BC); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
   @media (max-width: 1200px){ .vr-hint { display: none; } }
+  /* ── 数字孪生增强（feature/digital-twin-enhancement）：控制栏 / 环境类型筛选 / 实例明细面板 ──
+     控件全部走 --vr-* 主题变量，亮暗主题下自动换肤；容器 pointer-events:none，
+     只有交互子元素接收事件，不挡住画布拖拽/滚轮。 */
+  #vr-ctl-bar { position: absolute; left: 12px; right: 12px; top: 34px; z-index: 24;
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+                pointer-events: none; }
+  #vr-ctl-bar .vr-seg { display: inline-flex; align-items: center; gap: 5px; pointer-events: auto;
+                        padding: 2px 7px; border-radius: 5px;
+                        background: var(--vr-btn-bg,rgba(9,22,42,.82));
+                        border: 1px solid var(--vr-accent-soft,rgba(0,200,160,.35)); }
+  #vr-ctl-bar .vr-seg > .seg-lb { color: var(--vr-tx2,#8FA3C0); font-size: 10.5px; flex: none; }
+  .vr-sel { pointer-events: auto; background: transparent; cursor: pointer; outline: none;
+            border: 1px solid var(--vr-divider,rgba(255,255,255,.14)); border-radius: 4px;
+            color: var(--vr-tx,#DCEBFA); font-size: 10.5px; line-height: 16px;
+            height: 18px; padding: 0 2px; max-width: 132px; }
+  .vr-sel option { background: var(--vr-label-bg1,#0A1628); color: var(--vr-tx,#DCEBFA); }
+  #vr-focus-pos { color: var(--vr-tx2,#8FA3C0); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .vr-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .vr-echip { pointer-events: auto; cursor: pointer; padding: 0 7px; border-radius: 9px;
+              line-height: 16px; font-size: 10.5px; color: var(--vr-tx2,#8FA3C0);
+              border: 1px solid var(--vr-divider,rgba(255,255,255,.14)); background: transparent; }
+  .vr-echip.on { color: var(--vr-accent,#00E5BC); border-color: var(--vr-accent,#00C8A0);
+                 background: var(--vr-accent-glow,rgba(0,200,160,.16)); }
+  #vr-type-wrap { position: relative; display: inline-flex; }
+  #vr-type-menu { position: absolute; top: 24px; left: 0; z-index: 30; display: none;
+                  min-width: 158px; max-height: 250px; overflow-y: auto; padding: 6px;
+                  background: var(--vr-label-bg1,rgba(8,22,40,.97));
+                  border: 1px solid var(--vr-accent-soft,rgba(0,200,160,.35)); border-radius: 5px;
+                  box-shadow: 0 8px 24px var(--vr-shadow,rgba(0,0,0,.5)); }
+  #vr-type-menu label { display: flex; align-items: center; gap: 6px; padding: 2px 4px;
+                        cursor: pointer; font-size: 11px; color: var(--vr-tx,#DCEBFA); border-radius: 3px; }
+  #vr-type-menu label:hover { background: var(--vr-accent-glow,rgba(0,200,160,.12)); }
+  #vr-type-menu input { accent-color: var(--vr-accent,#00C8A0); }
+  #vr-more-panel { position: absolute; right: 12px; top: 34px; bottom: 12px; width: 296px;
+                   z-index: 26; display: none; flex-direction: column;
+                   background: linear-gradient(155deg, var(--vr-tip-bg1,rgba(10,24,44,.97)),
+                                               var(--vr-tip-bg2,rgba(5,12,25,.96)));
+                   border: 1px solid var(--vr-accent-soft,rgba(0,200,160,.35)); border-radius: 6px;
+                   box-shadow: 0 10px 34px var(--vr-shadow,rgba(0,0,0,.6)); backdrop-filter: blur(7px); }
+  #vr-more-panel .vmp-head { display: flex; align-items: center; justify-content: space-between;
+                             gap: 8px; padding: 8px 10px;
+                             border-bottom: 1px solid var(--vr-divider,rgba(255,255,255,.09));
+                             color: var(--vr-tx,#EAF6FF); font-size: 12px; font-weight: 700; }
+  #vr-more-panel .vmp-head button { pointer-events: auto; cursor: pointer; background: transparent;
+                                    border: 1px solid var(--vr-divider,rgba(255,255,255,.14));
+                                    border-radius: 4px; color: var(--vr-tx2,#8FA3C0);
+                                    font-size: 11px; line-height: 16px; padding: 0 6px; }
+  #vr-more-panel .vmp-sub { padding: 4px 10px; font-size: 10.5px; color: var(--vr-tx2,#8FA3C0);
+                            border-bottom: 1px solid var(--vr-divider,rgba(255,255,255,.09)); }
+  #vr-more-panel .vmp-list { flex: 1; overflow-y: auto; padding: 4px 6px; }
+  .vmp-row { display: flex; align-items: center; gap: 7px; padding: 5px 6px; cursor: pointer;
+             border-radius: 4px; font-size: 11.5px; color: var(--vr-tx,#DCEBFA); }
+  .vmp-row:hover { background: var(--vr-accent-glow,rgba(0,200,160,.12)); }
+  .vmp-row .vd { width: 8px; height: 8px; border-radius: 50%; flex: none;
+                 box-shadow: 0 0 6px currentColor; }
+  .vmp-row .vn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vmp-row .vt { flex: none; font-size: 10px; color: var(--vr-tx2,#8FA3C0);
+                 border: 1px solid var(--vr-divider,rgba(255,255,255,.12)); border-radius: 3px; padding: 0 4px; }
+  .vmp-row .vm { flex: none; font-size: 10.5px; color: var(--vr-tx2,#8FA3C0);
+                 font-variant-numeric: tabular-nums; }
+  /* 紧凑密度标签：字号收小、隐藏指标副签，同屏容纳更多实例标签 */
+  #vr-labels.compact .vr-label { font-size: 9.5px; gap: 4px; }
+  #vr-labels.compact .vr-label .lq { display: none; }
+  #vr-labels.compact .vr-label .ld { width: 5px; height: 5px; }
   #detail {
     position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 48%; display: none; z-index: 30;
     background: var(--ovl); border: 1px solid var(--border); border-radius: 12px;
@@ -846,6 +910,13 @@
   .ds-logo-height-row #ds-logo-height-val { color: var(--tx2); min-width: 34px;
     text-align: right; font-variant-numeric: tabular-nums; }
   .ds-logo-height-row + .ds-check { margin-top: 8px; }
+  /* 数字孪生品牌联动区（显示设置抽屉内） */
+  .ds-vr-field { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .ds-vr-field > span { flex: none; width: 88px; font-size: 11.5px; color: var(--tx); }
+  .ds-vr-field .ds-custom-input { flex: 1; }
+  /* 悬浮标牌内的企业 Logo（加载失败时 JS 隐藏，文字回退） */
+  .vr-tag-logo { height: 14px; width: auto; vertical-align: -2px; margin-right: 6px;
+                 max-width: 90px; object-fit: contain; }
 </style>
 </head>
 <body>
@@ -949,7 +1020,54 @@
         <button class="vr-btn" onclick="VR.resetCamera()" title="{{ S.vr_reset }}">⟲ {{ S.vr_reset }}</button>
         <span class="vr-hint">{{ S.vr_hint }}</span>
         <span class="vr-btn" id="vr-label-more" title="{{ S.vr_hint }}"></span>
-        <span class="vr-legend"><span><i style="background:#22C55E;color:#22C55E"></i>{{ S.st_ok }}</span><span><i style="background:#F59E0B;color:#F59E0B"></i>{{ S.st_warn }}</span><span><i style="background:#EF4444;color:#EF4444"></i>{{ S.st_crit }}</span><span><i style="background:#64748B;color:#64748B"></i>{{ S.st_down }}</span></span>
+        <span class="vr-legend"><span title="{{ S.st_ok }}"><i style="background:#22C55E;color:#22C55E"></i>{{ S.st_ok }}</span><span title="{{ S.st_warn }}"><i style="background:#F59E0B;color:#F59E0B"></i>{{ S.st_warn }}</span><span title="{{ S.st_crit }}"><i style="background:#EF4444;color:#EF4444"></i>{{ S.st_crit }}</span><span title="{{ S.st_down }}"><i style="background:#64748B;color:#64748B"></i>{{ S.st_down }}</span><span title="{{ S.maint_badge }}"><i style="background:var(--vr-accent,#00C8A0);color:var(--vr-accent,#00C8A0)"></i>{{ S.maint_badge }}</span><span title="{{ S.maint_paused_badge }}"><i style="background:#8FA3B8;color:#8FA3B8"></i>{{ S.maint_paused_badge }}</span><span title="{{ S.st_pending }}"><i style="background:#7C8699;color:#7C8699"></i>{{ S.st_pending }}</span><span title="{{ S.st_unsupported }}"><i style="background:#F59E0B;color:#F59E0B"></i>{{ S.st_unsupported }}</span></span>
+      </div>
+      <!-- 数字孪生增强控制栏：布局模式 / 高度指标 / 标签 / 异常聚焦 / 动画 / 环境类型筛选 -->
+      <div id="vr-ctl-bar">
+        <span class="vr-seg" title="{{ S.vr_layout_tip }}">
+          <span class="seg-lb">{{ S.vr_layout_label }}</span>
+          <button class="vr-btn" id="vr-layout-btn" onclick="VR.toggleLayout()">{{ S.vr_layout_full }}</button>
+        </span>
+        <span class="vr-seg" title="{{ S.vr_metric_tip }}">
+          <span class="seg-lb">{{ S.vr_metric_label }}</span>
+          <select class="vr-sel" id="vr-metric-sel" onchange="VR.setMetric(this.value)"></select>
+        </span>
+        <span class="vr-seg">
+          <span class="seg-lb">{{ S.vr_labels_label }}</span>
+          <select class="vr-sel" id="vr-labelmode-sel" onchange="VR.setLabelMode(this.value)" title="{{ S.vr_labels_tip }}">
+            <option value="all">{{ S.vr_lm_all }}</option>
+            <option value="abnormal">{{ S.vr_lm_abnormal }}</option>
+            <option value="hidden">{{ S.vr_lm_hidden }}</option>
+          </select>
+          <select class="vr-sel" id="vr-labelcount-sel" onchange="VR.setLabelCount(this.value)" title="{{ S.vr_labelcount_tip }}">
+            <option value="12">12</option><option value="22">22</option>
+            <option value="48">48</option><option value="80">80</option>
+          </select>
+          <button class="vr-btn" id="vr-density-btn" onclick="VR.toggleDensity()" title="{{ S.vr_density_tip }}">{{ S.vr_density }}</button>
+        </span>
+        <span class="vr-seg">
+          <button class="vr-btn" onclick="VR.focusAbnormal()" title="{{ S.vr_focus_tip }}">⚠ {{ S.vr_focus }}</button>
+          <button class="vr-btn" onclick="VR.prevAbnormal()" title="{{ S.vr_prev }}">◀</button>
+          <button class="vr-btn" onclick="VR.nextAbnormal()" title="{{ S.vr_next }}">▶</button>
+          <span id="vr-focus-pos" title="{{ S.vr_focus_tip }}"></span>
+        </span>
+        <button class="vr-btn" id="vr-anim-btn" onclick="VR.toggleAnim()" title="{{ S.vr_anim_tip }}">{{ S.vr_anim }}</button>
+        <span class="vr-seg">
+          <span class="seg-lb">{{ S.vr_env_label }}</span>
+          <span class="vr-chips" id="vr-env-chips"></span>
+        </span>
+        <span id="vr-type-wrap" class="vr-seg">
+          <span class="seg-lb">{{ S.vr_type_label }}</span>
+          <button class="vr-btn" id="vr-type-btn" onclick="VR.toggleTypeMenu()">{{ S.vr_type_all }} ▾</button>
+          <div id="vr-type-menu"></div>
+        </span>
+      </div>
+      <!-- 未展示标签 / 被折叠实例的明细面板：点击行聚焦建筑并打开详情 -->
+      <div id="vr-more-panel">
+        <div class="vmp-head"><span id="vmp-title"></span>
+          <button onclick="VR.closeMorePanel()" title="{{ S.vr_more_close }}">✕</button></div>
+        <div class="vmp-sub" id="vmp-sub"></div>
+        <div class="vmp-list" id="vmp-list"></div>
       </div>
       <div id="vr-loading" class="vr-loading" style="display:none">{{ S.loading }}</div>
       <div id="vr-tip"></div>
@@ -1058,6 +1176,22 @@
         <span id="ds-logo-height-val">32px</span>
       </div>
       <label class="ds-check"><input type="checkbox" id="ds-logo-reuse-report" onchange="dsSyncLogoForm()"> {{ S.ds_logo_reuse_report }}</label>
+    </div>
+    <div class="th-group">
+      <div class="th-glabel">{{ S.ds_vr_label }}</div>
+      <p class="ds-logo-tip">{{ S.ds_vr_tip }}</p>
+      <div class="ds-vr-field">
+        <span>{{ S.ds_vr_abbr_label }}</span>
+        <input id="ds-vr-abbr" class="ds-custom-input" type="text" maxlength="12" placeholder="{{ S.ds_vr_abbr_ph }}" oninput="dsSyncFromForm()">
+      </div>
+      <div class="ds-vr-field">
+        <span>{{ S.ds_vr_core_label }}</span>
+        <input id="ds-vr-core" class="ds-custom-input" type="text" maxlength="24" placeholder="{{ S.ds_vr_core_ph }}" oninput="dsSyncFromForm()">
+      </div>
+      <div class="ds-vr-field">
+        <span>{{ S.ds_vr_sub_label }}</span>
+        <input id="ds-vr-sub" class="ds-custom-input" type="text" maxlength="24" placeholder="{{ S.ds_vr_sub_ph }}" oninput="dsSyncFromForm()">
+      </div>
     </div>
     <div class="th-actions">
       <button onclick="resetDisplaySettings()">{{ S.th_reset }}</button>
@@ -3443,6 +3577,10 @@ var DS_CUSTOM_KEY = 'dbcheck-screen-title-custom';
 var DS_VERSION_KEY = 'dbcheck-screen-version-visible';
 var DS_LOGO_HEIGHT_KEY = 'dbcheck-screen-logo-height';
 var DS_LOGO_SOURCE_KEY = 'dbcheck-screen-logo-source';
+/* 数字孪生品牌联动：默认继承大屏标题模式/企业 Logo，允许单独覆盖简称与核心名称 */
+var DS_VR_ABBR_KEY = 'dbcheck-screen-vr-abbr';
+var DS_VR_CORE_KEY = 'dbcheck-screen-vr-core';
+var DS_VR_SUB_KEY = 'dbcheck-screen-vr-sub';
 var DS_TITLE_LIMIT = 40;
 var DS_LOGO_DEFAULT_HEIGHT = 32;
 var DS_LOGO_MIN_HEIGHT = 16;
@@ -3455,9 +3593,12 @@ var DS_ORIG_BRAND = (function(){
 })();
 /* 当前生效的大屏 Logo data URI（own=大屏独立上传；report=复用报告模板企业 Logo） */
 var DS_LOGO_URI = '';
+/* 数字孪生悬浮标牌可见性（隐藏品牌模式置 false；VR layoutLabels 每帧读取） */
+var vrTagVisible = true;
 function dsReadState(){
   var mode = 'original', custom = '', showVersion = true;
   var logoHeight = DS_LOGO_DEFAULT_HEIGHT, logoSource = 'own';
+  var vrAbbr = '', vrCore = '', vrSub = '';
   try {
     var m = localStorage.getItem(DS_MODE_KEY);
     if (DS_MODES.indexOf(m) >= 0) mode = m;
@@ -3467,9 +3608,54 @@ function dsReadState(){
     if (logoHeight < DS_LOGO_MIN_HEIGHT) logoHeight = DS_LOGO_MIN_HEIGHT;
     if (logoHeight > DS_LOGO_MAX_HEIGHT) logoHeight = DS_LOGO_MAX_HEIGHT;
     logoSource = localStorage.getItem(DS_LOGO_SOURCE_KEY) === 'report' ? 'report' : 'own';
+    vrAbbr = (localStorage.getItem(DS_VR_ABBR_KEY) || '').trim().slice(0, 12);
+    vrCore = (localStorage.getItem(DS_VR_CORE_KEY) || '').trim().slice(0, 24);
+    vrSub = (localStorage.getItem(DS_VR_SUB_KEY) || '').trim().slice(0, 24);
   } catch(e){}
   return { mode: mode, custom: custom, showVersion: showVersion,
-           logoHeight: logoHeight, logoSource: logoSource };
+           logoHeight: logoHeight, logoSource: logoSource,
+           vrAbbr: vrAbbr, vrCore: vrCore, vrSub: vrSub };
+}
+/* 数字孪生品牌解析：四种标题模式 → 悬浮标牌/地面铭牌文字（默认继承大屏配置） */
+function vrBrandText(st){
+  st = st || dsReadState();
+  if (st.mode === 'generic')
+    return { main: S.ds_vr_generic_main || '数据库监控中心',
+             sub: S.vr_core_sub || '数据核心 · 全局汇聚' };
+  if (st.mode === 'custom') {
+    var main = (st.vrAbbr || '').trim() || (st.custom || '').trim() || '企业';
+    var sub = (st.vrCore || '').trim(), sub2 = (st.vrSub || '').trim();
+    if (sub && sub2) sub = sub + ' · ' + sub2;
+    else if (!sub) sub = sub2;
+    if (!sub) sub = S.vr_core_sub || '数据核心 · 全局汇聚';
+    return { main: main.slice(0, 12), sub: sub.slice(0, 28) };
+  }
+  if (st.mode === 'hidden') return { main: '', sub: '' };
+  return { main: DS_ORIG_BRAND, sub: S.vr_core_sub || '数据核心 · 全局汇聚' };
+}
+/* 品牌联动：更新悬浮标牌 DOM + 通知 VR 模块单独重建地面铭牌（不整页刷新、不重载监控数据） */
+function vrApplyBrand(st){
+  st = st || dsReadState();
+  vrTagVisible = st.mode !== 'hidden';
+  var tag = document.getElementById('vr-core-tag');
+  if (tag) {
+    tag.textContent = '';
+    var bt = vrBrandText(st);
+    if (st.mode === 'custom' && DS_LOGO_URI) {
+      var im = document.createElement('img');
+      im.className = 'vr-tag-logo'; im.alt = '';
+      im.onerror = function(){ im.style.display = 'none'; };  // Logo 加载失败：文字回退
+      im.src = DS_LOGO_URI;
+      tag.appendChild(im);
+    }
+    if (bt.main) tag.appendChild(document.createTextNode(bt.main));
+    if (bt.sub) {
+      var sp = document.createElement('span');
+      sp.textContent = bt.sub;
+      tag.appendChild(sp);
+    }
+  }
+  try { if (typeof VR !== 'undefined' && VR.applyBrand) VR.applyBrand(); } catch(e){}
 }
 function dsApply(st){
   var main = document.getElementById('screen-logo-main');
@@ -3480,6 +3666,7 @@ function dsApply(st){
   var img = document.getElementById('screen-logo-img');
   if (st.mode === 'hidden') {
     main.style.display = 'none';  // 隐藏品牌区域：整区让位 KPI 卡片，齿轮设置入口保留
+    vrApplyBrand(st);             // 数字孪生悬浮标牌/地面铭牌同步隐藏（核心模型保留）
     return;
   }
   main.style.display = '';
@@ -3501,6 +3688,7 @@ function dsApply(st){
     img.style.display = showImg ? '' : 'none';
     if (showImg) img.src = DS_LOGO_URI;
   }
+  vrApplyBrand(st);  // 数字孪生悬浮标牌/地面铭牌同步联动
 }
 function dsSyncCustomEnabled(){
   var modeEl = document.querySelector('input[name="ds-title-mode"]:checked');
@@ -3518,14 +3706,23 @@ function dsSyncFromForm(){
   var h = hEl ? (parseInt(hEl.value, 10) || DS_LOGO_DEFAULT_HEIGHT) : DS_LOGO_DEFAULT_HEIGHT;
   var rEl = document.getElementById('ds-logo-reuse-report');
   var src = rEl ? (rEl.checked ? 'report' : 'own') : 'own';
+  var aEl = document.getElementById('ds-vr-abbr');
+  var cEl = document.getElementById('ds-vr-core');
+  var sEl = document.getElementById('ds-vr-sub');
   var st = { mode: mode, custom: custom, showVersion: verEl ? !!verEl.checked : true,
-             logoHeight: h, logoSource: src };
+             logoHeight: h, logoSource: src,
+             vrAbbr: aEl ? String(aEl.value || '').trim().slice(0, 12) : '',
+             vrCore: cEl ? String(cEl.value || '').trim().slice(0, 24) : '',
+             vrSub: sEl ? String(sEl.value || '').trim().slice(0, 24) : '' };
   try {
     localStorage.setItem(DS_MODE_KEY, st.mode);
     localStorage.setItem(DS_CUSTOM_KEY, st.custom);
     localStorage.setItem(DS_VERSION_KEY, st.showVersion ? '1' : '0');
     localStorage.setItem(DS_LOGO_HEIGHT_KEY, String(st.logoHeight));
     localStorage.setItem(DS_LOGO_SOURCE_KEY, st.logoSource);
+    localStorage.setItem(DS_VR_ABBR_KEY, st.vrAbbr);
+    localStorage.setItem(DS_VR_CORE_KEY, st.vrCore);
+    localStorage.setItem(DS_VR_SUB_KEY, st.vrSub);
   } catch(e){}
   dsSyncCustomEnabled();
   dsApply(st);  // 改动即时生效并持久化，无需先按保存
@@ -3547,6 +3744,12 @@ function openDisplaySettings(){
   }
   var rEl = document.getElementById('ds-logo-reuse-report');
   if (rEl) rEl.checked = (st.logoSource === 'report');
+  var aEl = document.getElementById('ds-vr-abbr');
+  if (aEl) aEl.value = st.vrAbbr;
+  var cEl = document.getElementById('ds-vr-core');
+  if (cEl) cEl.value = st.vrCore;
+  var sEl = document.getElementById('ds-vr-sub');
+  if (sEl) sEl.value = st.vrSub;
   dsSyncCustomEnabled();
   dsSyncLogoPreview();
   var msg = document.getElementById('ds-msg'); msg.textContent = ''; msg.className = '';
@@ -3577,6 +3780,12 @@ function resetDisplaySettings(){
   }
   var rEl = document.getElementById('ds-logo-reuse-report');
   if (rEl) rEl.checked = false;
+  var aEl = document.getElementById('ds-vr-abbr');  // 数字孪生简称/核心名恢复默认（空=继承大屏）
+  if (aEl) aEl.value = '';
+  var cEl = document.getElementById('ds-vr-core');
+  if (cEl) cEl.value = '';
+  var sEl = document.getElementById('ds-vr-sub');
+  if (sEl) sEl.value = '';
   dsSyncFromForm();  // 恢复默认并持久化：原始品牌模式 + 显示版本号 + 默认 Logo 高度/来源
   var msg = document.getElementById('ds-msg');
   msg.textContent = S.ds_reset || '已恢复默认显示设置'; msg.className = 'ok';
@@ -3944,11 +4153,34 @@ var VR = (function(){
   var decorParts = [];
   var labelLayer = null, labelDirty = true, lastCamKey = '';
   var decorOn = false;
-  var orbit = { theta: 0.55, phi: 0.98, radius: 152, target: null };
+  var orbit = { theta: 0.62, phi: 1.06, radius: 152, target: null };
   var fitRadius = 152, framed = false;   // 由园区网格跨度算出的全景视角基准（雾浓度/滚轮上限用）
-  var DEFAULT_ZOOM = 0.8;                // 首屏比全景更近，让园区群铺满画布；滚轮仍可拉远到 fitRadius*1.5
+  var DEFAULT_ZOOM = 0.72;               // 首屏比全景更近，让园区群铺满画布、压缩顶部空白；滚轮仍可拉远到 fitRadius*1.5
   var dragging = false, downX = 0, downY = 0, moved = false;
   var hovered = null, rafId = null, lastTs = 0;
+  /* ── 数字孪生增强状态（feature/digital-twin-enhancement）──
+     active/themeDirty：视图是否激活 + 离开期间主题是否变更（延迟重建，避免矩阵视图下白耗）
+     needRender/lowPerf/fpsAcc：动画关闭时的按需渲染 + 低性能设备自适应降采样
+     camTween：相机飞行过渡（异常聚焦/建筑双击）；layoutSig：园区结构签名（增量重建判定） */
+  var active = false, themeDirty = false, needRender = true;
+  var lowPerf = false, fpsAcc = { n: 0, sum: 0 };
+  var camTween = null;
+  var layoutSig = '', lastFamMembers = {}, lastFramedMode = '';
+  var vrGroups = [], focusList = [], focusIdx = -1, morePanelOpen = false;
+  /* VR 偏好持久化键（与大屏既有 dbcheck-screen-* 前缀一致） */
+  var VR_CFG = {
+    layout:  'dbcheck-screen-vr-layout',    // full=完整模式（全部受支持类型园区）| compact=紧凑（仅含实例园区）
+    metric:  'dbcheck-screen-vr-metric',    // 建筑高度指标：qps/tps/conn/conn_util/cpu/mem/tbs
+    labels:  'dbcheck-screen-vr-labels',    // all=全部实例标签 | abnormal=仅异常 | hidden=隐藏
+    lcount:  'dbcheck-screen-vr-labelcount',// 标签数量上限 12/22/48/80
+    density: 'dbcheck-screen-vr-density',   // normal=标准 | compact=紧凑密度
+    anim:    'dbcheck-screen-vr-anim',      // 动画开关（1/0）
+    env:     'dbcheck-screen-vr-env',       // 环境（分组）多选筛选，空=全部
+    type:    'dbcheck-screen-vr-type'       // 数据库类型多选筛选，空=全部
+  };
+  var layoutMode = 'full', heightMetric = 'qps', labelMode = 'all',
+      labelCount = 22, labelDensity = 'normal', animOn = true;
+  var envFilter = [], typeFilter = [];
   /* ── VR 主题色板 ──
      大屏 C 由 syncPalette() 从 CSS 变量重取，这里据此派生 3D / Canvas / DOM 全套颜色。
      亮暗判定用 --bg 的感知亮度；浅色主题一律「浅底 + 深字」，贴地铭牌与悬浮标签都不会糊。 */
@@ -4033,7 +4265,9 @@ var VR = (function(){
       status: { ok:cnum(C0.ok||'#22C55E'), warn:cnum(C0.warn||'#F59E0B'),
                 crit:cnum(C0.crit||'#EF4444'), down:cnum(C0.down||'#64748B'),
                 pending:cnum(C0.pending||'#7C8699'),
-                unsupported:cnum(C0.warn||'#F59E0B') },
+                unsupported:cnum(C0.warn||'#F59E0B'),
+                // 维护态叠加：窗口维护=主题强调色，监控停用=中性灰蓝（与矩阵徽标同语义）
+                maint:cnum(C0.accent||'#00C8A0'), stopped:cnum(C0.tx2||'#8FA3C0') },
       floor: light ? mixNum(bg, border, 0.42) : 0x040C19,
       grid: light ? mixNum(accent, border, 0.42) : 0x11506A,
       grid2: light ? mixNum(border, 0x000000, 0.1) : 0x092B42,
@@ -4069,9 +4303,95 @@ var VR = (function(){
   // 与 HUD 图例同源：正常绿 / 预警橙 / 严重红 / 宕机灰；pending=采集中（灰蓝），
   // unsupported=采集器不支持该库，按预警橙显示——不可 fallback 成绿色「正常」。
   var STATUS = { ok:0x22C55E, warn:0xF59E0B, crit:0xEF4444, down:0x64748B,
-                 pending:0x7C8699, unsupported:0xF59E0B };
+                 pending:0x7C8699, unsupported:0xF59E0B,
+                 maint:0x00C8A0, stopped:0x8FA3C0 };
   var DECOR_KEY = 'dbcheck-screen-vr-decor';
   try { decorOn = localStorage.getItem(DECOR_KEY) === '1'; } catch(e){}
+
+  /* ── 复合实例状态：监控状态 + 维护叠加态 ──
+     复用现有 maintMap / maintPausedIds（与矩阵徽标同源），不改动后端判定：
+     maint=窗口维护（maintaining/paused），stopped=数据源级监控停用（collect_paused）。
+     pending（本轮未采到）与 unsupported（采集器能力缺失）保持原状，
+     不把采集异常误判为数据库宕机。 */
+  function vrStatus(n){
+    var id = String(n.id);
+    if (maintMap[id] === 'maintaining' || maintMap[id] === 'paused') return 'maint';
+    if (maintPausedIds.indexOf(id) >= 0) return 'stopped';
+    return n.status || 'pending';
+  }
+  /* 需要关注的异常状态集：异常聚焦/优先保留/非颜色标记共用 */
+  var ABN_STATUSES = { warn:1, crit:1, down:1, maint:1, stopped:1, unsupported:1 };
+  function vrIsAbnormal(n){ return !!ABN_STATUSES[vrStatus(n)]; }
+  function statusLabel(st){
+    return { ok:S.st_ok, warn:S.st_warn, crit:S.st_crit, down:S.st_down,
+             pending:S.st_pending, unsupported:S.st_unsupported,
+             maint:S.maint_badge, stopped:S.maint_paused_badge }[st] || (st || '-');
+  }
+
+  /* ── 建筑高度指标：只列真实采集到的指标，缺数据用最小高度（不造数）──
+     sqrt=计数/速率类（开方压大值差距，沿用旧版 QPS 映射手感）；pct=百分比类（0~100 线性） */
+  function numOrNull(v){ var x = Number(v); return isFinite(x) ? x : null; }
+  var METRICS = [
+    { key:'qps',       name:function(){ return S.vr_m_qps || 'QPS'; },        unit:'',  kind:'sqrt',
+      get:function(n){ return numOrNull(n.qps); } },
+    { key:'tps',       name:function(){ return S.vr_m_tps || 'TPS'; },        unit:'',  kind:'sqrt',
+      get:function(n){ return numOrNull(n.tps); } },
+    { key:'conn',      name:function(){ return S.vr_m_conn || '当前连接数'; }, unit:'',  kind:'sqrt',
+      get:function(n){ return n.conn ? numOrNull(n.conn.total) : null; } },
+    { key:'conn_util', name:function(){ return S.vr_m_conn_util || '连接使用率'; }, unit:'%', kind:'pct',
+      get:function(n){ return n.conn ? numOrNull(n.conn.usage_pct) : null; } },
+    { key:'cpu',       name:function(){ return S.vr_m_cpu || 'CPU 使用率'; }, unit:'%', kind:'pct',
+      get:function(n){ return n.host_res ? numOrNull(n.host_res.host_cpu) : null; } },
+    { key:'mem',       name:function(){ return S.vr_m_mem || '内存使用率'; }, unit:'%', kind:'pct',
+      get:function(n){ return n.host_res ? numOrNull(n.host_res.host_mem) : null; } },
+    { key:'tbs',       name:function(){ return S.vr_m_tbs || '表空间使用率'; }, unit:'%', kind:'pct',
+      get:function(n){ var f = numOrNull(n.tbs_free_pct); return f == null ? null : 100 - f; } }
+  ];
+  function curMetric(){
+    for (var i = 0; i < METRICS.length; i++) if (METRICS[i].key === heightMetric) return METRICS[i];
+    return METRICS[0];
+  }
+  var H_MIN = 2.8, H_SPAN = 13;   // 与旧版一致：高度 = 2.8 + 归一化值 * 13
+  /* 返回 n -> 建筑高度 的映射函数；按选中指标的归一化方式计算 */
+  function metricNorm(nodes){
+    var m = curMetric(), maxV = 0;
+    (nodes || []).forEach(function(n){
+      var v = m.get(n); if (v != null) maxV = Math.max(maxV, v);
+    });
+    return function(n){
+      var v = m.get(n);
+      if (v == null) return H_MIN;                    // 无采集数据 → 最小高度，不虚构数值
+      var norm = m.kind === 'pct' ? Math.max(0, Math.min(100, v)) / 100
+               : (maxV > 0 ? Math.sqrt(Math.max(0, v) / maxV) : 0);
+      return H_MIN + norm * H_SPAN;
+    };
+  }
+  /* 标签副签文本：指标名 + 当前值（缺失显示 N/A） */
+  function metricLabelVal(n){
+    var m = curMetric(), v = m.get(n);
+    if (v == null) return 'N/A';
+    return m.name() + ' ' + (m.kind === 'pct' ? v.toFixed(0) + (m.unit || '')
+                                              : fmtQps(v) + (m.unit || ''));
+  }
+  /* 加载 VR 偏好（localStorage，损坏值回落默认） */
+  function loadVRCfg(){
+    try {
+      var v;
+      v = localStorage.getItem(VR_CFG.layout); if (v === 'compact' || v === 'full') layoutMode = v;
+      v = localStorage.getItem(VR_CFG.metric);
+      if (v) for (var i = 0; i < METRICS.length; i++) if (METRICS[i].key === v) { heightMetric = v; break; }
+      v = localStorage.getItem(VR_CFG.labels); if (v === 'all' || v === 'abnormal' || v === 'hidden') labelMode = v;
+      v = parseInt(localStorage.getItem(VR_CFG.lcount), 10);
+      if (v === 12 || v === 22 || v === 48 || v === 80) labelCount = v;
+      v = localStorage.getItem(VR_CFG.density); if (v === 'normal' || v === 'compact') labelDensity = v;
+      v = localStorage.getItem(VR_CFG.anim); if (v === '0') animOn = false;
+      v = JSON.parse(localStorage.getItem(VR_CFG.env) || '[]');
+      if (Object.prototype.toString.call(v) === '[object Array]') envFilter = v.map(String);
+      v = JSON.parse(localStorage.getItem(VR_CFG.type) || '[]');
+      if (Object.prototype.toString.call(v) === '[object Array]') typeFilter = v.map(String);
+    } catch(e){}
+  }
+  loadVRCfg();
 
   function byId(id){ return document.getElementById(id); }
   function loadThree(){
@@ -4367,30 +4687,64 @@ var VR = (function(){
     var nm = document.createElement('span'); nm.className = 'ln';
     nm.textContent = n.name || n.id || '';
     var q = document.createElement('span'); q.className = 'lq';
-    q.textContent = 'QPS ' + fmtQps(n.qps);
+    q.textContent = metricLabelVal(n);
     el.appendChild(dot); el.appendChild(nm); el.appendChild(q);
+    // 标签可悬停/点击：悬停显示完整实例名称（title + 悬停卡），点击下钻详情。
+    // 容器 #vr-labels 为 pointer-events:none，仅标签本体接收事件，不挡画布拖拽。
+    el.style.pointerEvents = 'auto';
+    el.title = (n.name || n.id) + ' · ' + (FAMILY[dbFamily(n.db_type)] || FAMILY.other).label +
+               ' · ' + statusLabel(vrStatus(n));
+    el.__n = nm; el.__q = q;
     labelLayer.appendChild(el);
     return el;
+  }
+  /* 标签 ↔ 建筑双向联动：悬停高亮建筑并弹悬停卡，点击打开详情/聚合明细 */
+  function bindLabel(b){
+    var el = b.label;
+    if (!el || el.__bound) return;
+    el.__bound = true; el.__b = b;
+    el.addEventListener('mouseenter', function(){
+      if (viewMode !== 'vr' || !ready) return;
+      setHover(b);
+      var r = el.getBoundingClientRect();
+      showTip(b, { clientX: r.left + r.width / 2, clientY: r.bottom + 8 });
+    });
+    el.addEventListener('mouseleave', function(){
+      setHover(null);
+      var t = byId('vr-tip'); if (t) t.style.display = 'none';
+    });
+    el.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      if (b.id === '__more__') openMorePanel();
+      else openDetailById(b.node.id);
+    });
   }
   function clearLabels(){
     if (!labelLayer) return;
     while (labelLayer.firstChild) labelLayer.removeChild(labelLayer.firstChild);
   }
-  var MAX_LABELS = 22;
-  // 投影到屏幕后按「悬停 > 异常 > 近处」优先级摆放；矩形碰撞命中即隐藏，杜绝叠字
+  // 投影到屏幕后按「悬停 > 异常 > 近处」优先级摆放；矩形碰撞命中即隐藏，杜绝叠字。
+  // 增强：标签模式（全部/仅异常/隐藏）+ 数量上限 + 碰撞错层随密度自适应。
+  // 注意「标签未展示」≠「建筑未绘制」：标签受数量/碰撞/模式限制，建筑始终按筛选绘制。
   function layoutLabels(){
     if (!ready || !labelLayer || viewMode !== 'vr') return;
     var wrap = byId('vr-wrap');
     var W = wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) return;
     camera.updateMatrixWorld();   // project() 依赖 matrixWorldInverse，须先于 renderer.render 更新
+    // 顶部留白随 HUD/控制栏实际高度动态计算：控制栏换行变高时标签不再被压住
+    var ctl = byId('vr-ctl-bar'), hud = byId('vr-hud');
+    var topPad = Math.max(52,
+      (ctl && ctl.offsetHeight ? ctl.offsetTop + ctl.offsetHeight + 10 : 46),
+      (hud && hud.offsetHeight ? hud.offsetTop + hud.offsetHeight + 10 : 44));
     // 数据核心标牌跟随核心投影，尺寸恒定；贴地铭牌在远景会糊，这块牌保证随时可读
     var ctag = byId('vr-core-tag');
     if (ctag && core){
       var cp = new T.Vector3(core.position.x, 7.4, core.position.z).project(camera);
       var cx = (cp.x * 0.5 + 0.5) * W, cy = (-cp.y * 0.5 + 0.5) * H;
-      var ok = cp.z < 1 && cx > 46 && cx < W - 46 && cy > 52 && cy < H - 8;
-      ctag.style.display = ok ? 'block' : 'none';
+      var ok = cp.z < 1 && cx > 46 && cx < W - 46 && cy > topPad && cy < H - 8;
+      // 隐藏品牌模式：vrApplyBrand 置 vrTagVisible=false，悬浮标牌不显示
+      ctag.style.display = (ok && vrTagVisible) ? 'block' : 'none';
       if (ok){ ctag.style.left = Math.round(cx) + 'px'; ctag.style.top = Math.round(cy) + 'px'; }
     }
     var vp = new T.Vector3(), cands = [], i, b;
@@ -4402,22 +4756,26 @@ var VR = (function(){
       var dist = Math.sqrt(dx * dx + dz * dz);
       var el = b.label, w = el.offsetWidth || 46 + String(b.node.name || '').length * 7 + 34;
       var h = el.offsetHeight || 22;
-      cands.push({ b:b, x:sx, y:sy, w:w, h:h,
-        visible:vp.z < 1 && sx > w / 2 + 10 && sx < W - w / 2 - 10 && sy > 52 && sy < H - 8,
-        score:(b === hovered ? -1e6 : 0) + (b.node.status && b.node.status !== 'ok' ? -300 : 0) + dist });
+      // 标签模式过滤：hidden 全隐藏；abnormal 只留异常实例（未展示标签不影响建筑绘制）
+      var modeOk = labelMode === 'all' ||
+                   (labelMode === 'abnormal' && (vrIsAbnormal(b.node) || b.id === '__more__'));
+      cands.push({ b:b, x:sx, y:sy, w:w, h:h, modeOk:modeOk,
+        visible:vp.z < 1 && sx > w / 2 + 10 && sx < W - w / 2 - 10 && sy > topPad && sy < H - 8,
+        score:(b === hovered ? -1e6 : 0) + (vrIsAbnormal(b.node) ? -300 : 0) + dist });
     }
     cands.sort(function(a, c){ return a.score - c.score; });
-    var placed = [], shown = 0, SLOTS = [0, -26, -52];
+    var placed = [], shown = 0,
+        SLOTS = labelDensity === 'compact' ? [0, -22, -44] : [0, -26, -52];
     for (i = 0; i < cands.length; i++){
       var c = cands[i], el = c.b.label;
-      var hidden = !c.visible || shown >= MAX_LABELS, slot = 0;
+      var hidden = !c.visible || !c.modeOk || shown >= labelCount, slot = 0;
       if (!hidden){
         // 与已放置标签相撞时，尝试向上错层 + 拉长引导线；仍无空位才隐藏
         var found = false;
         for (var s = 0; s < SLOTS.length; s++){
           var oy = SLOTS[s];
           var topY = c.y + oy - c.h - 14;
-          if (topY < 42) continue;                 // 不压到顶部 HUD
+          if (topY < topPad - 10) continue;        // 不压到顶部 HUD/控制栏
           var box = { x:c.x - c.w / 2 - 3, y:topY, w:c.w + 6, h:c.h + 20 };
           var clash = false;
           for (var p = 0; p < placed.length; p++){
@@ -4438,10 +4796,14 @@ var VR = (function(){
         el.style.setProperty('--lh', (11 - slot) + 'px');
       }
     }
+    // 「+N」升级为有明确含义的提示：N 个实例标签未展示，点击打开明细面板下钻
     var more = byId('vr-label-more'), rest = cands.length - shown;
     if (more){
       more.style.display = rest > 0 ? 'inline-block' : 'none';
-      more.textContent = '+' + rest;
+      if (rest > 0){
+        more.textContent = rest + (S.vr_more_chip || ' 个实例标签未展示 · 点击看明细');
+        more.title = S.vr_more_chip_tip || '标签受数量/碰撞限制未展示；建筑仍已绘制。点击查看实例明细';
+      }
     }
   }
   // 园区铺装按族缓存；建筑外墙按「族 + 状态」缓存：同一数据库类型的正常/预警/严重/宕机
@@ -4537,30 +4899,76 @@ var VR = (function(){
     m.userData.parkEmpty = !!empty;
     return m;
   }
-  // 数据核心贴地铭牌：明确标注 RaccoonX，避免被误认为一栋跑到园区外的建筑
+  // 数据核心贴地铭牌：主/副文字取自显示设置（默认继承大屏品牌，支持四模式）
+  var coreSignMesh = null;   // 当前铭牌网格引用，applyBrand() 替换时释放旧资源
   function makeCoreSign(){
+    var st = (typeof dsReadState === 'function') ? dsReadState()
+             : { mode: 'original', custom: '' };
+    var bt = (typeof vrBrandText === 'function') ? vrBrandText(st)
+             : { main: 'RaccoonX', sub: '数据核心 · 全局汇聚' };
     var cv = document.createElement('canvas'); cv.width = 768; cv.height = 176;
-    var g = cv.getContext('2d'), ac = TH.accentCss;
-    g.fillStyle = TH.coreBoard; g.fillRect(0, 0, 768, 176);
-    g.strokeStyle = ac; g.lineWidth = 5; g.globalAlpha = 0.75;
-    g.strokeRect(4, 4, 760, 168); g.globalAlpha = 1;
-    g.fillStyle = ac; g.fillRect(0, 0, 768, 8);
-    g.fillRect(48, 164, 672, 5);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = TH.text; g.font = 'bold 88px sans-serif';
-    g.shadowColor = ac; g.shadowBlur = TH.light ? 0 : 18;   // 浅底不发光，避免糊字
-    g.fillText('RaccoonX', 384, 66, 720);
-    g.shadowBlur = 0;
-    g.fillStyle = TH.light ? hex(mixNum(TH.accent, 0x000000, 0.22)) : ac;
-    g.font = 'bold 34px sans-serif';
-    g.fillText(S.vr_core_sub || '数据核心 · 全局汇聚', 384, 134, 700);
     var tex = new T.CanvasTexture(cv);
     tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
+    function paint(logo){
+      var g = cv.getContext('2d'), ac = TH.accentCss;
+      g.clearRect(0, 0, 768, 176);
+      g.fillStyle = TH.coreBoard; g.fillRect(0, 0, 768, 176);
+      g.strokeStyle = ac; g.lineWidth = 5; g.globalAlpha = 0.75;
+      g.strokeRect(4, 4, 760, 168); g.globalAlpha = 1;
+      g.fillStyle = ac; g.fillRect(0, 0, 768, 8);
+      g.fillRect(48, 164, 672, 5);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (logo) {
+        // 企业自定义模式：企业 Logo 等比绘于左侧，文字居右（加载失败走纯文字分支）
+        var ih = 96, iw = Math.min(220, Math.round(logo.width * ih / Math.max(1, logo.height)));
+        g.drawImage(logo, 40, (176 - ih) / 2, iw, ih);
+        var cx2 = 40 + iw + (728 - 40 - iw) / 2;
+        g.fillStyle = TH.text; g.font = 'bold 76px sans-serif';
+        g.shadowColor = ac; g.shadowBlur = TH.light ? 0 : 18;
+        g.fillText(bt.main || 'RaccoonX', cx2, 66, 728 - 40 - iw);
+        g.shadowBlur = 0;
+        g.fillStyle = TH.light ? hex(mixNum(TH.accent, 0x000000, 0.22)) : ac;
+        g.font = 'bold 34px sans-serif';
+        g.fillText(bt.sub || (S.vr_core_sub || '数据核心 · 全局汇聚'), cx2, 134, 728 - 40 - iw);
+      } else {
+        g.fillStyle = TH.text; g.font = 'bold 88px sans-serif';
+        g.shadowColor = ac; g.shadowBlur = TH.light ? 0 : 18;   // 浅底不发光，避免糊字
+        g.fillText(bt.main || 'RaccoonX', 384, 66, 720);
+        g.shadowBlur = 0;
+        g.fillStyle = TH.light ? hex(mixNum(TH.accent, 0x000000, 0.22)) : ac;
+        g.font = 'bold 34px sans-serif';
+        g.fillText(bt.sub || (S.vr_core_sub || '数据核心 · 全局汇聚'), 384, 134, 700);
+      }
+      tex.needsUpdate = true;
+    }
+    paint(null);
+    if (st.mode === 'custom' && typeof DS_LOGO_URI !== 'undefined' && DS_LOGO_URI) {
+      // 异步加载企业 Logo 上纹理；onerror 时保持纯文字回退，不阻断铭牌渲染
+      var im = new Image();
+      im.onload = function(){ paint(im); };
+      im.onerror = function(){ /* 文字回退已绘制 */ };
+      im.src = DS_LOGO_URI;
+    }
     var w = 27, h = w * 176 / 768;
     var geo = new T.PlaneGeometry(w, h); geo.rotateX(-Math.PI / 2);
-    return new T.Mesh(geo, new T.MeshBasicMaterial({ map:tex, transparent:true,
+    var m = new T.Mesh(geo, new T.MeshBasicMaterial({ map:tex, transparent:true,
       depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2,
       opacity:0.98, side:T.DoubleSide }));
+    if (st.mode === 'hidden') m.visible = false;  // 隐藏模式：品牌铭牌不显示，数据核心模型保留
+    return m;
+  }
+  // 品牌联动：显示设置变更后仅替换地面铭牌（不整园重建、不重载监控数据）
+  function applyBrand(){
+    if (!ready) return;
+    if (coreSignMesh) {
+      bldLayer.remove(coreSignMesh);
+      disposeObj(coreSignMesh);   // 释放旧几何/材质/纹理，避免内存泄漏
+      coreSignMesh = null;
+    }
+    coreSignMesh = makeCoreSign();
+    coreSignMesh.position.set(0, 0.14, (core ? core.position.z : 0) + 8.5);
+    bldLayer.add(coreSignMesh);
+    labelDirty = true;   // 触发下一帧 layoutLabels()，同步悬浮标牌显隐/位置
   }
   // 建筑轮廓：不同数据库族用不同几何造型，按 QPS 决定高度
   function shapeFor(shape, h){
@@ -4662,9 +5070,73 @@ var VR = (function(){
     });
   }
 
-  // 布局：按数据库类型划园区（同类聚落），每园最多 12 栋；按 QPS 取前 48 栋，其余折叠
-  function rebuild(){
+  /* ── 筛选谓词：环境（数据源 group，不靠实例名猜测）/ 数据库类型 / 实例状态 ──
+     状态筛选复用大屏 statusFilter 芯片（crit 含 down、ok 含 pending、maint 走维护叠加态），
+     与矩阵视图同一套语义，不新造判定规则。 */
+  function vrNodePasses(n){
+    if (envFilter.length && envFilter.indexOf(n.group || 'development') < 0) return false;
+    if (typeFilter.length && typeFilter.indexOf(dbFamily(n.db_type)) < 0) return false;
+    return true;
+  }
+  function vrStatusPass(n){
+    if (statusFilter === 'all') return true;
+    var st = vrStatus(n);
+    if (statusFilter === 'maint') return mNodeIsMaint(n);
+    if (statusFilter === 'crit') return st === 'crit' || st === 'down';
+    if (statusFilter === 'warn') return st === 'warn';
+    if (statusFilter === 'ok') return st === 'ok' || st === 'pending';
+    return true;
+  }
+  /* 增量判定：各园区成员 id 集合与上次全量重建一致才走视觉增量更新 */
+  function famMembersMatch(byFam){
+    var ks = Object.keys(byFam).sort(), lk = Object.keys(lastFamMembers).sort();
+    if (ks.length !== lk.length) return false;
+    for (var i = 0; i < ks.length; i++){
+      if (ks[i] !== lk[i]) return false;
+      var cur = byFam[ks[i]].map(function(n){ return String(n.id); }).sort().join(',');
+      if (cur !== lastFamMembers[ks[i]]) return false;
+    }
+    return true;
+  }
+  // 布局：按数据库类型划园区（同类聚落），每园最多 12 栋。
+  // 建筑取舍：异常实例优先保留（关键故障不因 QPS 低被隐藏），其余按高度指标值降序；
+  // 超出 MAXB 折叠进核心旁聚合楼，经「+N」明细面板下钻。
+  var MAXB = 96;
+  function rebuild(force){
     if (!ready) return;
+    var data0 = topoData || [];
+    // 三维筛选：环境 → 数据库类型 → 实例状态（筛选变化会改变园区结构签名 → 全量重建）
+    var data = data0.filter(vrNodePasses).filter(vrStatusPass);
+    var met = curMetric();
+    var sorted = data.slice().sort(function(a, b){
+      var aa = vrIsAbnormal(a) ? 1 : 0, bb = vrIsAbnormal(b) ? 1 : 0;
+      if (aa !== bb) return bb - aa;
+      var va = met.get(a), vb = met.get(b);
+      return (vb == null ? -1 : vb) - (va == null ? -1 : va);
+    });
+    var shown = sorted.slice(0, MAXB), folded = sorted.slice(MAXB);
+    var byFam = {};
+    shown.forEach(function(n){
+      var f = dbFamily(n.db_type);
+      (byFam[f] = byFam[f] || []).push(n);
+    });
+    // 增量更新：园区结构签名（布局模式+筛选+各园区类型/数量）未变且成员未变时，
+    // 只更新建筑高度/状态色/标记/标签文本，不销毁重建几何与纹理——避免每轮轮询全场景重建。
+    var famKeys = Object.keys(byFam).sort().map(function(f){
+      return f + ':' + byFam[f].length; }).join(',');
+    var sig = layoutMode + '|' + envFilter.join(',') + '|' + typeFilter.join(',') +
+              '|' + statusFilter + '|' + famKeys + '|' + folded.length;
+    if (!force && sig === layoutSig && famMembersMatch(byFam)){
+      updateBuildings(shown, folded);
+      refreshFocusList();
+      labelDirty = true; needRender = true;
+      return;
+    }
+    layoutSig = sig;
+    lastFamMembers = {};
+    Object.keys(byFam).forEach(function(f){
+      lastFamMembers[f] = byFam[f].map(function(n){ return String(n.id); }).sort().join(',');
+    });
     setHover(null);                 // 先解绑旧建筑引用，避免标签被移除后 hovered 悬空
     var prev = {};
     buildings.forEach(function(b){ prev[b.id] = b.curY; });
@@ -4673,22 +5145,16 @@ var VR = (function(){
     clearLabels();
     buildings = []; flows = []; parkBounds = [];
     labelDirty = true;
+    var hOf = metricNorm(shown);    // 当前指标 → 建筑高度映射（缺数据=最小高度，不虚构数值）
 
-    var data = topoData || [];
-    var sorted = data.slice().sort(function(a, b){ return (Number(b.qps) || 0) - (Number(a.qps) || 0); });
-    var MAXB = 96, shown = sorted.slice(0, MAXB), folded = sorted.slice(MAXB);
-    var maxQps = 1;
-    data.forEach(function(n){ maxQps = Math.max(maxQps, Number(n.qps) || 0); });
-    var byFam = {};
-    shown.forEach(function(n){
-      var f = dbFamily(n.db_type);
-      (byFam[f] = byFam[f] || []).push(n);
-    });
-    // 默认画出全部受支持类型的园区（含无实例的空园区），只有出现未知类型才追加兜底园区。
+    // 紧凑模式：仅画有实例的类型园区；完整模式：保留全部受支持类型园区（含空园区，旧行为）。
     // 有实例的园区集中占据网格中心一片连续格子，空园区填外围，避免同类相聚却散落四周。
-    var fams = PARK_ORDER.slice();
-    if (byFam.other && byFam.other.length) fams.push('other');
-    var active = fams.filter(function(f){ return (byFam[f] || []).length; });
+    var fams = layoutMode === 'compact'
+      ? PARK_ORDER.filter(function(f){ return (byFam[f] || []).length; })
+      : PARK_ORDER.slice();
+    if (byFam.other && byFam.other.length && fams.indexOf('other') < 0) fams.push('other');
+    if (!fams.length) fams = PARK_ORDER.slice(0, 4);   // 无任何实例：给几个占位园区，避免空场景
+    var activeFams = fams.filter(function(f){ return (byFam[f] || []).length; });
     var empties = fams.filter(function(f){ return !(byFam[f] || []).length; });
 
     var CELL = 8.6, COLS_IN = 4, MIN_PARK = 18;   // 空园区/单实例园区的默认地面边长
@@ -4822,6 +5288,7 @@ var VR = (function(){
     var cs = makeCoreSign();
     cs.position.set(0, 0.14, coreZ + 8.5);
     bldLayer.add(cs);
+    coreSignMesh = cs;   // 记录铭牌引用，供 applyBrand() 单独替换（释放旧纹理）
 
     function roadDecor(x1, z1, x2, z2, idx){
       var road = makeRoad(x1, z1, x2, z2, 3.6);
@@ -5057,6 +5524,7 @@ var VR = (function(){
   }
   return { activate:activate, deactivate:deactivate, rebuild:rebuild, resize:resize,
            toggleDecor:toggleDecor, resetCamera:resetCamera, applyTheme:applyTheme,
+           applyBrand:applyBrand,
            isReady:function(){ return ready; } };
 })();
 

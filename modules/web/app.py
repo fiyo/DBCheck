@@ -6993,6 +6993,16 @@ def monitor_screen_page():
         ('ds_logo_err_type', '仅支持 PNG/JPG/WebP 格式'),
         ('ds_logo_err_size', 'Logo 文件不能超过 1 MB'),
         ('ds_logo_err_dim', 'Logo 尺寸需在 16 ~ 8192 像素之间'),
+        # 数字孪生品牌联动（feature/dashboard-branding-layout）：VR 继承大屏品牌配置
+        ('ds_vr_label', '数字孪生品牌'),
+        ('ds_vr_tip', '数字孪生默认继承大屏品牌配置，可单独覆盖孪生简称与数据核心名称'),
+        ('ds_vr_abbr_label', '孪生简称'),
+        ('ds_vr_abbr_ph', '如 RX 或企业简称'),
+        ('ds_vr_core_label', '数据核心名称'),
+        ('ds_vr_core_ph', '如 数据核心'),
+        ('ds_vr_sub_label', '核心副标题'),
+        ('ds_vr_sub_ph', '可选，如 2026 容量规划'),
+        ('ds_vr_generic_main', '数据库监控中心'),
     ):
         S[_ds_k] = _t('webui.screen_' + _ds_k, default=_ds_d)
     return render_template('monitor_screen.html', version=__version__, S=S)
