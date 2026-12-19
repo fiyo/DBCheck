@@ -96,7 +96,7 @@ def api_update_upgrade():
     body（均可选）::
 
         {
-          'target_tag': 'v26.12.18.0',        # 指定目标版本（缺省=渠道最新）
+          'target_tag': 'v26.12.19.0',        # 指定目标版本（缺省=渠道最新）
           'channel': 'release'|'preview',     # 缺省 release
           'source': 'github'|'upload',        # 缺省 github（在线下载）
           'package_path': 'name.zip',         # source=upload 时文件名（禁绝对路径）
