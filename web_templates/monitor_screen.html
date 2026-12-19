@@ -507,6 +507,7 @@
                          var(--vr-bg2,#050B18) 70%, var(--vr-bg3,#03070F) 100%); }
   #vr-canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
   #vr-canvas.dragging { cursor: grabbing; }
+  #vr-canvas.panning { cursor: move; }
   /* 顶部工具区：HUD 与控制栏放进同一个纵向流式容器，各自内部可自由换行，
      但两栏之间永远顺排不重叠。旧版两栏各自 absolute（top:9px / 34px），
      侧栏吃掉约 620px 后园区变窄、HUD 一换行就会压到控制栏上。 */
@@ -4460,7 +4461,8 @@ var VR = (function(){
   var orbit = { theta: 0.62, phi: 1.06, radius: 152, target: null };
   var fitRadius = 152, framed = false;   // 由园区网格跨度算出的全景视角基准（雾浓度/滚轮上限用）
   var DEFAULT_ZOOM = 0.72;               // 首屏比全景更近，让园区群铺满画布、压缩顶部空白；滚轮仍可拉远到 fitRadius*1.5
-  var dragging = false, downX = 0, downY = 0, moved = false;
+  var dragging = false, downX = 0, downY = 0, moved = false, panning = false;
+  var panHome = { x:0, z:0 };   // 平移边界锚点：园区中心，由 fitAll 更新
   var hovered = null, rafId = null, lastTs = 0, tipHideTimer = null;
   /* ── 数字孪生增强状态（feature/digital-twin-enhancement）──
      active/themeDirty：视图是否激活 + 离开期间主题是否变更（延迟重建，避免矩阵视图下白耗）
@@ -4909,9 +4911,11 @@ var VR = (function(){
     canvas.addEventListener('mousedown', function(e){
       if (e.button !== 0) return;
       stopCruise();   // 手动拖拽接管，立即退出巡航
+      panning = !!(e.ctrlKey || e.metaKey);   // Ctrl/Cmd + 左键 = 平移画布，否则旋转
+      if (panning) e.preventDefault();        // 避免 Ctrl+拖动触发浏览器默认行为（文本选中等）
       dragging = true; moved = false; downX = e.clientX; downY = e.clientY;
       camTween = null;   // 用户开始拖拽 → 打断相机飞行过渡，视角立即交还用户
-      canvas.classList.add('dragging');
+      canvas.classList.add(panning ? 'panning' : 'dragging');
     });
     // 双击：命中建筑 → 拉近聚焦；双击空处 → 回到全景距离（角度保持当前）
     canvas.addEventListener('dblclick', function(e){
@@ -4923,9 +4927,10 @@ var VR = (function(){
     });
     window.addEventListener('mouseup', function(e){
       if (!dragging) return;
-      dragging = false; canvas.classList.remove('dragging');
+      var wasPan = panning;
+      dragging = false; panning = false; canvas.classList.remove('dragging', 'panning');
       needRender = true;   // 补最后一帧：松手后 dragging 条件失效，避免末帧丢失
-      if (!moved && viewMode === 'vr'){
+      if (!moved && !wasPan && viewMode === 'vr'){
         var hit = pick(e.clientX, e.clientY);
         if (hit && hit.node) openDetailById(hit.node.id);
       }
@@ -4934,10 +4939,25 @@ var VR = (function(){
       if (!dragging || viewMode !== 'vr') return;
       var dx = e.clientX - downX, dy = e.clientY - downY;
       if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      orbit.theta -= dx * 0.006;
-      orbit.phi = Math.max(0.2, Math.min(1.46, orbit.phi - dy * 0.005));
+      if (panning){
+        // Ctrl/Cmd + 拖动：在水平面上平移注视点，园区整体跟随鼠标移动。
+        // 相机水平右向 = (cosθ, 0, -sinθ)，屏幕下对应视线水平前向 = (-sinθ, 0, -cosθ)。
+        var k = orbit.radius * 0.0018;
+        var st = Math.sin(orbit.theta), ct = Math.cos(orbit.theta);
+        orbit.target.x += (-ct * dx - st * dy) * k;
+        orbit.target.z += ( st * dx - ct * dy) * k;
+        orbit.target.y = 3;   // 固定俯视高度，只做平面平移
+        // 限制平移范围：以园区中心为锚，最远 fitRadius*1.2，避免拖出视野找不回来
+        var lim = fitRadius * 1.2;
+        var ox = orbit.target.x - panHome.x, oz = orbit.target.z - panHome.z;
+        var od = Math.sqrt(ox * ox + oz * oz);
+        if (od > lim){ orbit.target.x = panHome.x + ox * lim / od; orbit.target.z = panHome.z + oz * lim / od; }
+      } else {
+        orbit.theta -= dx * 0.006;
+        orbit.phi = Math.max(0.2, Math.min(1.46, orbit.phi - dy * 0.005));
+      }
       downX = e.clientX; downY = e.clientY;
-      needRender = true;   // 按需渲染（动画关闭）下拖拽旋转也必须出帧
+      needRender = true;   // 按需渲染（动画关闭）下拖拽/平移也必须出帧
     });
     canvas.addEventListener('mousemove', function(e){
       if (dragging || viewMode !== 'vr') return;
@@ -4959,6 +4979,7 @@ var VR = (function(){
     canvas.addEventListener('touchstart', function(e){
       if (e.touches.length !== 1) return;
       stopCruise(); camTween = null;
+      panning = false;
       dragging = true; moved = false; downX = e.touches[0].clientX; downY = e.touches[0].clientY;
       needRender = true;
     }, { passive:true });
@@ -5007,6 +5028,10 @@ var VR = (function(){
     if (hovered){
       hovered.mesh.material.emissiveIntensity = hovered.baseGlow;
       hovered.edge.material.color.setHex(hovered.color);
+      (hovered.parts || []).forEach(function(p){
+        p.mesh.material.emissiveIntensity = hovered.baseGlow * 0.7;
+        p.edge.material.color.setHex(hovered.color);
+      });
       if (hovered.ring)       hovered.ring.material.opacity = 0.6;
       hovered.label.classList.remove('on');
     }
@@ -5015,6 +5040,10 @@ var VR = (function(){
     if (b){
       b.mesh.material.emissiveIntensity = TH.light ? 0.35 : 1.25;
       b.edge.material.color.setHex(TH.light ? mixNum(TH.accent, 0x000000, 0.35) : 0xF2FBFF);
+      (b.parts || []).forEach(function(p){
+        p.mesh.material.emissiveIntensity = TH.light ? 0.28 : 0.95;
+        p.edge.material.color.setHex(TH.light ? mixNum(TH.accent, 0x000000, 0.35) : 0xF2FBFF);
+      });
       if (b.ring) b.ring.material.opacity = 1;
       b.label.classList.add('on');
       byId('vr-canvas').style.cursor = 'pointer';
@@ -5136,7 +5165,10 @@ var VR = (function(){
     ['redis',        'Redis',        'REDIS'],
     ['rediscluster', 'Redis Cluster','R-CLUSTER']
   ];
-  var PARK_SHAPES = ['cylinder', 'dome', 'spire', 'twin', 'hex', 'cone', 'sphere', 'octa', 'terrace'];
+  // 造型池：单体几何 + 组合几何（主体/侧翼/屋顶均为简单物体拼接，见 shapeFor()）。
+  // 组合造型穿插排布，避免相邻园区出现同一轮廓。
+  var PARK_SHAPES = ['cylinder', 'dome', 'spire', 'twin', 'stack', 'hex', 'cone', 'sphere',
+                     'octa', 'terrace', 'cross', 'rack', 'silo', 'gable', 'pod'];
   var FAMILY = {}, PARK_ORDER = [];
   // color 由 applyTheme() 从当前主题色板注入（园区配色随大屏主题变化）
   PARK_DEFS.forEach(function(d, i){
@@ -5359,7 +5391,7 @@ var VR = (function(){
   }
   // 园区铺装按族缓存；建筑外墙按「族 + 状态」缓存：同一数据库类型的正常/预警/严重/宕机
   // 必须生成四张不同纹理，否则状态色会被第一栋楼的族色纹理吃掉（用户反馈的根因）。
-  var groundTexCache = {}, bldTexCache = {};
+  var groundTexCache = {}, bldTexCache = {}, roofTexCache = {};
   function groundTex(f, color){
     if (groundTexCache[f]) return groundTexCache[f];
     var cv = document.createElement('canvas'); cv.width = 160; cv.height = 160;
@@ -5408,6 +5440,26 @@ var VR = (function(){
     var tex = new T.CanvasTexture(cv);
     tex.__shared = true;
     bldTexCache[key] = tex; return tex;
+  }
+  // 组合造型的屋顶瓦片：族色为主 + 明暗横纹，斜视角下能看出「拼接建筑」的层次。
+  // 与 buildingTex 分开缓存：屋顶不画窗户，避免把楼体纹理拉伸到顶面。
+  function roofTex(f, color){
+    var key = f;
+    if (roofTexCache[key]) return roofTexCache[key];
+    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    var g = cv.getContext('2d');
+    var base = TH.light ? mixNum(0xffffff, color, 0.48) : mixNum(0x0B1424, color, 0.52);
+    var dark = mixNum(base, 0x000000, TH.light ? 0.26 : 0.42);
+    var lit  = mixNum(base, 0xffffff, TH.light ? 0.26 : 0.16);
+    g.fillStyle = hex(base); g.fillRect(0, 0, 128, 128);
+    for (var y = 0; y < 128; y += 16){
+      g.fillStyle = hex(dark); g.fillRect(0, y, 128, 3);
+      g.fillStyle = hex(lit);  g.fillRect(0, y + 4, 128, 2);
+      for (var x = ((y / 16) % 2) * 8; x < 128; x += 16) g.fillRect(x, y, 2, 16);
+    }
+    var tex = new T.CanvasTexture(cv);
+    tex.__shared = true;
+    roofTexCache[key] = tex; return tex;
   }
   // 园区名称平铺在园区地面上（不再是悬浮大牌子）；empty=true 时显示「暂无实例」
   /* total = 该园区筛选后的实例总数（含被 MAXB 折叠掉的），count = 实际建楼数。
@@ -5525,9 +5577,11 @@ var VR = (function(){
     bldLayer.add(coreSignMesh);
     labelDirty = true;   // 触发下一帧 layoutLabels()，同步悬浮标牌显隐/位置
   }
-  // 建筑轮廓：不同数据库族用不同几何造型，按 QPS 决定高度
+  // 建筑轮廓：单体几何 + 组合几何（主体 + 侧翼/塔楼/屋顶，均由简单物体拼接）。
+  // extras[].bottom 为「主体高度比例」，h 为初始绝对高度；高度动画按同一 ratio 缩放，
+  // 侧翼永远贴着主体长高，不会在指标变化时漂浮在半空。
   function shapeFor(shape, h){
-    var crownH = 0;
+    var crownH = 0, roof = false, extras = [], crownRy = 0;
     switch (shape){
       case 'cylinder': crownH = 0.38; break;
       case 'dome': crownH = 0.95; break;
@@ -5537,6 +5591,9 @@ var VR = (function(){
       case 'sphere': crownH = 1.35; break;
       case 'octa': crownH = 0.8; break;
       case 'terrace': crownH = 0.75; break;
+      // 组合造型：屋顶统一薄片，侧翼高度跟随主体
+      case 'twin': case 'stack': case 'cross': case 'rack':
+      case 'silo': case 'gable': case 'pod': crownH = 0.24; roof = true; break;
     }
     var bodyH = Math.max(1.2, h - crownH);
     var body, crown = null, cy = bodyH + crownH / 2, cx = 0, cz = 0, csy = 1;
@@ -5549,10 +5606,63 @@ var VR = (function(){
       case 'sphere': body = new T.CylinderGeometry(0.95,1.18,bodyH,12); crown = new T.SphereGeometry(1.12,16,10); cy = bodyH + 0.6; csy = 0.8; break;
       case 'octa': body = new T.CylinderGeometry(1.28,1.4,bodyH,8); crown = new T.ConeGeometry(1.3,crownH,8); break;
       case 'terrace': body = new T.BoxGeometry(2.5,bodyH,2.5); crown = new T.BoxGeometry(1.5,crownH,1.5); break;
-      case 'twin': body = new T.BoxGeometry(2.1,bodyH,2.1); crown = new T.BoxGeometry(0.9,bodyH*0.62,0.9); cy = bodyH*0.31; cx = 1.55; cz = -0.5; break;
+      // ── 组合造型 ──
+      case 'twin':   // 主楼 + 侧翼附楼（双立方体）
+        body = new T.BoxGeometry(2.5, bodyH, 2.5);
+        crown = new T.BoxGeometry(2.85, crownH, 2.85);
+        extras.push({ geo:new T.BoxGeometry(1.05, bodyH*0.56, 1.05), dx:1.72, dz:0.3, bottom:0, h:bodyH*0.56, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.34, 0.2, 1.34), dx:1.72, dz:0.3, bottom:0.56, h:0.2, role:'roof' });
+        break;
+      case 'stack':  // 主楼 + 顶部小塔
+        body = new T.BoxGeometry(2.5, bodyH, 2.5);
+        crown = new T.BoxGeometry(2.85, crownH, 2.85);
+        extras.push({ geo:new T.BoxGeometry(1.4, bodyH*0.4, 1.4), dx:0, dz:0, bottom:1, h:bodyH*0.4, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.72, 0.2, 1.72), dx:0, dz:0, bottom:1.4, h:0.2, role:'roof' });
+        break;
+      case 'cross':  // 主楼 + 左右错层侧翼
+        body = new T.BoxGeometry(2.2, bodyH, 2.2);
+        crown = new T.BoxGeometry(2.5, crownH, 2.5);
+        extras.push({ geo:new T.BoxGeometry(1.4, bodyH*0.44, 1.1), dx:1.7, dz:0, bottom:0.1, h:bodyH*0.44, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.4, bodyH*0.44, 1.1), dx:-1.7, dz:0, bottom:0.42, h:bodyH*0.44, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.68, 0.18, 1.38), dx:1.7, dz:0, bottom:0.54, h:0.18, role:'roof' });
+        extras.push({ geo:new T.BoxGeometry(1.68, 0.18, 1.38), dx:-1.7, dz:0, bottom:0.86, h:0.18, role:'roof' });
+        break;
+      case 'rack':   // 双机柜 + 连接桥
+        body = new T.BoxGeometry(1.2, bodyH, 2.2);
+        crown = new T.BoxGeometry(1.46, crownH, 2.46);
+        extras.push({ geo:new T.BoxGeometry(1.2, bodyH*0.84, 2.2), dx:1.55, dz:0, bottom:0, h:bodyH*0.84, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.46, crownH, 2.46), dx:1.55, dz:0, bottom:0.84, h:crownH, role:'roof' });
+        extras.push({ geo:new T.BoxGeometry(1.55, bodyH*0.14, 0.76), dx:0.775, dz:0, bottom:0.32, h:bodyH*0.14, role:'wall' });
+        break;
+      case 'silo':   // 圆柱主仓 + 方形附房
+        body = new T.CylinderGeometry(1.22, 1.38, bodyH, 16);
+        crown = new T.CylinderGeometry(1.52, 1.52, crownH, 16);
+        extras.push({ geo:new T.BoxGeometry(1.02, bodyH*0.52, 1.02), dx:1.68, dz:0.2, bottom:0, h:bodyH*0.52, role:'wall' });
+        extras.push({ geo:new T.BoxGeometry(1.3, 0.2, 1.3), dx:1.68, dz:0.2, bottom:0.52, h:0.2, role:'roof' });
+        break;
+      case 'gable':  // 方楼 + 四坡顶 + 侧翼（4 面锥体旋转 45° 对齐楼体）
+        crownH = 0.95; bodyH = Math.max(1.2, h - crownH);
+        cy = bodyH + crownH / 2;
+        body = new T.BoxGeometry(2.5, bodyH, 2.5);
+        crown = new T.ConeGeometry(1.92, crownH, 4); crownRy = Math.PI / 4;
+        extras.push({ geo:new T.BoxGeometry(1.0, bodyH*0.5, 1.0), dx:1.72, dz:0.25, bottom:0, h:bodyH*0.5, role:'wall' });
+        extras.push({ geo:new T.ConeGeometry(0.86, 0.5, 4), dx:1.72, dz:0.25, bottom:0.5, h:0.5, role:'roof', ry:Math.PI/4 });
+        break;
+      case 'pod':    // 圆柱主仓 + 三个高低错落的卫星小仓
+        body = new T.CylinderGeometry(1.2, 1.34, bodyH, 14);
+        crown = new T.CylinderGeometry(1.48, 1.48, crownH, 14);
+        [[1.9, 0], [-1.9, 0], [0, -1.9]].forEach(function(p, i){
+          var bh = bodyH * (0.42 + i * 0.06), by = 0.04 + i * 0.05;
+          extras.push({ geo:new T.CylinderGeometry(0.5, 0.58, bh, 10),
+                        dx:p[0], dz:p[1], bottom:by, h:bh, role:'wall' });
+          extras.push({ geo:new T.CylinderGeometry(0.64, 0.64, 0.16, 10),
+                        dx:p[0], dz:p[1], bottom:by + (0.42 + i * 0.06), h:0.16, role:'roof' });
+        });
+        break;
       default: body = new T.BoxGeometry(2.5,bodyH,2.5);
     }
-    return { body:body, crown:crown, bodyH:bodyH, crownH:crownH, crownY:cy,
+    return { body:body, crown:crown, extras:extras, roof:roof, crownRy:crownRy,
+             bodyH:bodyH, crownH:crownH, crownY:cy,
              crownX:cx, crownZ:cz, crownScaleY:csy };
   }
   /* ── 容量环双编码 ──
@@ -5906,16 +6016,38 @@ var VR = (function(){
         var edge = new T.LineSegments(new T.EdgesGeometry(shape.body),
           new T.LineBasicMaterial({ color:stCol, transparent:true, opacity:0.95 }));
         edge.position.copy(mesh.position); bldLayer.add(edge);
+        // 组合造型的附加物体：与主体共用状态色 / 窗纹，独立记录以便高度动画与悬停高亮同步
+        var parts = [], partPicks = [];
+        (shape.extras || []).forEach(function(ex){
+          var exMat = new T.MeshStandardMaterial({
+            map: ex.role === 'roof' ? roofTex(f, fam.color) : buildingTex(f, fam.color, stCol, st),
+            color:0xffffff, emissive:new T.Color(stCol),
+            emissiveIntensity:TH.light ? 0.1 : 0.2,
+            metalness:0.4, roughness:0.5, transparent:true, opacity:0.98 });
+          var em = new T.Mesh(ex.geo, exMat);
+          em.rotation.y = ex.ry || 0;
+          em.position.set(x + ex.dx, shape.bodyH * ex.bottom + ex.h / 2, z + ex.dz);
+          bldLayer.add(em); partPicks.push(em);
+          var ee = new T.LineSegments(new T.EdgesGeometry(ex.geo),
+            new T.LineBasicMaterial({ color:stCol, transparent:true, opacity:0.8 }));
+          ee.rotation.y = ex.ry || 0;
+          ee.position.copy(em.position);
+          bldLayer.add(ee);
+          parts.push({ mesh:em, edge:ee, ex:ex });
+        });
         var crown = null;
         if (shape.crown){
-          // 顶部球按实例状态上色（正常绿 / 预警橙 / 严重红 / 宕机灰 / 维护 / 停用），
+          // 顶部球/屋顶按实例状态上色（正常绿 / 预警橙 / 严重红 / 宕机灰 / 维护 / 停用），
           // 亮度沿用旧版的高亮自发光（light 0.22 / dark 0.7），让状态在远景也能一眼识别。
-          // 数据库类型识别仍由园区地面色 / 楼顶 6px 色带 / 贴地铭牌承担。
+          // 组合造型的屋顶用族色瓦片纹理，不套状态色，避免把瓦片压成纯色块。
           crown = new T.Mesh(shape.crown, new T.MeshStandardMaterial({
-            color:TH.light ? new T.Color(stCol).lerp(new T.Color(0xffffff), 0.5)
-                           : new T.Color(stCol).multiplyScalar(0.45),
+            map: shape.roof ? roofTex(f, fam.color) : null,
+            color: shape.roof ? 0xffffff
+                 : (TH.light ? new T.Color(stCol).lerp(new T.Color(0xffffff), 0.5)
+                             : new T.Color(stCol).multiplyScalar(0.45)),
             emissive:new T.Color(stCol), emissiveIntensity:TH.light ? 0.22 : 0.7,
             metalness:0.65, roughness:0.25, transparent:true, opacity:0.95 }));
+          crown.rotation.y = shape.crownRy || 0;
           crown.scale.y = shape.crownScaleY;
           crown.position.set(x + shape.crownX, shape.crownY, z + shape.crownZ);
           bldLayer.add(crown);
@@ -5928,14 +6060,14 @@ var VR = (function(){
         var label = makeLabel(n, fam, stCol);
         var id = String(n.id), isNew = !(id in prev);
         var b = { id:id, node:n, mesh:mesh, edge:edge, crown:crown, ring:ring, cap:cap, label:label,
-          marker:null, x:x, z:z, color:stCol, st:st, baseGlow:TH.light ? 0.03 : 0.16,
+          parts:parts, marker:null, x:x, z:z, color:stCol, st:st, baseGlow:TH.light ? 0.03 : 0.16,
           h:h, targetH:h, bodyH:shape.bodyH, bodyH0:shape.bodyH,
           crownH:shape.crownH, crownY0:shape.crownY,
           crownX:shape.crownX, crownZ:shape.crownZ,
           curY:(animOn && isNew) ? -h : (prev[id] || 0), phase:(m.ci * 7 + m.ri * 3) * 0.61 + k * 0.37,
           trendPulse:trendPulse(n),
           beacon:null,
-          picks:crown ? [mesh, crown] : [mesh] };
+          picks:crown ? [mesh, crown].concat(partPicks) : [mesh].concat(partPicks) };
         buildings.push(b);
         if (needBeacon(st)) addBeacon(b);   // 严重：楼顶闪烁警示标（形状编码，不依赖颜色）
         addMarker(b);      // 重要状态不单独依赖颜色：字形徽标悬浮建筑顶部
@@ -6039,6 +6171,7 @@ var VR = (function(){
       orbit.theta = 0.62; orbit.phi = 1.06;       // 比旧默认角略低，建筑立面更立体
       orbit.radius = fitRadius * DEFAULT_ZOOM;
       orbit.target.set((minX + maxX) / 2, 3, (minZ + maxZ) / 2 + 4);
+      panHome.x = orbit.target.x; panHome.z = orbit.target.z;   // 平移边界以园区中心为锚
       framed = true; lastFramedMode = layoutMode;
       camTween = null;
     }
@@ -6111,9 +6244,18 @@ var VR = (function(){
         b.mesh.material.emissive.setHex(stCol);
         b.mesh.material.needsUpdate = true;
         b.edge.material.color.setHex(stCol);
+        (b.parts || []).forEach(function(p){
+          if (p.ex.role !== 'roof')
+            p.mesh.material.map = buildingTex(dbFamily(n.db_type), fam.color, stCol, st);
+          p.mesh.material.emissive.setHex(stCol);
+          p.mesh.material.needsUpdate = true;
+          p.edge.material.color.setHex(stCol);
+        });
         if (b.ring) b.ring.material.color.setHex(stCol);
         if (b.crown){
-          b.crown.material.color.setHex(TH.light
+          // 瓦片屋顶保留族色纹理，只换发光；单体楼顶仍按状态色重涂
+          if (b.crown.material.map) b.crown.material.color.setHex(0xffffff);
+          else b.crown.material.color.setHex(TH.light
             ? mixNum(stCol, 0xffffff, 0.5) : mixNum(stCol, 0x000000, 0.55));
           b.crown.material.emissive.setHex(stCol);
         }
@@ -6819,6 +6961,8 @@ var VR = (function(){
     groundTexCache = {};
     Object.keys(bldTexCache).forEach(function(k){ bldTexCache[k].dispose(); });
     bldTexCache = {};
+    Object.keys(roofTexCache).forEach(function(k){ roofTexCache[k].dispose(); });
+    roofTexCache = {};
     Object.keys(markerTexCache).forEach(function(k){ markerTexCache[k].dispose(); });
     markerTexCache = {};
     if (roadMat0){ if (roadMat0.map) roadMat0.map.dispose(); roadMat0.dispose(); }
@@ -6908,6 +7052,13 @@ var VR = (function(){
       }
       b.mesh.position.y = bodyH / 2 + y;
       b.edge.position.y = bodyH / 2 + y;
+      (b.parts || []).forEach(function(p){
+        var ex = p.ex;
+        if (p.mesh.scale.y !== ratio){ p.mesh.scale.y = ratio; p.edge.scale.y = ratio; }
+        var py = ex.bottom * bodyH + ex.h * ratio / 2 + y;
+        p.mesh.position.set(b.x + ex.dx, py, b.z + ex.dz);
+        p.edge.position.copy(p.mesh.position);
+      });
       if (b.crown) b.crown.position.y = bodyH + (b.crownY0 - b.bodyH0) + y;
       if (b.marker){
         b.marker.position.y = b.h + 2.3 + y;
@@ -6929,7 +7080,8 @@ var VR = (function(){
         }
       }
       if (b.crown)
-        b.crown.material.emissiveIntensity = (TH.light ? 0.22 : 0.7) + pv * 0.9;
+        b.crown.material.emissiveIntensity =
+          (b.crown.material.map ? (TH.light ? 0.12 : 0.22) : (TH.light ? 0.22 : 0.7)) + pv * 0.9;
       if (b.beacon){   // 严重闪标：旋转 + 明灭，与「动画」开关无关（状态编码）
         b.beacon.position.y = b.h + 3.9 + y;
         b.beacon.rotation.y = ts * 0.0022;
