@@ -6936,12 +6936,11 @@ def monitor_screen_page():
              # 折叠可见性（显示 N / 共 M）与投屏展示模式
              'vr_vis_fmt', 'vr_vis_folded', 'vr_vis_tip',
              'vr_present', 'vr_present_tip', 'vr_present_exit', 'vr_present_hint',
-             # 异常关联连线（第6条）与色盲友好形状编码（第7条）
-             'vr_link', 'vr_link_badge', 'vr_link_tip',
+             # 色盲友好形状编码（第7条）
              'vr_cb_tip', 'vr_cb_crit', 'vr_cb_down',
              'vr_env_label', 'vr_type_label', 'vr_type_all', 'vr_type_some',
              'vr_more_title', 'vr_more_sub', 'vr_more_close',
-             'vr_more_chip', 'vr_more_chip_tip', 'vr_more_agg',
+             'vr_more_agg',
              # 悬停卡增强字段：版本 / TPS / 连接总数 / 连接使用率 / 最后采集 / 趋势 / 异常原因
              'vr_tip_version', 'vr_tip_tps', 'vr_tip_conn_total', 'vr_tip_conn_util',
              'vr_tip_last_ts', 'vr_tip_trend', 'vr_tip_err',
