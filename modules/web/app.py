@@ -3126,6 +3126,75 @@ def _kill_process_tree(proc):
         pass
 
 
+# ── 子进程异常退出诊断 ────────────────────────────────────────────────
+# Windows 上 Popen.returncode 是无符号 NTSTATUS，POSIX 上为 -signal。子进程
+# 若在这些状态下结束，来不及写出结果行，前端只能看到一句「未返回结果」。
+# 把常见崩溃码翻译成「可能原因 + 处理建议」，让用户知道下一步该做什么。
+_SUBPROC_NTSTATUS_DIAG = {
+    0xC0000005: ('内存访问冲突 (STATUS_ACCESS_VIOLATION)', '原生驱动或 JVM 崩溃'),
+    0xC0000006: ('内存映射文件读取失败 (STATUS_IN_PAGE_ERROR)', '驱动文件所在磁盘/网络盘读取失败，或文件被占用、损坏'),
+    0xC000001D: ('非法指令 (STATUS_ILLEGAL_INSTRUCTION)', '驱动/JVM 与 CPU 指令集不兼容'),
+    0xC0000135: ('缺少动态库 (STATUS_DLL_NOT_FOUND)', 'JDK / Instant Client / 数据库客户端 DLL 缺失或 PATH 未配置'),
+    0xC0000142: ('动态库初始化失败 (STATUS_DLL_INIT_FAILED)', '客户端 DLL 与系统或驱动版本冲突'),
+    0xC00000FD: ('栈溢出 (STATUS_STACK_OVERFLOW)', '原生驱动递归过深或线程栈不足'),
+    0xC0000409: ('栈缓冲区损坏 (STATUS_STACK_BUFFER_OVERRUN)', '原生驱动/JVM 检测到内存越界并主动终止'),
+    0xC000013A: ('用户中断 (STATUS_CONTROL_C_EXIT)', '子进程收到 Ctrl+C 或控制台关闭信号'),
+}
+_SUBPROC_SIGNAL_DIAG = {
+    11: ('段错误 (SIGSEGV)', '原生驱动或 JVM 崩溃'),
+    6: ('中止 (SIGABRT)', '原生驱动检测到严重错误并主动终止'),
+    9: ('被强制终止 (SIGKILL)', '系统 OOM 或外部进程强杀'),
+    15: ('被终止 (SIGTERM)', '收到外部终止信号'),
+    7: ('总线错误 (SIGBUS)', '驱动文件/内存映射访问异常'),
+    4: ('非法指令 (SIGILL)', '驱动与 CPU 指令集不兼容'),
+}
+_ORACLE_CRASH_ADVICE = (
+    '① 若当前是「Oracle (JDBC)」，改用「Oracle」类型（thin 模式无需 JVM 与 Instant Client）；'
+    '反之若连 11g 等老版本，改用「Oracle (JDBC)」并在「数据库驱动管理」上传 ojdbc6/ojdbc8。'
+    '② 先取消「以 SYSDBA 身份验证连接」和「使用 SID 连接」，改用 service_name 与普通账号复测。'
+    '③ 确认 JDK 与 Oracle Instant Client 位数一致（同为 64 位）、版本匹配，必要时重装。'
+    '④ 重启平台后重试，排除上次崩溃残留的 JVM/OCI 状态。'
+)
+_GENERIC_CRASH_ADVICE = (
+    '① 重启平台后重试；② 更新或重装对应数据库驱动/JDK，确认位数与平台一致；'
+    '③ 检查系统内存是否充足、安全软件是否拦截原生 DLL；④ 若持续复现，请保留下方日志反馈。'
+)
+
+
+def _diagnose_subprocess_exit(rc, db_type=None):
+    """返回子进程崩溃的可读诊断；正常退出码或非崩溃错误返回 None。
+
+    Windows 的 NTSTATUS 与 POSIX 的 signal 都代表原生层异常终止——这类退出
+    不会经过 CLI 的异常兜底，所以没有结果行可读，只能靠退出码定位方向。
+    """
+    try:
+        code = int(rc)
+    except (TypeError, ValueError):
+        return None
+    if code == 0:
+        return None
+    if os.name == 'nt':
+        code &= 0xFFFFFFFF
+        item = _SUBPROC_NTSTATUS_DIAG.get(code)
+        if not item:
+            return None
+        label, cause = item
+        hexcode = '0x%08X' % code
+    else:
+        if code > 0:
+            return None  # 业务错误退出：CLI 自己会写结果行
+        item = _SUBPROC_SIGNAL_DIAG.get(-code)
+        if not item:
+            return None
+        label, cause = item
+        hexcode = 'signal %d' % (-code)
+    advice = (_ORACLE_CRASH_ADVICE if str(db_type or '').lower().startswith('oracle')
+              else _GENERIC_CRASH_ADVICE)
+    return (f'退出码 {rc}（{hexcode} {label}）。\n'
+            f'可能原因：{cause}。\n'
+            f'处理建议：{advice}')
+
+
 def _jdbc_cli_command():
     """返回启动隔离 CLI 的命令行。
 
@@ -3241,8 +3310,13 @@ def run_jdbc_test_subprocess(db_type, data, extra_kwargs=None, timeout=JDBC_TEST
                     return False, f'连接测试结果解析失败: {e}'
 
         tail = (out or '').strip().splitlines()[-5:]
-        return False, ('连接测试子进程未返回结果'
-                       + (f'：{" | ".join(tail)}' if tail else f'（退出码 {proc.returncode}）'))
+        diag = _diagnose_subprocess_exit(proc.returncode, db_type)
+        msg = ('连接测试子进程未返回结果。' + diag) if diag else (
+            '连接测试子进程未返回结果'
+            + (f'（退出码 {proc.returncode}）' if proc.returncode is not None else ''))
+        if tail:
+            msg += '\n\n子进程日志尾段：\n' + '\n'.join(tail)
+        return False, msg
     except Exception as e:  # noqa: BLE001
         if proc is not None and proc.poll() is None:
             _kill_process_tree(proc)
@@ -3413,9 +3487,13 @@ def run_jdbc_editor_subprocess(db_type, db_info, operation,
                     return {'ok': False, 'error': 'SQL 编辑器子进程结果解析失败: %s' % e}
 
         tail = (out or '').strip().splitlines()[-5:]
-        return {'ok': False,
-                'error': 'JDBC 子进程未返回结果'
-                         + (f'：{" | ".join(tail)}' if tail else f'（退出码 {proc.returncode}）')}
+        diag = _diagnose_subprocess_exit(proc.returncode, (payload or {}).get('db_type'))
+        error = ('JDBC 子进程未返回结果。' + diag) if diag else (
+            'JDBC 子进程未返回结果'
+            + (f'（退出码 {proc.returncode}）' if proc.returncode is not None else ''))
+        if tail:
+            error += '\n\n子进程日志尾段：\n' + '\n'.join(tail)
+        return {'ok': False, 'error': error}
     except Exception as e:  # noqa: BLE001
         if proc is not None and proc.poll() is None:
             _kill_process_tree(proc)
