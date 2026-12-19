@@ -3318,7 +3318,7 @@ KO.update({
     "webui.screen_th_warn": "Warn",
     "webui.screen_ticker_empty": "No alerts · Collector",
     "webui.screen_ticker_label": "Live Alerts",
-    "webui.screen_topo_title": "DB Topology (Probe → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
+    "webui.screen_topo_title": "DB Topology (Probe → DB Type → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
     "webui.screen_total_n": "Total",
     "webui.screen_trend": "Total QPS Trend (15 min)",
     "webui.screen_trend_by_inst": "By instance",
@@ -3591,7 +3591,12 @@ KO.update({
   "webui.theme.titanium": "티타늄 실버",
   "webui.theme.celadon": "청자 유광",
   "webui.theme.pearl": "진주 서리",
-  "webui.theme.violet": "단하 자주"
+  "webui.theme.violet": "단하 자주",
+    "webui.theme.orchid": "벚꽃 핑크",
+    "webui.theme.avocado": "라임 그린",
+    "webui.theme.hermes": "샴페인 골드",
+    "webui.theme.sky": "푸른 하늘",
+    "webui.theme.rose": "코랄 핑크"
 })
 
 

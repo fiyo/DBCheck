@@ -7034,8 +7034,9 @@ def monitor_screen_page():
              'group_filter', 'group_all']
     S = {k: _t('webui.screen_' + k) for k in _keys}
     # 主题下拉：复用主界面既有 webui.theme.* 文案，保持 10 套主题命名一致
-    _theme_order = ['dark', 'light', 'raccoon', 'dawn', 'abyss',
-                    'jade', 'titanium', 'celadon', 'pearl', 'violet']
+    _theme_order = ['dark', 'raccoon', 'abyss', 'jade', 'titanium',
+                    'light', 'dawn', 'celadon', 'pearl', 'violet',
+                    'orchid', 'avocado', 'hermes', 'sky', 'rose']
     S['theme_order'] = _theme_order
     S['theme_labels'] = {k: _t('webui.theme.' + k) for k in _theme_order}
     S['theme_select_title'] = _t('webui.theme_select_title')

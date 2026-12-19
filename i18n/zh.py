@@ -3039,7 +3039,7 @@ ZI = {
     "webui.screen_k_qps": "总 QPS",
     "webui.screen_k_tps": "总 TPS",
     "webui.screen_btn_fs": "⛶ 全屏",
-    "webui.screen_topo_title": "数据库拓扑（探针 → 服务器 → 实例）· 滚轮缩放 / 拖拽平移 / 单击节点锁定详情",
+    "webui.screen_topo_title": "数据库拓扑（探针 → 数据库类型 → 服务器 → 实例）· 滚轮缩放 / 拖拽平移 / 单击节点锁定详情",
     "webui.screen_view_matrix": "矩阵",
     "webui.screen_view_topo": "拓扑",
     "webui.screen_f_all": "全部",
@@ -3994,7 +3994,12 @@ ZI.update({
   "webui.theme.titanium": "钛银冷灰",
   "webui.theme.celadon": "影青浮玉",
   "webui.theme.pearl": "云钛凝霜",
-  "webui.theme.violet": "丹霞绯紫"
+  "webui.theme.violet": "丹霞绯紫",
+    "webui.theme.orchid": "樱粉凝霜",
+    "webui.theme.avocado": "青柠凝露",
+    "webui.theme.hermes": "鎏金暖阳",
+    "webui.theme.sky": "霁蓝晴空",
+    "webui.theme.rose": "珊瑚映霞"
 })
 
 

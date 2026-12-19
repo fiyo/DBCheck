@@ -284,56 +284,98 @@ function i18n(key) { return I18N[key] !== undefined ? I18N[key] : undefined; }
   --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
   --glow:rgba(139,92,246,.18); color-scheme: light;
 }
+[data-theme="orchid"] {
+  --bg:#FDF5F8; --surface:#FFFFFF; --surface2:#FCEAF0; --border:#EFC9D6;
+  --accent:#E0719A; --accent2:#B8496F; --accent2-text:#B8496F; --warn:#A65B00; --danger:#C43D32;
+  --text:#331F29; --text-main:#331F29; --text-muted:#8B6E79;
+  --info:#B8496F; --success:#C25679; --card-bg:#FFFFFF;
+  --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
+  --glow:rgba(224,113,154,.18); color-scheme: light;
+}
+[data-theme="avocado"] {
+  --bg:#F7FAEF; --surface:#FFFFFF; --surface2:#EDF3DE; --border:#CBD9A8;
+  --accent:#7FA91F; --accent2:#6E7C82; --accent2-text:#4C5A60; --warn:#A65B00; --danger:#C43D32;
+  --text:#1E2A12; --text-main:#1E2A12; --text-muted:#63705A;
+  --info:#4C5A60; --success:#5E8C12; --card-bg:#FFFFFF;
+  --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
+  --glow:rgba(127,169,31,.18); color-scheme: light;
+}
+[data-theme="hermes"] {
+  --bg:#FDF9EE; --surface:#FFFFFF; --surface2:#FBF3DC; --border:#E5D9AE;
+  --accent:#C9A227; --accent2:#927312; --accent2-text:#927312; --warn:#A65B00; --danger:#C43D32;
+  --text:#2E2814; --text-main:#2E2814; --text-muted:#7A714F;
+  --info:#927312; --success:#A2851B; --card-bg:#FFFFFF;
+  --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
+  --glow:rgba(201,162,39,.18); color-scheme: light;
+}
+/* ─── 霁蓝晴空（亮 · 湖蓝）─── */
+[data-theme="sky"] {
+  --bg:#F0FAFD; --surface:#FFFFFF; --surface2:#E2F4FA; --border:#BEE2EC;
+  --accent:#0E9BC7; --accent2:#087E9F; --accent2-text:#087E9F; --warn:#A65B00; --danger:#C43D32;
+  --text:#102C36; --text-main:#102C36; --text-muted:#5B7F8A;
+  --info:#087E9F; --success:#0B87AB; --card-bg:#FFFFFF;
+  --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
+  --glow:rgba(14,155,199,.18); color-scheme: light;
+}
+/* ─── 珊瑚映霞（亮 · 珊瑚红）─── */
+[data-theme="rose"] {
+  --bg:#FFF6F4; --surface:#FFFFFF; --surface2:#FEE9E4; --border:#F0CFC5;
+  --accent:#EF6B5E; --accent2:#C14434; --accent2-text:#C14434; --warn:#A65B00; --danger:#C43D32;
+  --text:#331C18; --text-main:#331C18; --text-muted:#8B6A63;
+  --info:#C14434; --success:#D15445; --card-bg:#FFFFFF;
+  --radius:12px; --trans:0.22s ease; --log-ok:var(--accent2);
+  --glow:rgba(239,107,94,.18); color-scheme: light;
+}
 /* 六套新主题共享的历史硬编码强调色覆盖层：全部走变量，避免半套主题。
    --log-ok：暗色主题取 accent（亮字），亮色主题取 accent2（深字保证对比度）。 */
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) :is(
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) :is(
   .sidebar-logo .logo-icon, .card-icon, .btn-success, .report-dl-share,
   .tag-tidb, .severity-low, .toast-success,
   .health-level-badge.healthy, .health-level-badge.low,
   .health-risk-chip.low, .health-risk-chip.healthy, .monitor-dot.up
 ) { color: var(--accent); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) :is(
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) :is(
   .btn-success, .report-dl-share
 ) { background: var(--accent); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) :is(
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) :is(
   .btn-success:hover, .btn-primary:hover
 ) { background: var(--accent2); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) :is(
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) :is(
   .report-dl-word, .mkt-btn-install
 ) { background: var(--accent2); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .toast-success { border-left-color: var(--accent); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .toast-success { border-left-color: var(--accent); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .toast-info { border-left-color: var(--accent2); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .toast-info { border-left-color: var(--accent2); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .overview-card .card-detail-ok { color: var(--success); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .overview-card .card-detail-ok { color: var(--success); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .log-box .log-line.ok { color: var(--log-ok); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .log-box .log-line.ok { color: var(--log-ok); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .log-box .log-line.info { color: var(--log-ok); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .log-box .log-line.info { color: var(--log-ok); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .sidebar-logo .logo-icon {
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .sidebar-logo .logo-icon {
   background: linear-gradient(135deg, var(--accent2), var(--accent));
 }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) :is(
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) :is(
   [style*="background:linear-gradient(135deg,#0A2A6E,#00C8A0)"],
   [style*="background:linear-gradient(135deg,#00C8A0,#0A2A6E)"],
   [style*="background:linear-gradient(135deg,#00C8A0,#00C8A0)"],
   [style*="background:linear-gradient(135deg,#0A2A6E,#0A2A6E)"]
 ) { background: linear-gradient(135deg, var(--accent2), var(--accent)) !important; }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) [style*="background:linear-gradient(90deg,#00C8A0,#00C8A0)"] {
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) [style*="background:linear-gradient(90deg,#00C8A0,#00C8A0)"] {
   background: linear-gradient(90deg, var(--accent2), var(--accent)) !important;
 }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) [style*="#00C8A0"] { --accent-inline: var(--accent); }
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) [style*="#00C8A0"] { --accent-inline: var(--accent); }
 :is([data-theme="abyss"],[data-theme="jade"],[data-theme="titanium"],
-    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"]) .slogan-glow {
+    [data-theme="celadon"],[data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],[data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) .slogan-glow {
   background: radial-gradient(ellipse at center, var(--glow) 0%, transparent 70%);
 }
 
@@ -1394,6 +1436,35 @@ select option { background: var(--surface2); }
 }
 .theme-select option { font-size: 12px; }
 .theme-select:hover { border-color: var(--accent); }
+/* 主题浮层（与大屏/登录页一致）：按钮 + 带主题色块的浮层列表 */
+.theme-picker { position: relative; display: inline-flex; flex: none; }
+.theme-picker-btn { display: inline-flex; align-items: center; gap: 6px;
+  width: 116px; flex: 0 0 116px; min-width: 0; max-width: 116px;
+  font-size: 12px; padding: 3px 6px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  cursor: pointer; transition: all var(--trans); }
+.theme-picker-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-dot { width: 10px; height: 10px; flex: none; border-radius: 3px;
+  background: var(--accent); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.theme-caret { font-size: 9px; opacity: .7; margin-left: auto; }
+.theme-menu {
+  display: none; position: fixed; z-index: 9999; min-width: 128px;
+  padding: 3px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+.theme-menu.open { display: block; }
+.theme-menu button {
+  display: flex; align-items: center; gap: 7px; width: 100%; padding: 3px 7px;
+  margin-bottom: 2px; border: 1px solid transparent; border-radius: 4px;
+  font-size: 11px; line-height: 1.3; text-align: left; cursor: pointer; white-space: nowrap;
+  transition: filter .12s ease;
+}
+.theme-menu button:last-child { margin-bottom: 0; }
+.theme-menu button:hover { filter: brightness(1.12); }
+.theme-menu button.on { font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.theme-menu button.on::after { content: '✓'; margin-left: auto; font-size: 10px; opacity: .8; }
+.theme-menu button i { width: 12px; height: 12px; flex: none; border-radius: 3px;
+  border: 1px solid; box-sizing: border-box; }
 .btn-primary {
   background: var(--accent2); color: #fff;
 }
@@ -9898,18 +9969,32 @@ function wfCloseRunDrawer() {
           <option value="ru" data-page-node-id="c4vojBeu0cHN37Akm0AMup">Русский</option>
         </select>
       </span>
-      <select class="theme-select" id="theme-select" onchange="setTheme(this.value)" title="选择主题" aria-label="选择主题" data-i18n-title="webui.theme_select_title" data-page-node-id="q8QUD8l6qW3BYYvozmDH0G" data-i18n-aria="webui.theme_select_title" >
-        <option value="dark" data-i18n="webui.theme.dark">深海青绿</option>
-        <option value="light" data-i18n="webui.theme.light">极简素白</option>
-        <option value="raccoon" data-i18n="webui.theme.raccoon">浣熊琥珀</option>
-        <option value="dawn" data-i18n="webui.theme.dawn">晨曦琥珀</option>
-        <option value="abyss" data-i18n="webui.theme.abyss">玄溟深蓝</option>
-        <option value="jade" data-i18n="webui.theme.jade">墨玉翠影</option>
-        <option value="titanium" data-i18n="webui.theme.titanium">钛银冷灰</option>
-        <option value="celadon" data-i18n="webui.theme.celadon">影青浮玉</option>
-        <option value="pearl" data-i18n="webui.theme.pearl">云钛凝霜</option>
-        <option value="violet" data-i18n="webui.theme.violet">丹霞绯紫</option>
+      <span class="theme-picker" id="theme-picker">
+        <button class="theme-picker-btn" id="theme-select-btn" type="button"
+                onclick="toggleThemeMenu()" title="选择主题" aria-label="选择主题"
+                data-i18n-title="webui.theme_select_title" data-i18n-aria="webui.theme_select_title"
+                aria-haspopup="listbox" aria-expanded="false">
+          <i class="theme-dot" id="theme-current-dot"></i><span id="theme-current-label"></span><span class="theme-caret">▾</span>
+        </button>
+        <span class="theme-menu" id="theme-menu" role="listbox"></span>
+      <select class="theme-select" id="theme-select" style="display:none" onchange="setTheme(this.value)" title="选择主题" aria-label="选择主题" data-page-node-id="q8QUD8l6qW3BYYvozmDH0G" >
+                <option value="dark" data-i18n="webui.theme.dark" style="background:#0B1220;color:#D7E1F0">深海青绿</option>
+        <option value="raccoon" data-i18n="webui.theme.raccoon" style="background:#14100E;color:#FFF3EC">浣熊琥珀</option>
+        <option value="abyss" data-i18n="webui.theme.abyss" style="background:#0A1220;color:#E8F0FB">玄溟深蓝</option>
+        <option value="jade" data-i18n="webui.theme.jade" style="background:#0A1714;color:#E6FBF3">墨玉翠影</option>
+        <option value="titanium" data-i18n="webui.theme.titanium" style="background:#14181D;color:#EDF2F7">钛银冷灰</option>
+        <option value="light" data-i18n="webui.theme.light" style="background:#F8F9FA;color:#0D1426">极简素白</option>
+        <option value="dawn" data-i18n="webui.theme.dawn" style="background:#F7F1E9;color:#33261F">晨曦琥珀</option>
+        <option value="celadon" data-i18n="webui.theme.celadon" style="background:#F0F6F3;color:#1A2E27">影青浮玉</option>
+        <option value="pearl" data-i18n="webui.theme.pearl" style="background:#F5F8FC;color:#12223A">云钛凝霜</option>
+        <option value="violet" data-i18n="webui.theme.violet" style="background:#F8F5FC;color:#241B33">丹霞绯紫</option>
+        <option value="orchid" data-i18n="webui.theme.orchid" style="background:#FDF5F8;color:#331F29">樱粉凝霜</option>
+        <option value="avocado" data-i18n="webui.theme.avocado" style="background:#F7FAEF;color:#1E2A12">青柠凝露</option>
+        <option value="hermes" data-i18n="webui.theme.hermes" style="background:#FDF9EE;color:#2E2814">鎏金暖阳</option>
+        <option value="sky" data-i18n="webui.theme.sky" style="background:#F0FAFD;color:#102C36">霁蓝晴空</option>
+        <option value="rose" data-i18n="webui.theme.rose" style="background:#FFF6F4;color:#331C18">珊瑚映霞</option>
       </select>
+      </span>
       <span id="topbar-user" style="font-size:12px;color:var(--text-muted);margin-left:8px;cursor:pointer;display:none;" onclick="toggleUserMenu()" data-page-node-id="8j647NT8a4eDoTL1fTzSj7">
         👤 <span id="topbar-user-name" data-page-node-id="HiS5xz1sery4p9P9ViJ77a"></span> ▾
       </span>
@@ -26413,16 +26498,78 @@ function toastConfirm(msg) {
   });
 }
 
-var THEME_CYCLE = ['dark', 'light', 'raccoon', 'dawn', 'abyss', 'jade', 'titanium', 'celadon', 'pearl', 'violet'];
+var THEME_CYCLE = ['dark', 'raccoon', 'abyss', 'jade', 'titanium', 'light', 'dawn', 'celadon', 'pearl', 'violet', 'orchid', 'avocado', 'hermes', 'sky', 'rose'];
 var THEME_ICON = { dark: '☀️', light: '🌙', raccoon: '✦', dawn: '◐',
-                   abyss: '◆', jade: '❖', titanium: '◇', celadon: '✧', pearl: '✦', violet: '❖' };
+                   abyss: '◆', jade: '❖', titanium: '◇', celadon: '✧', pearl: '✦', violet: '❖',
+                   orchid: '✿', avocado: '❧', hermes: '◈', sky: '◉', rose: '✾' };
 // 四字主题名（下拉无需图标，仅供旧 toggle 入口/无障碍标题回退使用）
 var THEME_LABEL = {
   dark: i18n("webui.theme.dark") || '深海青绿', light: i18n("webui.theme.light") || '极简素白', raccoon: i18n("webui.theme.raccoon") || '浣熊琥珀', dawn: i18n("webui.theme.dawn") || '晨曦琥珀',
   abyss: i18n("webui.theme.abyss") || '玄溟深蓝', jade: i18n("webui.theme.jade") || '墨玉翠影', titanium: i18n("webui.theme.titanium") || '钛银冷灰',
-  celadon: i18n("webui.theme.celadon") || '影青浮玉', pearl: i18n("webui.theme.pearl") || '云钛凝霜', violet: i18n("webui.theme.violet") || '丹霞绯紫'
+  celadon: i18n("webui.theme.celadon") || '影青浮玉', pearl: i18n("webui.theme.pearl") || '云钛凝霜', violet: i18n("webui.theme.violet") || '丹霞绯紫',
+  orchid: i18n("webui.theme.orchid") || '樱粉凝霜', avocado: i18n("webui.theme.avocado") || '青柠凝露', hermes: i18n("webui.theme.hermes") || '鎏金暖阳',
+  sky: i18n("webui.theme.sky") || '霁蓝晴空', rose: i18n("webui.theme.rose") || '珊瑚映霞'
 };
-var LIGHT_THEMES = ['light', 'dawn', 'celadon', 'pearl', 'violet'];
+var LIGHT_THEMES = ['light', 'dawn', 'celadon', 'pearl', 'violet', 'orchid', 'avocado', 'hermes', 'sky', 'rose'];
+// 主题下拉选项配色：[背景色, 文字色, 强调色] = 各主题 --bg/--tx/--accent，深浅一眼可辨
+var THEME_SKIN = {
+  dark:['#0B1220','#D7E1F0','#00C8A0'], light:['#F8F9FA','#0D1426','#00A884'],
+  raccoon:['#14100E','#FFF3EC','#FF8A4C'], dawn:['#F7F1E9','#33261F','#D96A28'],
+  abyss:['#0A1220','#E8F0FB','#3B82F6'], jade:['#0A1714','#E6FBF3','#3DDC97'],
+  titanium:['#14181D','#EDF2F7','#9DB4C8'], celadon:['#F0F6F3','#1A2E27','#2E8B72'],
+  pearl:['#F5F8FC','#12223A','#2C6FB5'], violet:['#F8F5FC','#241B33','#8B5CF6'],
+  orchid:['#FDF5F8','#331F29','#E0719A'], avocado:['#F7FAEF','#1E2A12','#7FA91F'],
+  hermes:['#FDF9EE','#2E2814','#C9A227'], sky:['#F0FAFD','#102C36','#0E9BC7'],
+  rose:['#FFF6F4','#331C18','#EF6B5E']
+};
+function syncThemePicker(){
+  var cur = getTheme(), dot = document.getElementById('theme-current-dot'), lab = document.getElementById('theme-current-label');
+  if (dot) dot.style.background = THEME_SKIN[cur] ? THEME_SKIN[cur][2] : '#00C8A0';
+  if (lab) lab.textContent = THEME_LABEL[cur] || cur;
+  document.querySelectorAll('#theme-menu button').forEach(function(b){
+    b.classList.toggle('on', b.getAttribute('data-theme-key') === cur);
+  });
+}
+function buildThemeMenu(){
+  var menu = document.getElementById('theme-menu'); if (!menu) return;
+  menu.innerHTML = '';
+  THEME_CYCLE.forEach(function(k){
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('data-theme-key', k);
+    var sk = THEME_SKIN[k] || ['#0B1220','#D7E1F0','#00C8A0'];
+    b.style.background = sk[0]; b.style.color = sk[1]; b.style.borderColor = sk[2];
+    var i = document.createElement('i');
+    i.style.background = 'linear-gradient(135deg,' + sk[2] + ' 0 50%,' + sk[0] + ' 50% 100%)';
+    i.style.borderColor = sk[1];
+    var t = document.createElement('span'); t.textContent = THEME_LABEL[k] || k;
+    b.appendChild(i); b.appendChild(t);
+    b.onclick = function(e){ e.stopPropagation(); closeThemeMenu(); setTheme(k); };
+    menu.appendChild(b);
+  });
+  syncThemePicker();
+}
+function toggleThemeMenu(){
+  var menu = document.getElementById('theme-menu'), btn = document.getElementById('theme-select-btn');
+  if (!menu || !btn) return;
+  if (menu.classList.contains('open')){ closeThemeMenu(); return; }
+  var r = btn.getBoundingClientRect();
+  menu.classList.add('open');
+  var mh = menu.offsetHeight;
+  var top = r.bottom + 4;
+  if (top + mh > window.innerHeight - 8) top = Math.max(6, r.top - mh - 4);
+  menu.style.top = top + 'px';
+  menu.style.left = Math.max(4, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+}
+function closeThemeMenu(){
+  var menu = document.getElementById('theme-menu'), btn = document.getElementById('theme-select-btn');
+  if (menu) menu.classList.remove('open');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', function(e){
+  var p = document.getElementById('theme-picker');
+  if (p && !p.contains(e.target)) closeThemeMenu();
+});
 
 function getTheme() {
   var t = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -26441,6 +26588,7 @@ function setTheme(theme) {
   // 下拉选择框同步（主题也可由旧代码/快捷入口直接调用 setTheme）
   var sel = document.getElementById('theme-select');
   if (sel) sel.value = t;
+  if (typeof syncThemePicker === 'function') syncThemePicker();
   var btn = document.getElementById('theme-toggle');
   if (btn) {
     btn.textContent = THEME_ICON[t];
@@ -26466,6 +26614,7 @@ function setTheme(theme) {
 
 function initTheme() {
   var saved = localStorage.getItem('dbcheck-theme') || 'dark';
+  buildThemeMenu();
   setTheme(saved);
 }
 

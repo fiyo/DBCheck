@@ -3717,7 +3717,7 @@ ZH_TW.update({
     "webui.screen_th_warn": "Warn",
     "webui.screen_ticker_empty": "No alerts · Collector",
     "webui.screen_ticker_label": "Live Alerts",
-    "webui.screen_topo_title": "DB Topology (Probe → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
+    "webui.screen_topo_title": "DB Topology (Probe → DB Type → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
     "webui.screen_total_n": "Total",
     "webui.screen_trend": "Total QPS Trend (15 min)",
     "webui.screen_trend_by_inst": "By instance",
@@ -4021,7 +4021,12 @@ ZH_TW.update({
   "webui.theme.titanium": "鈦銀冷灰",
   "webui.theme.celadon": "影青浮玉",
   "webui.theme.pearl": "雲鈦凝霜",
-  "webui.theme.violet": "丹霞緋紫"
+  "webui.theme.violet": "丹霞緋紫",
+    "webui.theme.orchid": "櫻粉凝霜",
+    "webui.theme.avocado": "青檸凝露",
+    "webui.theme.hermes": "鎏金暖陽",
+    "webui.theme.sky": "霽藍晴空",
+    "webui.theme.rose": "珊瑚映霞"
 })
 
 

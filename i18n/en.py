@@ -3009,7 +3009,7 @@ EN = {
     "webui.screen_k_qps": "Total QPS",
     "webui.screen_k_tps": "Total TPS",
     "webui.screen_btn_fs": "⛶ Fullscreen",
-    "webui.screen_topo_title": "DB Topology (Probe → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
+    "webui.screen_topo_title": "DB Topology (Probe → DB Type → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
     "webui.screen_view_matrix": "Matrix",
     "webui.screen_view_topo": "Topology",
     "webui.screen_f_all": "All",
@@ -3993,7 +3993,12 @@ EN.update({
   "webui.theme.titanium": "Titan Silver",
   "webui.theme.celadon": "Celadon Glow",
   "webui.theme.pearl": "Pearl Frost",
-  "webui.theme.violet": "Vermilion Violet"
+  "webui.theme.violet": "Vermilion Violet",
+    "webui.theme.orchid": "Blossom Pink",
+    "webui.theme.avocado": "Lime Dew",
+    "webui.theme.hermes": "Champagne Gold",
+    "webui.theme.sky": "Azure Sky",
+    "webui.theme.rose": "Coral Glow"
 })
 
 

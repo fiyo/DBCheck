@@ -3320,7 +3320,7 @@ FR.update({
     "webui.screen_th_warn": "Warn",
     "webui.screen_ticker_empty": "No alerts · Collector",
     "webui.screen_ticker_label": "Live Alerts",
-    "webui.screen_topo_title": "DB Topology (Probe → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
+    "webui.screen_topo_title": "DB Topology (Probe → DB Type → Server → Instance) · Wheel zoom / Drag pan / Click node for details",
     "webui.screen_total_n": "Total",
     "webui.screen_trend": "Total QPS Trend (15 min)",
     "webui.screen_trend_by_inst": "By instance",
@@ -3593,7 +3593,12 @@ FR.update({
   "webui.theme.titanium": "Titane argenté",
   "webui.theme.celadon": "Céladon lumineux",
   "webui.theme.pearl": "Perle givrée",
-  "webui.theme.violet": "Violette vermillon"
+  "webui.theme.violet": "Violette vermillon",
+    "webui.theme.orchid": "Rose cerisier",
+    "webui.theme.avocado": "Vert citron",
+    "webui.theme.hermes": "Or champagne",
+    "webui.theme.sky": "Bleu azur",
+    "webui.theme.rose": "Corail"
 })
 
 

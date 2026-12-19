@@ -631,6 +631,34 @@
         }
         .theme-select-login:hover { border-color: var(--c-blue); }
         .theme-select-login option { background: #0D1426; color: #fff; font-size: 12px; }
+        /* 主题浮层（与大屏/主界面一致）：按钮改 flex，去掉原生箭头，用 ▾ 字符 */
+        .theme-select-login.theme-picker-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            justify-content: flex-start; padding: 0 10px;
+            background-image: none; -webkit-appearance: none; appearance: none;
+        }
+        .theme-picker { position: relative; display: inline-flex; flex: none; }
+        .theme-dot { width: 10px; height: 10px; flex: none; border-radius: 3px;
+            background: var(--c-blue); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+        .theme-caret { font-size: 9px; opacity: .7; margin-left: auto; }
+        .theme-menu {
+            display: none; position: fixed; z-index: 9999; min-width: 132px;
+            padding: 3px; border: 1px solid var(--p-card-br, rgba(255,255,255,.2)); border-radius: 8px;
+            background: rgba(16,24,42,.97); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+        }
+        .theme-menu.open { display: block; }
+        .theme-menu button {
+            display: flex; align-items: center; gap: 7px; width: 100%; padding: 3px 7px;
+            margin-bottom: 2px; border: 1px solid transparent; border-radius: 4px;
+            font-size: 11px; line-height: 1.3; text-align: left; cursor: pointer; white-space: nowrap;
+            transition: filter .12s ease;
+        }
+        .theme-menu button:last-child { margin-bottom: 0; }
+        .theme-menu button:hover { filter: brightness(1.12); }
+        .theme-menu button.on { font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
+        .theme-menu button.on::after { content: '✓'; margin-left: auto; font-size: 10px; opacity: .8; }
+        .theme-menu button i { width: 12px; height: 12px; flex: none; border-radius: 3px;
+            border: 1px solid; box-sizing: border-box; }
         html[data-theme="light"] .theme-select-login {
             background-color: rgba(255,255,255,0.8);
             border-color: rgba(10,42,110,0.12);
@@ -796,86 +824,131 @@
             --p-soft-bg:rgba(139,92,246,.12); --p-shadow:rgba(109,40,217,.18);
             --p-opt:#FFFDFA; --p-glow:rgba(139,92,246,.18);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) body {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) body {
             background: var(--p-bg); color: var(--p-fg);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .brand-panel {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .brand-panel {
             background: linear-gradient(160deg, var(--p-brand1) 0%, var(--p-brand2) 48%, var(--p-brand3) 100%);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .brand-panel::before { background: var(--p-glow); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .brand-panel::after { background: rgba(255,255,255,.10); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .brand-logo-frame::before {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .brand-panel::before { background: var(--p-glow); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .brand-panel::after { background: rgba(255,255,255,.10); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .brand-logo-frame::before {
             background: radial-gradient(circle, var(--p-glow) 0%, transparent 70%);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .feature-item::before {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .feature-item::before {
             background: linear-gradient(90deg, transparent, var(--p-accent), transparent);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .feature-item:hover {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .feature-item:hover {
             border-color: var(--p-card-br);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .feature-icon {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .feature-icon {
             background: var(--p-soft-bg); color: var(--p-accent);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .form-panel::before { background: var(--p-soft-bg); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-card {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .form-panel::before { background: var(--p-soft-bg); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .login-card {
             background: var(--p-card); border-color: var(--p-card-br);
             box-shadow: 0 20px 60px var(--p-shadow), inset 0 1px 0 rgba(255,255,255,.08);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-card::before {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .login-card::before {
             background: linear-gradient(90deg, transparent, var(--p-deep), var(--p-accent), transparent);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .welcome-title { color: var(--p-fg); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.welcome-desc,.form-label,.login-footer) { color: var(--p-muted); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .form-input {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .welcome-title { color: var(--p-fg); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) :is(.welcome-desc,.form-label,.login-footer) { color: var(--p-muted); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .form-input {
             background: var(--p-input); border-color: var(--p-input-br); color: var(--p-fg);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .form-input:focus {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .form-input:focus {
             border-color: var(--p-accent); background: var(--p-soft-bg);
             box-shadow: 0 0 0 3px var(--p-glow);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .form-input::placeholder { color: var(--p-ph); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.input-icon,.pwd-toggle) { color: var(--p-icon); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.form-group:focus-within .input-icon,.pwd-toggle:hover) { color: var(--p-accent); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .pwd-toggle:hover { background: var(--p-soft-bg); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-btn {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .form-input::placeholder { color: var(--p-ph); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) :is(.input-icon,.pwd-toggle) { color: var(--p-icon); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) :is(.form-group:focus-within .input-icon,.pwd-toggle:hover) { color: var(--p-accent); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .pwd-toggle:hover { background: var(--p-soft-bg); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .login-btn {
             background: linear-gradient(135deg, var(--p-deep) 0%, var(--p-accent) 100%);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-btn:hover {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .login-btn:hover {
             box-shadow: 0 8px 25px var(--p-shadow), 0 2px 8px var(--p-glow);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .theme-select-login {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .theme-select-login {
             background-color: var(--p-card); border-color: var(--p-card-br); color: var(--p-muted);
         }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .theme-select-login:hover { border-color: var(--p-accent); }
-        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],
-            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) :is(.theme-select-login option,.lang-select option) {
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .theme-select-login:hover { border-color: var(--p-accent); }
+        :is(html[data-theme="abyss"],html[data-theme="jade"],html[data-theme="titanium"],html[data-theme="hermes"],
+            html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) :is(.theme-select-login option,.lang-select option) {
             background: var(--p-opt); color: var(--p-fg);
         }
-        /* 三套亮色主题补毛玻璃，和晨曦琥珀一致；暗色保持通透不糊 */
-        :is(html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"]) .login-card {
+        html[data-theme="orchid"] {
+            --p-bg:#FDF5F8; --p-fg:#331F29; --p-accent:#E0719A; --p-deep:#B8496F; --p-soft:#F0AEC3;
+            --p-brand1:#B8496F; --p-brand2:#E0719A; --p-brand3:#F0AEC3;
+            --p-card:rgba(255,255,255,.72); --p-card-br:rgba(224,113,154,.24);
+            --p-input:rgba(255,255,255,.70); --p-input-br:rgba(224,113,154,.24);
+            --p-muted:#8B6E79; --p-ph:#A98C98; --p-icon:#A98C98;
+            --p-soft-bg:rgba(224,113,154,.12); --p-shadow:rgba(184,73,111,.18);
+            --p-opt:#FFFDFA; --p-glow:rgba(224,113,154,.18);
+}
+html[data-theme="avocado"] {
+            --p-bg:#F7FAEF; --p-fg:#1E2A12; --p-accent:#7FA91F; --p-deep:#5E8C12; --p-soft:#A9C86B;
+            --p-brand1:#4F6E13; --p-brand2:#7FA91F; --p-brand3:#A9C86B;
+            --p-card:rgba(255,255,255,.72); --p-card-br:rgba(127,169,31,.24);
+            --p-input:rgba(255,255,255,.70); --p-input-br:rgba(127,169,31,.24);
+            --p-muted:#63705A; --p-ph:#8A9A7A; --p-icon:#8A9A7A;
+            --p-soft-bg:rgba(127,169,31,.12); --p-shadow:rgba(94,140,18,.18);
+            --p-opt:#FFFDFA; --p-glow:rgba(127,169,31,.18);
+}
+html[data-theme="hermes"] {
+            --p-bg:#FDF9EE; --p-fg:#2E2814; --p-accent:#C9A227; --p-deep:#927312; --p-soft:#E3C75E;
+            --p-brand1:#927312; --p-brand2:#C9A227; --p-brand3:#E3C75E;
+            --p-card:rgba(255,255,255,.72); --p-card-br:rgba(201,162,39,.24);
+            --p-input:rgba(255,255,255,.70); --p-input-br:rgba(201,162,39,.24);
+            --p-muted:#7A714F; --p-ph:#948B67; --p-icon:#948B67;
+            --p-soft-bg:rgba(201,162,39,.12); --p-shadow:rgba(146,115,18,.18);
+            --p-opt:#FFFDFA; --p-glow:rgba(201,162,39,.18);
+}
+html[data-theme="sky"] {
+            --p-bg:#F0FAFD; --p-fg:#102C36; --p-accent:#0E9BC7; --p-deep:#087E9F; --p-soft:#6CC6E3;
+            --p-brand1:#087E9F; --p-brand2:#0E9BC7; --p-brand3:#6CC6E3;
+            --p-card:rgba(255,255,255,.72); --p-card-br:rgba(14,155,199,.24);
+            --p-input:rgba(255,255,255,.70); --p-input-br:rgba(14,155,199,.24);
+            --p-muted:#5B7F8A; --p-ph:#87A3AC; --p-icon:#87A3AC;
+            --p-soft-bg:rgba(14,155,199,.12); --p-shadow:rgba(8,126,159,.18);
+            --p-opt:#FFFDFA; --p-glow:rgba(14,155,199,.18);
+}
+html[data-theme="rose"] {
+            --p-bg:#FFF6F4; --p-fg:#331C18; --p-accent:#EF6B5E; --p-deep:#C14434; --p-soft:#F5A79A;
+            --p-brand1:#C14434; --p-brand2:#EF6B5E; --p-brand3:#F5A79A;
+            --p-card:rgba(255,255,255,.72); --p-card-br:rgba(239,107,94,.24);
+            --p-input:rgba(255,255,255,.70); --p-input-br:rgba(239,107,94,.24);
+            --p-muted:#8B6A63; --p-ph:#9E7D76; --p-icon:#9E7D76;
+            --p-soft-bg:rgba(239,107,94,.12); --p-shadow:rgba(193,68,52,.18);
+            --p-opt:#FFFDFA; --p-glow:rgba(239,107,94,.18);
+}
+/* 三套亮色主题补毛玻璃，和晨曦琥珀一致；暗色保持通透不糊 */
+        :is(html[data-theme="celadon"],html[data-theme="pearl"],html[data-theme="violet"],html[data-theme="orchid"],html[data-theme="avocado"],html[data-theme="sky"],html[data-theme="rose"]) .login-card {
             backdrop-filter: blur(22px) saturate(1.4);
             -webkit-backdrop-filter: blur(22px) saturate(1.4);
         }
@@ -917,7 +990,8 @@
 
         @media (max-width: 380px) {
             .lang-select { font-size: 12px; padding: 0 26px 0 10px; }
-            .theme-select-login { width: 96px; font-size: 11px; padding: 0 24px 0 8px; }
+            .theme-select-login { width: 96px; font-size: 11px; }
+            .theme-select-login.theme-picker-btn { padding: 0 8px; }
         }
         @media (prefers-reduced-motion: reduce) {
             [data-theme="dawn"] .login-card { animation: none; }
@@ -1035,18 +1109,31 @@
             <option value="de">Deutsch</option>
             <option value="ru">Русский</option>
         </select>
-        <select class="theme-select-login" id="login-theme-select" onchange="setTheme(this.value)" title="选择主题" aria-label="选择主题" data-i18n-title="webui.theme_select_title">
-            <option value="dark" data-i18n="webui.theme.dark">深海青绿</option>
-            <option value="light" data-i18n="webui.theme.light">极简素白</option>
-            <option value="raccoon" data-i18n="webui.theme.raccoon">浣熊琥珀</option>
-            <option value="dawn" data-i18n="webui.theme.dawn">晨曦琥珀</option>
-            <option value="abyss" data-i18n="webui.theme.abyss">玄溟深蓝</option>
-            <option value="jade" data-i18n="webui.theme.jade">墨玉翠影</option>
-            <option value="titanium" data-i18n="webui.theme.titanium">钛银冷灰</option>
-            <option value="celadon" data-i18n="webui.theme.celadon">影青浮玉</option>
-            <option value="pearl" data-i18n="webui.theme.pearl">云钛凝霜</option>
-            <option value="violet" data-i18n="webui.theme.violet">丹霞绯紫</option>
+        <span class="theme-picker" id="login-theme-picker">
+            <button class="theme-select-login theme-picker-btn" id="login-theme-btn" type="button"
+                    onclick="toggleLoginThemeMenu()" title="选择主题" aria-label="选择主题"
+                    data-i18n-title="webui.theme_select_title" aria-haspopup="listbox" aria-expanded="false">
+                <i class="theme-dot" id="login-theme-dot"></i><span id="login-theme-label"></span><span class="theme-caret">▾</span>
+            </button>
+            <span class="theme-menu" id="login-theme-menu" role="listbox"></span>
+        <select class="theme-select-login" id="login-theme-select" style="display:none" onchange="setTheme(this.value)" title="选择主题" aria-label="选择主题">
+                        <option value="dark" data-i18n="webui.theme.dark" style="background:#0B1220;color:#D7E1F0">深海青绿</option>
+            <option value="raccoon" data-i18n="webui.theme.raccoon" style="background:#14100E;color:#FFF3EC">浣熊琥珀</option>
+            <option value="abyss" data-i18n="webui.theme.abyss" style="background:#0A1220;color:#E8F0FB">玄溟深蓝</option>
+            <option value="jade" data-i18n="webui.theme.jade" style="background:#0A1714;color:#E6FBF3">墨玉翠影</option>
+            <option value="titanium" data-i18n="webui.theme.titanium" style="background:#14181D;color:#EDF2F7">钛银冷灰</option>
+            <option value="light" data-i18n="webui.theme.light" style="background:#F8F9FA;color:#0D1426">极简素白</option>
+            <option value="dawn" data-i18n="webui.theme.dawn" style="background:#F7F1E9;color:#33261F">晨曦琥珀</option>
+            <option value="celadon" data-i18n="webui.theme.celadon" style="background:#F0F6F3;color:#1A2E27">影青浮玉</option>
+            <option value="pearl" data-i18n="webui.theme.pearl" style="background:#F5F8FC;color:#12223A">云钛凝霜</option>
+            <option value="violet" data-i18n="webui.theme.violet" style="background:#F8F5FC;color:#241B33">丹霞绯紫</option>
+            <option value="orchid" data-i18n="webui.theme.orchid" style="background:#FDF5F8;color:#331F29">樱粉凝霜</option>
+            <option value="avocado" data-i18n="webui.theme.avocado" style="background:#F7FAEF;color:#1E2A12">青柠凝露</option>
+            <option value="hermes" data-i18n="webui.theme.hermes" style="background:#FDF9EE;color:#2E2814">鎏金暖阳</option>
+            <option value="sky" data-i18n="webui.theme.sky" style="background:#F0FAFD;color:#102C36">霁蓝晴空</option>
+            <option value="rose" data-i18n="webui.theme.rose" style="background:#FFF6F4;color:#331C18">珊瑚映霞</option>
         </select>
+        </span>
     </div>
 
     <script>
@@ -1137,8 +1224,78 @@
         /* ═══════════════════════════════════════════════
            主题选择（与主界面同一套十主题，共用 dbcheck-theme）
            ═══════════════════════════════════════════════ */
-        const LOGIN_THEMES = ['dark', 'light', 'raccoon', 'dawn',
-                              'abyss', 'jade', 'titanium', 'celadon', 'pearl', 'violet'];
+        const LOGIN_THEMES = ['dark', 'raccoon', 'abyss', 'jade', 'titanium',
+                              'light', 'dawn', 'celadon', 'pearl', 'violet',
+                              'orchid', 'avocado', 'hermes', 'sky', 'rose'];
+        // 主题下拉选项配色：[背景色, 文字色, 强调色]
+        const LOGIN_SKIN = {
+            dark:['#0B1220','#D7E1F0','#00C8A0'], light:['#F8F9FA','#0D1426','#00A884'],
+            raccoon:['#14100E','#FFF3EC','#FF8A4C'], dawn:['#F7F1E9','#33261F','#D96A28'],
+            abyss:['#0A1220','#E8F0FB','#3B82F6'], jade:['#0A1714','#E6FBF3','#3DDC97'],
+            titanium:['#14181D','#EDF2F7','#9DB4C8'], celadon:['#F0F6F3','#1A2E27','#2E8B72'],
+            pearl:['#F5F8FC','#12223A','#2C6FB5'], violet:['#F8F5FC','#241B33','#8B5CF6'],
+            orchid:['#FDF5F8','#331F29','#E0719A'], avocado:['#F7FAEF','#1E2A12','#7FA91F'],
+            hermes:['#FDF9EE','#2E2814','#C9A227'], sky:['#F0FAFD','#102C36','#0E9BC7'],
+            rose:['#FFF6F4','#331C18','#EF6B5E']
+        };
+        const LOGIN_LABEL = { 'dark':'深海青绿', 'light':'极简素白', 'raccoon':'浣熊琥珀', 'dawn':'晨曦琥珀', 'abyss':'玄溟深蓝', 'jade':'墨玉翠影', 'titanium':'钛银冷灰', 'celadon':'影青浮玉', 'pearl':'云钛凝霜', 'violet':'丹霞绯紫', 'orchid':'樱粉凝霜', 'avocado':'青柠凝露', 'hermes':'鎏金暖阳', 'sky':'霁蓝晴空', 'rose':'珊瑚映霞' };
+        function loginThemeLabel(k){
+            try { var v = i18n('webui.theme.' + k); if (v && v !== 'webui.theme.' + k) return v; } catch(e){}
+            return LOGIN_LABEL[k] || k;
+        }
+        function loginCurTheme(){
+            var t = document.documentElement.getAttribute('data-theme') || 'dark';
+            return LOGIN_THEMES.indexOf(t) >= 0 ? t : 'dark';
+        }
+        function syncLoginThemePicker(){
+            var cur = loginCurTheme();
+            var dot = document.getElementById('login-theme-dot'), lab = document.getElementById('login-theme-label');
+            if (dot) dot.style.background = LOGIN_SKIN[cur] ? LOGIN_SKIN[cur][2] : '#00C8A0';
+            if (lab) lab.textContent = loginThemeLabel(cur);
+            document.querySelectorAll('#login-theme-menu button').forEach(function(b){
+                b.classList.toggle('on', b.getAttribute('data-theme-key') === cur);
+            });
+        }
+        function buildLoginThemeMenu(){
+            var menu = document.getElementById('login-theme-menu'); if (!menu) return;
+            menu.innerHTML = '';
+            LOGIN_THEMES.forEach(function(k){
+                var b = document.createElement('button');
+                b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('data-theme-key', k);
+                var sk = LOGIN_SKIN[k] || ['#0B1220','#D7E1F0','#00C8A0'];
+                b.style.background = sk[0]; b.style.color = sk[1]; b.style.borderColor = sk[2];
+                var i = document.createElement('i');
+                i.style.background = 'linear-gradient(135deg,' + sk[2] + ' 0 50%,' + sk[0] + ' 50% 100%)';
+                i.style.borderColor = sk[1];
+                var t = document.createElement('span'); t.textContent = loginThemeLabel(k);
+                b.appendChild(i); b.appendChild(t);
+                b.onclick = function(e){ e.stopPropagation(); closeLoginThemeMenu(); setTheme(k); };
+                menu.appendChild(b);
+            });
+            syncLoginThemePicker();
+        }
+        function toggleLoginThemeMenu(){
+            var menu = document.getElementById('login-theme-menu'), btn = document.getElementById('login-theme-btn');
+            if (!menu || !btn) return;
+            if (menu.classList.contains('open')){ closeLoginThemeMenu(); return; }
+            var r = btn.getBoundingClientRect();
+            menu.classList.add('open');
+            var mh = menu.offsetHeight;
+            var top = r.bottom + 4;
+            if (top + mh > window.innerHeight - 8) top = Math.max(6, r.top - mh - 4);
+            menu.style.top = top + 'px';
+            menu.style.left = Math.max(4, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+            btn.setAttribute('aria-expanded', 'true');
+        }
+        function closeLoginThemeMenu(){
+            var menu = document.getElementById('login-theme-menu'), btn = document.getElementById('login-theme-btn');
+            if (menu) menu.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+        document.addEventListener('click', function(e){
+            var p = document.getElementById('login-theme-picker');
+            if (p && !p.contains(e.target)) closeLoginThemeMenu();
+        });
 
         function setTheme(theme) {
             const t = LOGIN_THEMES.indexOf(theme) >= 0 ? theme : 'dark';
@@ -1149,6 +1306,7 @@
             localStorage.setItem('dbcheck-theme', t);
             const sel = document.getElementById('login-theme-select');
             if (sel) sel.value = t;
+            syncLoginThemePicker();
         }
 
         // 兼容外部旧调用（登录页自身已改用下拉）
@@ -1158,9 +1316,12 @@
             setTheme(next);
         }
 
-        // 初始化主题
-        (function() {
+        // 初始化主题：浮层需 DOM 就绪；i18n 异步加载完成后再建菜单拿得到正确译名
+        (function initLoginTheme(){
             setTheme(localStorage.getItem('dbcheck-theme') || 'dark');
+            buildLoginThemeMenu();
+            // 页面末尾另有 initI18N() 调用；此处不重复发起，仅延时补一次译名同步
+            setTimeout(function(){ syncLoginThemePicker(); }, 300);
         })();
 
         /* ═══════════════════════════════════════════════
