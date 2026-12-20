@@ -2050,7 +2050,7 @@ function maintBadgeHtml(n){
 /* 拉取维护状态并增量重绘：不阻塞主数据流，失败静默（维护信息是叠加态，非必需）。
    仅在拿到状态且有节点数据时重绘两个视图，避免首屏竞态空刷。 */
 function fetchMaintenanceStatus(){
-  if (historyMode) return;   // 历史回放不叠加维护态（回放帧对应历史时刻）
+  if (historyMode) return;   // 历史回放不叠加维护态（vrStatus 内已跳过当前 maintMap）
   fetch('/api/pro/maintenance/status').then(function(r){ return r.json(); }).then(function(d){
     if (!d || d.ok !== true) return;
     maintMap = d.status_map || {};
@@ -4234,6 +4234,8 @@ function enterHistory(){
   document.getElementById('hist-badge').classList.add('show');
   markHistPreset(span);
   renderHistSlider();
+  // 清空实时拓扑边，避免回放帧沿用当前连线
+  if (typeof VR !== 'undefined' && VR.clearTopoEdges) VR.clearTopoEdges();
   loadHistory();
 }
 
@@ -4244,6 +4246,7 @@ function exitHistory(){
   document.getElementById('btn-hist').classList.remove('on');
   document.getElementById('hist-badge').classList.remove('show');
   fetchHostSeries(true);                             // 回填实时宿主时序（回放期间未累积，强制立即拉）
+  if (typeof VR !== 'undefined' && VR.refreshTopoEdges) VR.refreshTopoEdges(true);  // 恢复实时拓扑边
   poll().then(scheduleNextPoll, scheduleNextPoll);   // 恢复实时轮询
 }
 
@@ -4461,6 +4464,7 @@ var VR = (function(){
   var orbit = { theta: 0.62, phi: 1.06, radius: 152, target: null };
   var fitRadius = 152, framed = false;   // 由园区网格跨度算出的全景视角基准（雾浓度/滚轮上限用）
   var DEFAULT_ZOOM = 0.72;               // 首屏比全景更近，让园区群铺满画布、压缩顶部空白；滚轮仍可拉远到 fitRadius*1.5
+  var VIEW_SHIFT_Y = 0.08;               // 整体画面上移 8% 画布高度，仅偏移投影窗口，不改 orbit/pan 语义
   var dragging = false, downX = 0, downY = 0, moved = false, panning = false;
   var panHome = { x:0, z:0 };   // 平移边界锚点：园区中心，由 fitAll 更新
   var hovered = null, rafId = null, lastTs = 0, tipHideTimer = null;
@@ -4662,8 +4666,11 @@ var VR = (function(){
      不把采集异常误判为数据库宕机。 */
   function vrStatus(n){
     var id = String(n.id);
-    if (maintMap[id] === 'maintaining' || maintMap[id] === 'paused') return 'maint';
-    if (maintPausedIds.indexOf(id) >= 0) return 'stopped';
+    // 历史回放帧对应历史时刻：不叠加当前维护态（回放期间也不刷新维护状态）
+    if (typeof historyMode === 'undefined' || !historyMode){
+      if (maintMap[id] === 'maintaining' || maintMap[id] === 'paused') return 'maint';
+      if (maintPausedIds.indexOf(id) >= 0) return 'stopped';
+    }
     return n.status || 'pending';
   }
   /* 需要关注的异常状态集：异常聚焦/优先保留/非颜色标记共用 */
@@ -6726,6 +6733,8 @@ var VR = (function(){
     custom:  { color:0x94A3B8, label:'自定义依赖' }
   };
   function fetchTopoEdges(force){
+    // 历史回放不拉取实时拓扑边：进入回放时已清空，退出后再强制恢复
+    if (typeof historyMode !== 'undefined' && historyMode) return;
     var now = Date.now();
     if (!force && now - topoFetchAt < TOPO_TTL) return;
     topoFetchAt = now;
@@ -7148,7 +7157,10 @@ var VR = (function(){
     var w = wrap.clientWidth, h = wrap.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    // 投影窗口下移 → 场景整体上移；标签/拾取共用相机投影，自动跟随
+    camera.setViewOffset(w, h, 0, h * VIEW_SHIFT_Y, w, h);
+    camera.updateProjectionMatrix();
     labelDirty = true;
   }
   function tick(ts){
@@ -7406,7 +7418,12 @@ var VR = (function(){
            nextAbnormal:function(){ stepAbnormal(1); },
            toggleCruise:toggleCruise,
            togglePresent:togglePresent,
-           refreshTopoEdges:function(){ fetchTopoEdges(); },
+           refreshTopoEdges:function(force){ fetchTopoEdges(force); },
+           clearTopoEdges:function(){
+             topoEdges = [];
+             if (ready) clearAlertLinks();
+             needRender = true;
+           },
            focusInstance:focusInstance,
            openMorePanel:openMorePanel, closeMorePanel:closeMorePanel,
            // 性能观测：场景规模 + renderer.info，验证增量更新的资源复用/释放
