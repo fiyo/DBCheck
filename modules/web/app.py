@@ -1281,6 +1281,71 @@ def api_shell_instances():
         traceback.print_exc()
         return jsonify({'ok': False, 'error': str(e)}), 500
 
+
+# ── 本地脚本库（纯文件 IO，不触碰 paramiko/gevent，避免钉死 hub）──
+_SHELL_SCRIPTS_DIR = paths.DATA_DIR / 'shell_scripts'
+_SHELL_SCRIPT_NAME_RE = re.compile(r'^[\w.\-]+$')
+
+
+def _shell_script_path(name):
+    """校验脚本名，拒绝路径穿越；返回 Path 或 None。"""
+    if not name or not _SHELL_SCRIPT_NAME_RE.match(name) or name in ('.', '..'):
+        return None
+    return _SHELL_SCRIPTS_DIR / name
+
+
+@app.route('/api/shell/scripts', methods=['GET'])
+def api_shell_scripts_list():
+    try:
+        _SHELL_SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+        scripts = [{'name': fp.name, 'size': fp.stat().st_size}
+                   for fp in sorted(_SHELL_SCRIPTS_DIR.iterdir())
+                   if fp.is_file() and _SHELL_SCRIPT_NAME_RE.match(fp.name)]
+        return jsonify({'ok': True, 'scripts': scripts})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/shell/scripts/upload', methods=['POST'])
+def api_shell_scripts_upload():
+    try:
+        f = request.files.get('file')
+        if not f or not f.filename:
+            return jsonify({'ok': False, 'error': '未选择文件'}), 400
+        # Windows 浏览器可能上报完整路径，统一按 basename 处理
+        name = os.path.basename(f.filename.replace('\\', '/'))
+        if not _shell_script_path(name):
+            return jsonify({'ok': False, 'error': '脚本名不合法'}), 400
+        _SHELL_SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+        f.save(str(_SHELL_SCRIPTS_DIR / name))
+        return jsonify({'ok': True, 'name': name})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/shell/scripts/<name>/content', methods=['GET'])
+def api_shell_scripts_content(name):
+    try:
+        fp = _shell_script_path(name)
+        if not fp or not fp.is_file():
+            return jsonify({'ok': False, 'error': '脚本不存在'}), 404
+        return jsonify({'ok': True, 'content': fp.read_text(encoding='utf-8', errors='replace')})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/shell/scripts/<name>', methods=['DELETE'])
+def api_shell_scripts_delete(name):
+    try:
+        fp = _shell_script_path(name)
+        if not fp or not fp.is_file():
+            return jsonify({'ok': False, 'error': '脚本不存在'}), 404
+        fp.unlink()
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+
 # ── 通用巡检任务（MySQL/PG/TiDB/SQLServer/IvorySQL/DM8） ──
 def _web_log_is_console_only(msg):
     """判断一条日志是否仅输出到后端控制台、不推送到前端巡检日志。
@@ -13727,9 +13792,11 @@ def on_join(data):
 # 活跃终端会话: {sid: {'ssh': SSHClient, 'channel': Channel, 'thread': Thread, 'instance_id': str}}
 _remote_sessions = {}
 _remote_sessions_lock = threading.Lock()
+# 最新连接请求令牌：防止「快速重连/断开」时迟到的旧连接覆盖新会话
+_connect_tokens = {}
 
 
-def _remote_shell_worker(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file):
+def _remote_shell_worker(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file, token):
     """在原生线程中执行 paramiko SSH 连接与读取循环。
 
     源码模式未打 gevent monkey patch，paramiko 的 socket IO 会阻塞 gevent hub；
@@ -13766,6 +13833,21 @@ def _remote_shell_worker(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_pas
         client.close()
         return
 
+    # 注册会话：必须在通知前端 connected 之前完成，否则前端首条输入会因查不到会话而丢失。
+    # e42816f 改为原生线程后漏掉这一步，导致 input/resize/disconnect 全是空操作。
+    session = {
+        'ssh': client,
+        'channel': channel,
+        'thread': threading.current_thread(),
+        'instance_id': instance_id,
+    }
+    with _remote_sessions_lock:
+        # 连接期间用户若已断开或重连，本次迟到连接直接丢弃，不覆盖新会话
+        if _connect_tokens.get(sid) != token:
+            client.close()
+            return
+        _remote_sessions[sid] = session
+
     # 通知前端已连接
     socketio.emit('remote_shell_status', {'status': 'connected', 'msg': f'已连接 {ssh_user}@{ssh_host}:{ssh_port}'}, room=sid)
 
@@ -13781,9 +13863,13 @@ def _remote_shell_worker(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_pas
                 break
         time.sleep(0.05)
 
-    # 连接断开清理
+    # 连接断开清理：只清理自己注册的会话。
+    # 若期间用户重连，旧线程退出时不能误关新会话，否则表现为「一连上就断」。
     with _remote_sessions_lock:
-        session = _remote_sessions.pop(sid, None)
+        if _remote_sessions.get(sid) is session:
+            _remote_sessions.pop(sid, None)
+        else:
+            session = None
     if session:
         try:
             session['channel'].close()
@@ -13822,10 +13908,12 @@ def on_remote_shell_connect(data):
         ssh_key_file = inst.get('ssh_key_file', '') or ''
 
         sid = request.sid
+        token = uuid.uuid4().hex
 
-        # 关闭已有会话（在主线程/gevent 协程中执行，避免跨线程操作 dict）
+        # 关闭已有会话并作废旧令牌（在主线程/gevent 协程中执行，避免跨线程操作 dict）
         with _remote_sessions_lock:
             old = _remote_sessions.pop(sid, None)
+            _connect_tokens[sid] = token
         if old:
             try:
                 old['channel'].close()
@@ -13837,7 +13925,7 @@ def on_remote_shell_connect(data):
         # 在原生线程中执行 paramiko 阻塞连接，避免卡死 gevent hub
         t = threading.Thread(
             target=_remote_shell_worker,
-            args=(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file),
+            args=(sid, instance_id, ssh_host, ssh_port, ssh_user, ssh_password, ssh_key_file, token),
             daemon=True
         )
         t.start()
@@ -13882,6 +13970,7 @@ def on_remote_shell_disconnect():
     """断开 SSH 连接"""
     sid = request.sid
     with _remote_sessions_lock:
+        _connect_tokens.pop(sid, None)   # 作废正在进行中的连接，避免迟到连接复活
         session = _remote_sessions.pop(sid, None)
     if session:
         try:
@@ -13890,7 +13979,8 @@ def on_remote_shell_disconnect():
         except Exception:
             pass
         session['thread'].join(timeout=3)
-        socketio.emit('remote_shell_status', {'status': 'disconnected', 'msg': '已断开'}, room=sid)
+    # 连接尚未建立时也要回执，否则前端会永远停在「连接中...」
+    socketio.emit('remote_shell_status', {'status': 'disconnected', 'msg': '已断开'}, room=sid)
 
 
 @socketio.on('disconnect')
@@ -13898,6 +13988,7 @@ def on_disconnect():
     """前端断开时清理 SSH 会话"""
     sid = request.sid
     with _remote_sessions_lock:
+        _connect_tokens.pop(sid, None)
         session = _remote_sessions.pop(sid, None)
     if session:
         try:

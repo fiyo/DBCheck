@@ -13132,7 +13132,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <!-- Tab 切换 -->
             <div class="remote-shell-tabs" data-page-node-id="TOAiljaI47WkPtjdTEV7bD">
               <button class="remote-shell-tab active" data-tab="connection" onclick="switchRemoteTab('connection')" data-i18n="remote_shell.connection" data-page-node-id="H9fNB0DSjur7rHJQfLVhjz">连接</button>
-              <button class="remote-shell-tab" data-tab="files" onclick="switchRemoteTab('files')" data-i18n="remote_shell.file_management" style="display:none;" data-page-node-id="3ggVQK9UqQIrjtq6g9YshS">文件管理</button>
+              <button class="remote-shell-tab" data-tab="files" onclick="switchRemoteTab('files')" data-i18n="remote_shell.script_management" data-page-node-id="3ggVQK9UqQIrjtq6g9YshS">脚本</button>
             </div>
             <!-- Tab 内容：连接 -->
             <div class="remote-shell-tab-content" id="tab-connection" data-page-node-id="klKG1DqeZ2sRfA5abZBsCh">
@@ -13147,7 +13147,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <button class="btn btn-danger btn-sm" id="remote-disconnect-btn" onclick="disconnectRemoteShell()" style="display:none;" data-i18n="remote_shell.disconnect" data-page-node-id="scEsggKi0Q1hGGQI7c4Tlu">断开</button>
             </div>
             <!-- Tab 内容：文件管理（合并脚本管理和文件浏览） -->
-            <div class="remote-shell-tab-content" id="tab-files" style="display:none;" data-page-node-id="73LgknMyZCtZrgZzySNHAx">
+            <div class="remote-shell-tab-content" id="tab-files" data-page-node-id="73LgknMyZCtZrgZzySNHAx">
               <!-- 脚本区域 -->
               <div class="remote-section" data-page-node-id="Ec18ZtiM2sFJbvxCuw231a">
                 <div class="remote-section-title" data-page-node-id="rsvApY3sXsVDKkNt90GjCC">
@@ -13157,8 +13157,8 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                 <input type="file" id="remote-script-upload" accept=".sh,.bash,.zsh,.py,.txt" style="display:none;" onchange="uploadShellScript(this)" data-page-node-id="zbO6evjkIdFlTvLbR6opBU" />
                 <div class="remote-shell-list" id="remote-script-list" data-page-node-id="lZK8KmypfrCb7vJa7h1xBp"></div>
               </div>
-              <!-- 文件区域 -->
-              <div class="remote-section" data-page-node-id="wF2WUFe8jmwBawxrzI83WG">
+              <!-- 文件区域：SFTP 属后续阶段，P0 先隐藏，避免请求不存在的 /api/shell/files -->
+              <div class="remote-section" style="display:none;" data-page-node-id="wF2WUFe8jmwBawxrzI83WG">
                 <div class="remote-section-title" data-page-node-id="OWG9VgkQfcdRqDtouJ5t3t">
                   <span data-i18n="remote_shell.file_management" data-page-node-id="ruvg8KVTXByX5wrIASgpVP">文件</span>
                   <button class="btn btn-xs" onclick="document.getElementById('remote-file-upload').click()" data-i18n="remote_shell.upload_file" data-page-node-id="GZuHUZqDNhhhyCjCpAU8fu">上传</button>
@@ -33194,9 +33194,7 @@ function switchRemoteTab(tab) {
   if (tab === 'connection') {
     loadRemoteInstances();
   } else if (tab === 'files') {
-    loadShellScripts();
-    const path = document.getElementById('remote-file-path').value || '~';
-    loadRemoteFiles(path);
+    loadShellScripts();   // 脚本库已补齐后端；文件浏览仍隐藏，不触发死链
   }
 }
 
@@ -33246,13 +33244,13 @@ function uploadShellScript() {
 }
 
 function sendScriptToTerminal(name) {
-  fetch(`/api/shell/scripts/${name}/content`)
+  fetch(`/api/shell/scripts/${encodeURIComponent(name)}/content`)
     .then(res => res.json())
     .then(data => {
       if (data.ok) {
-        // 将脚本内容发送到终端
-        if (_remoteTerm && _remoteConnected) {
-          _remoteTerm.write(data.content + '\n');
+        // 必须走 Socket.IO 送入 SSH channel，远端才会真正执行；_remoteTerm.write 只是本地回显
+        if (_remoteConnected && _remoteSocket && _remoteSocket.connected) {
+          _remoteSocket.emit('remote_shell_input', { data: data.content + '\n' });
           toast(i18n("toast.script_sent") || '脚本已发送到终端', 'success');
         } else {
           toast(i18n("toast.terminal_disconnected") || '终端未连接', 'error');
