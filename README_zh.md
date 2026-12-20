@@ -214,12 +214,92 @@ Docker 是启动 RaccoonX 最简单的方式。**推荐使用 docker compose**�
 
 ### 推荐：docker compose（支持在线自动升级）
 
+**有源码仓库**：在仓库 `deploy/` 目录执行：
+
 ```bash
 cd deploy
 docker compose pull && docker compose up -d
 ```
 
 > 不想 `cd` 也可以在仓库根目录执行：`docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`。
+
+**没有源码（只下载了镜像 / 二进制包）**：把下面这份 `docker-compose.yml` 保存到任意空目录，在该目录执行 `docker compose pull && docker compose up -d` 即可。这是去掉了 `build:` 段的「纯镜像版」——只从 Docker Hub 拉镜像，不需要源码、`Dockerfile` 或 `sidecar/` 目录，功能与仓库版完全一致（同样支持页面「自动升级」）。
+
+<details>
+<summary>📄 展开完整 docker-compose.yml（点开后复制）</summary>
+
+```yaml
+services:
+  dbcheck:
+    image: jackge12345/dbcheck:latest
+    container_name: dbcheck
+    restart: unless-stopped
+    ports:
+      - "5003:5003"
+    volumes:
+      - dbcheck_data:/app/data
+      - dbcheck_pro_data:/app/data/pro_data
+      - dbcheck_reports:/app/data/reports
+      - dbcheck_upgrade_bridge:/bridge
+    environment:
+      - TZ=Asia/Shanghai
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - DBCHECK_IN_DOCKER=1
+      - DBCHECK_UPGRADE_MODE=sidecar
+      - OPENBLAS_NUM_THREADS=1
+      - OMP_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - NUMEXPR_NUM_THREADS=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5003/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - com.raccoonx.dbcheck.target=1
+    networks:
+      - dbcheck_net
+
+  upgrader:
+    image: jackge12345/dbcheck-upgrader:latest
+    container_name: dbcheck-upgrader
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - dbcheck_upgrade_bridge:/bridge:rw
+    environment:
+      - TZ=Asia/Shanghai
+      - PYTHONUNBUFFERED=1
+      - DBCHECK_TARGET_CONTAINER=dbcheck
+      - DBCHECK_IMAGE=jackge12345/dbcheck:latest
+      - DBCHECK_UPGRADE_BRIDGE=/bridge
+      - DBCHECK_SIDECAR_PULL_TIMEOUT=1800
+      - DBCHECK_SIDECAR_BACKUP=1
+      - DBCHECK_SIDECAR_KEEP_BACKUPS=3
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    depends_on:
+      - dbcheck
+    networks:
+      - dbcheck_net
+
+volumes:
+  dbcheck_data:
+  dbcheck_pro_data:
+  dbcheck_reports:
+  dbcheck_upgrade_bridge:
+
+networks:
+  dbcheck_net:
+    driver: bridge
+```
+
+</details>
+
+> 想固定版本：把上面 `image:` 里的 `latest` 换成带 `v` 的版本号（如 `v26.12.20.0`），两个服务都要改（`upgrader` 的 tag 同理）。固定版本后 sidecar 会一直用该版本，不再随 `latest` 升级——想持续用页面「自动升级」就保持 `latest`。
 
 > **无需先手动 `docker pull`**：`docker compose pull` 会自动拉取主镜像和 `dbcheck-upgrader` 边车镜像。发版记录里那条单独的 `docker pull jackge12345/dbcheck:latest`（或 `docker pull ghcr.io/fiyo/dbcheck:latest`）是多余的——尤其 ghcr 那条，compose 用的是 Docker Hub 镜像 `jackge12345/dbcheck:latest`，拉 ghcr 对 compose 启动无效。直接执行上面的 compose 命令即可。
 

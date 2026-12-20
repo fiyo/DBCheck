@@ -214,12 +214,92 @@ Docker is the easiest way to start RaccoonX. **Docker Compose is recommended**: 
 
 ### Recommended: Docker Compose (supports online auto-upgrade)
 
+**With the source repo**: run in the repository's `deploy/` directory:
+
 ```bash
 cd deploy
 docker compose pull && docker compose up -d
 ```
 
 > You can also run from the repository root: `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`.
+
+**Without source code (image / binary package only)**: save the `docker-compose.yml` below into any empty directory, then run `docker compose pull && docker compose up -d` in that directory. This is an "image-only" version with the `build:` sections removed — it just pulls images from Docker Hub, needs no source, `Dockerfile` or `sidecar/` directory, and works identically (including the web UI "Auto Upgrade").
+
+<details>
+<summary>📄 Expand full docker-compose.yml (copy from here)</summary>
+
+```yaml
+services:
+  dbcheck:
+    image: jackge12345/dbcheck:latest
+    container_name: dbcheck
+    restart: unless-stopped
+    ports:
+      - "5003:5003"
+    volumes:
+      - dbcheck_data:/app/data
+      - dbcheck_pro_data:/app/data/pro_data
+      - dbcheck_reports:/app/data/reports
+      - dbcheck_upgrade_bridge:/bridge
+    environment:
+      - TZ=Asia/Shanghai
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - DBCHECK_IN_DOCKER=1
+      - DBCHECK_UPGRADE_MODE=sidecar
+      - OPENBLAS_NUM_THREADS=1
+      - OMP_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - NUMEXPR_NUM_THREADS=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5003/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - com.raccoonx.dbcheck.target=1
+    networks:
+      - dbcheck_net
+
+  upgrader:
+    image: jackge12345/dbcheck-upgrader:latest
+    container_name: dbcheck-upgrader
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - dbcheck_upgrade_bridge:/bridge:rw
+    environment:
+      - TZ=Asia/Shanghai
+      - PYTHONUNBUFFERED=1
+      - DBCHECK_TARGET_CONTAINER=dbcheck
+      - DBCHECK_IMAGE=jackge12345/dbcheck:latest
+      - DBCHECK_UPGRADE_BRIDGE=/bridge
+      - DBCHECK_SIDECAR_PULL_TIMEOUT=1800
+      - DBCHECK_SIDECAR_BACKUP=1
+      - DBCHECK_SIDECAR_KEEP_BACKUPS=3
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    depends_on:
+      - dbcheck
+    networks:
+      - dbcheck_net
+
+volumes:
+  dbcheck_data:
+  dbcheck_pro_data:
+  dbcheck_reports:
+  dbcheck_upgrade_bridge:
+
+networks:
+  dbcheck_net:
+    driver: bridge
+```
+
+</details>
+
+> To pin a version: replace `latest` in `image:` with a `v`-prefixed tag (e.g. `v26.12.20.0`) in **both** services. Pinning means the sidecar keeps using that version and stops following `latest` — keep `latest` if you want web UI "Auto Upgrade" to keep working.
 
 > **No need to run `docker pull` first**: `docker compose pull` automatically fetches both the main image and the `dbcheck-upgrader` sidecar. The standalone `docker pull jackge12345/dbcheck:latest` (or `docker pull ghcr.io/fiyo/dbcheck:latest`) shown in the release notes is redundant — the ghcr pull in particular has no effect, since compose uses the Docker Hub image `jackge12345/dbcheck:latest`. Just run the compose command above.
 
