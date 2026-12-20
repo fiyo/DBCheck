@@ -35765,7 +35765,7 @@ function rotateSubscriptionIdentity() {
 //  对接后端 /api/update/*（modules/update/routes.py）
 //  设计红线：默认仅检测不自动升级；升级须管理员显式触发 + 二次确认
 // ══════════════════════════════════════════════════════════════
-var _updateCenter = { status: null, polling: null, active: null, interrupted: false };
+var _updateCenter = { status: null, polling: null, active: null, interrupted: false, isDocker: false, upgradeMode: 'manual', sidecarState: null };
 // 升级阶段顺序与示意进度：后端 phase → {序号, 文案键, 百分比}
 // 下载阶段有真实字节百分比，覆盖这里的示意值；其余阶段按序推进，避免进度条回退。
 var _UPDATE_PHASES = {
@@ -35800,13 +35800,18 @@ async function loadUpdateStatus(force) {
     _updateCenter.interrupted = false;
     _updateCenter.status = data.status || {};
     _updateCenter.active = data.active_upgrade || null;
+    _updateCenter.isDocker = !!data.is_docker;
+    _updateCenter.upgradeMode = data.upgrade_mode || 'manual';
+    _updateCenter.sidecarState = data.sidecar_state || null;
     const verEl = document.getElementById('update-current-version');
     if (verEl) verEl.textContent = data.status.current_version || '-';
     renderUpdateLatest(data.status);
-    renderUpdateProgress(data.progress, data.active_upgrade);
-    refreshUpdateUpgradeBtn(data.active_upgrade);
+    const sidecarActive = data.upgrade_mode === 'sidecar' ? (data.sidecar_active || null) : null;
+    const curActive = sidecarActive || data.active_upgrade || null;
+    renderUpdateProgress(data.upgrade_mode === 'sidecar' ? data.sidecar_state : data.progress, curActive);
+    refreshUpdateUpgradeBtn(curActive);
     // P1：页面重入时若有进行中的升级，自动恢复轮询（离开页面不会停下升级）
-    if (data.active_upgrade) {
+    if (curActive) {
       startUpdateProgressPolling();
     } else if (_updateCenter.polling && !_updateCenter.active) {
       clearInterval(_updateCenter.polling);
@@ -35833,11 +35838,20 @@ function renderUpdateLatest(st) {
   if (!el) return;
   const l = st.latest;
   const checkedAt = st.checked_at ? escHtml(String(st.checked_at).replace('T', ' ').slice(0, 16)) : '-';
-  const srcNote = st.source === 'cache'
-    ? (i18n('webui.update_from_cache') || '本地缓存')
-    : (i18n('webui.update_from_github') || 'GitHub');
+  const srcNote = st.source === 'cn' ? '国内官网'
+    : st.source === 'github' ? 'GitHub'
+    : (i18n('webui.update_from_cache') || '本地缓存');
   let html = '<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">' +
     (i18n('webui.update_checked_at') || '检测时间') + ': ' + checkedAt + ' · ' + srcNote + '</div>';
+  if (_updateCenter.isDocker) {
+    const sidecarMode = _updateCenter.upgradeMode === 'sidecar';
+    const dockerHint = sidecarMode
+      ? (i18n('webui.update_docker_sidecar_hint') ||
+         '当前运行在 Docker 容器，已启用 sidecar 自动升级；点击「自动升级」即可拉取新镜像并重建容器，数据卷保持不变。')
+      : (i18n('webui.update_docker_hint') ||
+         '当前运行在 Docker 容器，在线升级不可用；请按下方「Docker 容器升级」指引更新镜像。');
+    html += '<div style="font-size:11.5px;color:var(--warn);margin-bottom:8px;">' + dockerHint + '</div>';
+  }
   if (st.error) {
     // 网络类错误只提示可读文案，原始 URLError 保留在 title 里供排查（不改后端请求逻辑）
     const raw = String(st.error);
@@ -35874,12 +35888,18 @@ function renderUpdateLatest(st) {
   el.innerHTML = html;
 }
 
-// 升级按钮显隐：有更新且无进行中升级才显示（仅管理员可见的按钮）
+// 升级按钮显隐：有更新、无进行中升级时显示；Docker 仅 sidecar 模式显示（仅管理员可见）
 function refreshUpdateUpgradeBtn(active) {
   const btn = document.getElementById('btn-do-upgrade');
   if (!btn) return;
-  const show = !!(_updateCenter.status && _updateCenter.status.has_update) && !active;
+  const sidecarMode = _updateCenter.upgradeMode === 'sidecar';
+  const show = !!(_updateCenter.status && _updateCenter.status.has_update) &&
+               !active && (!_updateCenter.isDocker || sidecarMode);
   btn.style.display = show ? '' : 'none';
+  const label = btn.querySelector('[data-i18n="webui.update_do_upgrade"]');
+  if (label) label.textContent = sidecarMode
+    ? (i18n('webui.update_auto_upgrade') || '自动升级')
+    : (i18n('webui.update_do_upgrade') || '一键升级');
 }
 
 // 渲染升级进度条：下载阶段用真实字节百分比，其余阶段按 _UPDATE_PHASES 示意推进。
@@ -35957,8 +35977,54 @@ async function doCheckUpdate(force) {
   }
 }
 
+// Docker sidecar 自动升级（管理员）：投递命令到共享卷，sidecar 重建容器。
+// 服务会短暂中断，轮询在 /status 不可达时保持友好态，恢复后读 sidecar_state 终态。
+async function doSidecarUpgrade() {
+  const st = _updateCenter.status || {};
+  if (!st.has_update) { toastError(i18n('webui.update_no_update_to_upgrade') || '当前没有可升级的新版本'); return; }
+  const confirmed = await showConfirmDialog(
+    i18n('webui.update_confirm_title') || '确认升级',
+    (i18n('webui.update_docker_confirm') ||
+     '将拉取新镜像并重建容器，数据卷原样保留；服务会短暂中断。是否继续？') +
+    '\n' + (st.current_version || '') + ' → ' + ((st.latest && st.latest.tag_name) || '?'));
+  if (!confirmed) return;
+  const btn = document.getElementById('btn-do-upgrade');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/update/docker-upgrade', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({channel: updateChannelVal(), target_tag: (st.latest || {}).tag_name || ''})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toastSuccess(data.message || '升级命令已投递，sidecar 正在处理', 8000);
+      _updateCenter.active = {id: data.command_id, from_version: st.current_version,
+                              to_version: data.target_tag, source: 'sidecar'};
+      _updateCenter.sidecarState = {phase: 'verifying', from_version: st.current_version,
+                                    to_version: data.target_tag};
+      _updateCenter.interrupted = false;
+      renderUpdateProgress(_updateCenter.sidecarState, _updateCenter.active);
+      startUpdateProgressPolling();
+    } else {
+      toastError(data.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
+    }
+  } catch (e) {
+    toastError((i18n('webui.update_upgrade_fail') || '升级启动失败') + ': ' + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 // 一键升级（管理员）：二次确认后 POST /upgrade，202 后轮询进度
 async function doUpgrade() {
+  if (_updateCenter.upgradeMode === 'sidecar') {
+    return doSidecarUpgrade();
+  }
+  if (_updateCenter.isDocker) {
+    toastError('Docker 容器不支持在线升级，请按下方「Docker 容器升级」指引更新镜像');
+    return;
+  }
   const st = _updateCenter.status || {};
   if (!st.has_update) { toastError(i18n('webui.update_no_update_to_upgrade') || '当前没有可升级的新版本'); return; }
   const confirmed = await showConfirmDialog(
@@ -36001,24 +36067,45 @@ function startUpdateProgressPolling() {
       const data = await res.json();
       if (!data.ok) return;
       _updateCenter.interrupted = false;
-      _updateCenter.active = data.active_upgrade || null;
-      renderUpdateProgress(data.progress, data.active_upgrade);
-      if (!data.active_upgrade) {
+      _updateCenter.isDocker = !!data.is_docker;
+      _updateCenter.upgradeMode = data.upgrade_mode || 'manual';
+      const sidecarMode = _updateCenter.upgradeMode === 'sidecar';
+      const sidecarState = data.sidecar_state || null;
+      const active = sidecarMode
+        ? (data.sidecar_active || null) : (data.active_upgrade || null);
+      _updateCenter.active = active;
+      _updateCenter.sidecarState = sidecarState;
+      renderUpdateProgress(sidecarMode ? sidecarState : data.progress, active);
+      if (!active) {
         clearInterval(_updateCenter.polling);
         _updateCenter.polling = null;
         _updateCenter.active = null;
         // 按最后一次升级结果提示，不能无论成功失败都弹「成功」
-        const last = data.last_upgrade || {};
-        const st = last.status || '';
-        renderUpdateProgress(null, null);
-        if (st === 'success') {
-          toastSuccess(i18n('webui.update_status_success') || '升级成功', 6000);
-        } else if (st === 'failed' || st === 'rolled_back') {
-          const label = i18n('webui.update_status_' + st) ||
-            (st === 'failed' ? '升级失败' : '已回滚');
-          toastError(label + (last.message ? '：' + last.message : ''), 8000);
+        if (sidecarMode && sidecarState) {
+          const sc = String(sidecarState.phase || '');
+          const msg = sidecarState.message || '';
+          renderUpdateProgress(null, null);
+          if (sc === 'success') {
+            toastSuccess(i18n('webui.update_status_success') || '升级成功', 6000);
+          } else if (sc === 'failed') {
+            toastError((i18n('webui.update_status_failed') || '升级失败') +
+              (msg ? '：' + msg : ''), 8000);
+          } else {
+            toastSuccess(i18n('webui.update_finished_reload') || '升级已结束，即将刷新', 6000);
+          }
         } else {
-          toastSuccess(i18n('webui.update_finished_reload') || '升级已结束', 6000);
+          const last = data.last_upgrade || {};
+          const st = last.status || '';
+          renderUpdateProgress(null, null);
+          if (st === 'success') {
+            toastSuccess(i18n('webui.update_status_success') || '升级成功', 6000);
+          } else if (st === 'failed' || st === 'rolled_back') {
+            const label = i18n('webui.update_status_' + st) ||
+              (st === 'failed' ? '升级失败' : '已回滚');
+            toastError(label + (last.message ? '：' + last.message : ''), 8000);
+          } else {
+            toastSuccess(i18n('webui.update_finished_reload') || '升级已结束', 6000);
+          }
         }
         setTimeout(function() { location.reload(); }, 4000);
       }

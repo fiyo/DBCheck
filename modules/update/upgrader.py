@@ -26,7 +26,8 @@
        可由 DBCHECK_UPGRADE_EXIT_MODE 切换；不再裸用 threading.Timer + os._exit。
 
 平台识别（需求「Windows 安装包 / Linux 发行包 / Docker」）：
-``platform_hint()`` 返回 windows/linux/generic；``select_asset`` 按名称
+``platform_hint()`` 返回 windows/linux/macos/generic；``select_asset`` 按
+(操作系统, CPU 架构) 精确匹配（见 _norm_arch / _arch_from_name）
 关键词匹配对应压缩包，匹配不到回落任意 .zip/.tar.gz。Docker 镜像更新
 不走本模块（界面展示指引，见 routes.guidance）。
 
@@ -66,6 +67,12 @@ LOCK_FILE = paths.DATA_DIR / 'update.lock'
 
 MIN_FREE_MB = 500          # 预检：磁盘最低剩余空间
 DOWNLOAD_CHUNK = 1024 * 256  # 256KB 分块，进度可轮询
+
+# 陈旧进度收敛：下载/备份在主进程同步执行，卡在网络 IO 时 phase 会停在
+# verifying/downloading；Docker 用户删镜像重拉后，卷里这份旧进度仍被读回，
+# 页面永久显示「升级中」。超过此时长未更新的非终态进度自动判 failed。
+PROGRESS_STALE_MINUTES = float(os.environ.get('DBCHECK_UPGRADE_STALE_MINUTES', '30'))
+PROGRESS_TERMINAL_PHASES = ('success', 'failed', 'rolled_back')
 
 # 退出模式：signal（默认，优雅）/ hook（应用注册的回调）/ immediate（兼容旧行为）
 EXIT_MODE_SIGNAL = 'signal'
@@ -197,28 +204,103 @@ def preflight():
 # ── 平台与 asset 选择 ──────────────────────────────────────
 
 
+def is_docker():
+    """是否运行在 Docker 容器（/.dockerenv 或 DBCHECK_IN_DOCKER=1）。
+
+    优先显式环境变量（K8s / 嵌套容器里 /.dockerenv 可能缺失），
+    再回退 Docker 默认创建的 /.dockerenv 文件。
+    """
+    flag = str(os.environ.get('DBCHECK_IN_DOCKER', '')).strip().lower()
+    if flag in ('1', 'true', 'yes', 'on'):
+        return True
+    try:
+        return os.path.exists('/.dockerenv')
+    except OSError:
+        return False
+
+
 def platform_hint():
-    """返回 'windows' / 'linux' / 'generic'。"""
+    """返回 'windows' / 'linux' / 'macos' / 'generic'。"""
     s = platform.system().lower()
     if 'windows' in s:
         return 'windows'
     if 'linux' in s:
         return 'linux'
+    if 'darwin' in s or 'mac' in s:
+        return 'macos'
     return 'generic'
 
 
-def select_asset(release, hint=None):
-    """从 release.assets 选匹配当前平台的发行包。"""
+def _norm_arch(value):
+    """归一化架构名：x86_64/amd64/x64 → x86_64；aarch64/arm64 → arm64。"""
+    s = str(value or '').strip().lower().replace('-', '_')
+    if s in ('x86_64', 'amd64', 'x64', 'x8664'):
+        return 'x86_64'
+    if s in ('aarch64', 'arm64', 'armv8', 'armv8l', 'aarch64_be'):
+        return 'arm64'
+    return s or None
+
+
+def _arch_from_name(name):
+    """从包名里推断架构（兼容 GitHub Releases 无 arch 字段的老包）。"""
+    n = str(name or '').lower()
+    if 'aarch64' in n or 'arm64' in n:
+        return 'arm64'
+    if 'x86_64' in n or 'amd64' in n or 'x64' in n:
+        return 'x86_64'
+    return None
+
+
+def _os_from_name(name):
+    """从包名/平台字段推断 OS（macOS 的写法有 macos/mac/darwin/osx）。"""
+    n = str(name or '').lower()
+    if 'windows' in n or 'win_' in n or n.startswith('win') or '-win' in n:
+        return 'windows'
+    if 'linux' in n:
+        return 'linux'
+    if n in ('mac', 'macos') or 'macos' in n or 'darwin' in n or 'osx' in n or 'mac_' in n:
+        return 'macos'
+    return None
+
+
+def select_asset(release, hint=None, arch=None):
+    """从 release.assets 选匹配当前 (OS, CPU 架构) 的发行包。
+
+    优先级：manifest 显式 platform/arch → 文件名推断 → 仅 OS 匹配 →
+    旧版兜底（zip / tar.gz / 第一个）。老 GitHub asset 没有架构字段时
+    仍能靠文件名挑对，不会退化成「macOS 随便抓 zip」。
+    """
     hint = hint or platform_hint()
+    want_arch = _norm_arch(arch or platform.machine())
     assets = [a for a in (release.get('assets') or []) if a.get('download_url')]
     if not assets:
         return None
-    kw = {'windows': ('win', 'windows'),
-          'linux': ('linux',)}.get(hint, ())
-    for a in assets:
-        name = a['name'].lower()
-        if any(k in name for k in kw):
-            return a
+
+    def os_of(a):
+        return a.get('platform') or _os_from_name(a.get('name'))
+
+    def arch_of(a):
+        return _norm_arch(a.get('arch') or _arch_from_name(a.get('name')))
+
+    # 1) OS + 架构双精确（国内 manifest 的 5 个包都走这条）
+    if hint != 'generic':
+        for a in assets:
+            if _os_from_name(os_of(a)) != hint:
+                continue
+            aa = arch_of(a)
+            if want_arch and aa == want_arch:
+                return a
+    # 2) OS 精确但架构未知：至少不跨平台
+    if hint != 'generic':
+        for a in assets:
+            if _os_from_name(os_of(a)) == hint:
+                return a
+    # 3) 平台未知时按架构挑（避免 macOS 用户拿到 Linux 包，仅限 generic）
+    if hint == 'generic' and want_arch:
+        for a in assets:
+            if arch_of(a) == want_arch:
+                return a
+    # 4) 旧版兜底：保持原有行为，避免升级流程因字段缺失而中断
     for a in assets:
         if a['name'].lower().endswith('.zip'):
             return a
@@ -247,10 +329,37 @@ def _write_progress(**kw):
 
 
 def read_progress():
+    """读取升级进度；超过阈值未更新的非终态进度就地收敛为 failed。
+
+    终态（success/failed/rolled_back）原样返回，由前端自行隐藏进度条；
+    陈旧进度写回 failed 终态，避免每次轮询都重复判定、也避免页面永久
+    「升级中」。阈值可用 DBCHECK_UPGRADE_STALE_MINUTES 调整（默认 30 分钟）。
+    """
     try:
-        if PROGRESS_FILE.exists():
-            with open(PROGRESS_FILE, 'r', encoding='utf-8') as f:
-                return json.load(f)
+        if not PROGRESS_FILE.exists():
+            return None
+        with open(PROGRESS_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return None
+        phase = str(data.get('phase') or '')
+        if phase in PROGRESS_TERMINAL_PHASES:
+            return data
+        try:
+            age_s = time.time() - float(data.get('ts') or 0)
+        except (TypeError, ValueError):
+            age_s = float('inf')
+        if age_s <= PROGRESS_STALE_MINUTES * 60:
+            return data
+        stale = dict(data)
+        stale['phase'] = 'failed'
+        stale['error'] = (
+            f'升级进度已超过 {PROGRESS_STALE_MINUTES:g} 分钟未更新，自动判定失败；'
+            '可重新发起升级（Docker 请按镜像更新指引操作）')
+        stale['ts'] = time.time()
+        stale['stale_at'] = stale['ts']
+        _write_progress(**stale)
+        return stale
     except Exception:  # noqa: BLE001
         pass
     return None
@@ -512,6 +621,14 @@ def start_upgrade(target_tag=None, channel=version_checker.CHANNEL_RELEASE,
     """
     from modules.config.version import __version__ as current_version
     from modules.web.data_manager import backup_data
+
+    # Docker 里程序代码在镜像层，替换的是容器可写层，重建容器即回滚；
+    # 而且 PID 1 是 web_ui.py，换代码必须退出容器。必须在加锁前拒绝，
+    # 否则前端隐藏按钮后仍可能被直接 POST 调用。
+    if is_docker():
+        raise UpgradePreflightError(
+            'Docker 容器不支持在线升级：程序代码在镜像层，替换后可写层会在'
+            '容器重建时回滚。请按「Docker 容器升级」指引拉取新镜像并用原有数据卷重建容器。')
 
     if source not in ('github', 'upload'):
         source = 'github'

@@ -36,7 +36,7 @@ import time
 
 from flask import Blueprint, jsonify, request
 
-from modules.update import store, upgrader, version_checker
+from modules.update import docker_bridge, store, upgrader, version_checker
 from modules.user_management.utils.auth_decorator import (
     login_required, require_admin,
 )
@@ -67,6 +67,12 @@ def api_update_status():
         'active_upgrade': store.get_active_upgrade(),
         'last_upgrade': history[0] if history else None,
         'platform': upgrader.platform_hint(),
+        # Docker 容器只能靠新镜像换版本，前端据此隐藏「立即升级」按钮
+        'is_docker': upgrader.is_docker(),
+        # sidecar 自动升级：已部署时前端显示「自动升级」按钮并轮询状态
+        'upgrade_mode': 'sidecar' if docker_bridge.enabled() else 'manual',
+        'sidecar_state': docker_bridge.read_state(),
+        'sidecar_active': docker_bridge.active_upgrade(),
     })
 
 
@@ -106,6 +112,13 @@ def api_update_upgrade():
     成功返回 202（worker 已派生，主进程即将优雅退出）；409=已有升级在跑或
     预检失败；500=其它异常。升级全程异步，进度经 /status 轮询。
     """
+    # Docker + sidecar 模式下不要走本地替换文件流程，明确引导到专用接口
+    if docker_bridge.enabled():
+        return jsonify({
+            'ok': False, 'code': 409,
+            'error': '当前为 Docker sidecar 自动升级模式，请调用 POST /api/update/docker-upgrade',
+        }), 409
+
     body = request.get_json(silent=True) or {}
     channel = body.get('channel') or version_checker.CHANNEL_RELEASE
     source = body.get('source') or 'github'
@@ -149,6 +162,49 @@ def api_update_upgrade():
     return jsonify({'ok': True, 'code': 202,
                     'message': '升级已启动，主进程即将退出，约 1-2 分钟后刷新页面',
                     'upgrade': result}), 202
+
+
+@update_bp.route('/docker-upgrade', methods=['POST'])
+@require_admin
+def api_update_docker_upgrade():
+    """Docker sidecar 自动升级（管理员）：向共享卷投递升级命令。
+
+    body（可选）::
+
+        {'target_tag': 'v26.12.19.0', 'image': 'jackge12345/dbcheck:latest',
+         'operator': 'username'}
+
+    sidecar 消费命令后执行「拉新镜像 → 重建容器 → 健康检查」，
+    进度经 /status 的 ``sidecar_state`` 字段轮询。202=命令已投递。
+    """
+    if not docker_bridge.enabled():
+        return jsonify({'ok': False, 'code': 409,
+                        'error': '当前未部署升级 sidecar，请使用手动升级指引'}), 409
+    body = request.get_json(silent=True) or {}
+    operator = body.get('operator')
+    if not operator:
+        try:
+            operator = (request.args.get('username') or _session_username())
+        except Exception:  # noqa: BLE001
+            operator = None
+    status = version_checker.get_status()
+    target_tag = body.get('target_tag') or (status.get('latest') or {}).get('tag_name')
+    if not target_tag:
+        return jsonify({'ok': False, 'code': 400,
+                        'error': '无法确定目标版本，请先点击「检查更新」'}), 400
+    image = body.get('image') or os.environ.get(
+        'DBCHECK_IMAGE', 'jackge12345/dbcheck:latest')
+    ok, result = docker_bridge.submit_command(
+        target_tag=target_tag, image=image,
+        from_version=status.get('current_version'), operator=operator)
+    if not ok:
+        return jsonify({'ok': False, 'code': 409, 'error': result}), 409
+    logger.info('[update] Docker sidecar 升级命令已投递: %s -> %s by %s',
+                status.get('current_version'), target_tag, operator)
+    return jsonify({'ok': True, 'code': 202, 'command_id': result,
+                    'target_tag': target_tag,
+                    'message': '升级命令已投递，sidecar 正在拉取新镜像并重建容器；'
+                               '服务会短暂中断，约 1-3 分钟后自动恢复'}), 202
 
 
 @update_bp.route('/upload', methods=['POST'])
@@ -208,21 +264,43 @@ def api_update_guidance():
     """Docker / 离线环境的升级指引（前端按语言渲染，此处给结构化文案）。"""
     return jsonify({'ok': True, 'guidance': {
         'docker': {
-            'title_zh': 'Docker 容器升级',
+            'title_zh': 'Docker 容器升级（在线升级按钮已停用）',
             'steps_zh': [
-                '拉取新镜像：docker pull jackge12345/dbcheck:latest',
-                '停止旧容器：docker stop dbcheck',
-                '启动新容器并挂载同一数据卷：docker run -d --name dbcheck '
-                '-p 5003:5003 -v dbcheck_data:/app/data jackge12345/dbcheck:latest',
-                '打开浏览器验证：http://<主机>:5003，确认数据源、SLA 历史完整',
+                '确认数据卷：docker inspect dbcheck --format '
+                "'{{range .Mounts}}{{.Name}} -> {{.Destination}}{{end}}' "
+                '（应看到 dbcheck_data、dbcheck_pro_data、dbcheck_reports 三个具名卷）。',
+                '升级前备份主卷：docker run --rm -v dbcheck_data:/data '
+                '-v "$PWD":/backup alpine tar czf '
+                '/backup/dbcheck_data_$(date +%F).tar.gz -C /data . '
+                '（另外两个卷按需同样备份）。',
+                '拉取新镜像：docker pull jackge12345/dbcheck:latest（不需要先删镜像）。',
+                '停止旧容器：docker stop dbcheck（不要加 -v）。',
+                '用同一批卷启动新容器：docker run -d --name dbcheck -p 5003:5003 '
+                '-v dbcheck_data:/app/data -v dbcheck_pro_data:/app/data/pro_data '
+                '-v dbcheck_reports:/app/data/reports --restart unless-stopped '
+                'jackge12345/dbcheck:latest',
+                '打开浏览器验证：http://<主机>:5003，确认数据源、SLA 历史、报告都在。',
             ],
-            'note_zh': '数据卷 /app/data（或 DBCHECK_DATA_DIR 指定路径）在'
-                       '容器重建后原样保留，升级不影响历史监控数据。',
+            'note_zh': '程序代码在镜像层，用户数据在 /app/data 卷里；换版本只需新镜像 + '
+                       '原有卷，不需要备份再还原 /app/data（卷在容器重建后原样保留）。'
+                       '严禁 docker compose down -v / docker volume rm / docker rm -v：'
+                       '这些命令会永久删除卷内数据（含 .db_key，丢失后历史密码无法解密）。',
+        },
+        'docker_sidecar': {
+            'title_zh': 'Docker 自动升级（sidecar）',
+            'steps_zh': [
+                '在 deploy 目录执行 docker compose up -d，会自动拉起 dbcheck-upgrader 边车容器（持有 docker.sock，不暴露端口）。',
+                '在系统管理 → 在线更新页点击「检查更新」，发现新版本后点「自动升级」。',
+                'sidecar 会依次：拉取新镜像 → 校验镜像内版本 → 备份数据卷到共享卷 → 停止并重建容器（复用原有卷/网络/端口/环境变量）→ 健康检查。',
+                '升级期间服务短暂中断，页面会自动轮询进度；完成后版本号更新即为成功。',
+            ],
+            'note_zh': 'sidecar 只操作名为 dbcheck 的容器，任何情况下都不会删除数据卷（docker rm 不带 -v）。'
+                       '如不接受容器持有 docker.sock 的权限模型，可移除 upgrader 服务，主容器会自动回退为手动升级指引模式。',
         },
         'offline': {
             'title_zh': '离线环境升级',
             'steps_zh': [
-                '在可联网机器下载官方发行包（GitHub Releases）',
+                '在可联网机器从官网下载中心（国内源）下载官方发行包',
                 '通过「系统管理 → 在线更新」页上传发行包（POST /api/update/upload），上传时自动生成 SHA256 校验文件',
                 '点击「立即升级」（POST /api/update/upgrade，source=upload），校验失败将拒绝升级',
                 '升级期间服务短暂中断，完成后自动重启并健康检查',

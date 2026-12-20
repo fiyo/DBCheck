@@ -3,7 +3,7 @@
 # Copyright 2025-2026 fiyo (Jack Ge) <sdfiyon@gmail.com>
 # Author: fiyo (Jack Ge) - https://github.com/fiyo/DBCheck
 
-"""版本检测：GitHub Releases 拉取、正式/预览渠道、本地缓存、后台定期检测。
+"""版本检测：国内官网 manifest 优先、GitHub Releases 备用、渠道/缓存/后台检测。
 
 实现模式对齐 app.py 的顶部公告（announcement）后台拉取：
 - ``urllib`` 标准库请求（不引入新依赖），带 ``User-Agent``（GitHub API 要求）
@@ -34,7 +34,12 @@ import urllib.request
 
 from modules.core import paths
 
-# GitHub Releases API（仓库 fiyo/DBCheck，与需求文档一致）
+# 国内官网（华为云 nginx）发行清单：主数据源，避免 GitHub API 在国内卡顿。
+# 清单与包同目录，上传 D://DBCheck-website//raccoonx//downloads 即可生效。
+CN_MANIFEST_URL = os.environ.get(
+    'DBCHECK_UPDATE_MANIFEST_URL',
+    'https://raccoonx.cn/raccoonx/downloads/manifest.json')
+# GitHub Releases API（仓库 fiyo/DBCheck）：国内源不可用时降级为备用。
 GITHUB_API_BASE = 'https://api.github.com/repos/fiyo/DBCheck'
 _RELEASES_URL = GITHUB_API_BASE + '/releases?per_page=15'
 _HTTP_TIMEOUT = 8  # 秒；与公告拉取一致，检测失败不阻塞业务
@@ -80,25 +85,30 @@ def parse_version(tag):
     return tuple(parts) if parts else (0,)
 
 
-def _http_get_json(url):
+def _http_get_json(url, accept='application/json'):
     """GET JSON；失败抛异常由调用方降级。"""
     req = urllib.request.Request(url, headers={
         'User-Agent': _USER_AGENT,
-        'Accept': 'application/vnd.github+json',
+        'Accept': accept,
     })
     with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT) as resp:
         return json.loads(resp.read().decode('utf-8'))
 
 
 def _slim_asset(a):
-    """裁剪 asset 字段，只保留升级需要的信息。"""
+    """裁剪 asset 字段，只保留升级需要的信息。
+
+    国内 manifest 用 ``url`` / ``sha256`` / ``platform`` / ``arch``；
+    GitHub Releases 用 ``browser_download_url`` / ``digest``，两种都兼容。
+    SHA256 由 upgrader 强制校验，缺失会在升级前拒绝（不是跳过）。
+    """
     return {
         'name': a.get('name') or '',
-        'download_url': a.get('browser_download_url') or '',
+        'download_url': a.get('url') or a.get('browser_download_url') or '',
         'size': a.get('size') or 0,
-        # 新版 GitHub Releases API 提供 sha256 digest（形如 'sha256:...'）；
-        # 旧版没有则校验降级为「跳过」，不阻断升级。
-        'digest': a.get('digest') or '',
+        'digest': a.get('sha256') or a.get('digest') or '',
+        'platform': a.get('platform') or '',
+        'arch': a.get('arch') or '',
     }
 
 
@@ -116,13 +126,45 @@ def _slim_release(r):
     }
 
 
-def fetch_releases():
-    """拉取最近 15 条 release（含预发布、排除草稿）。失败抛异常。"""
-    raw = _http_get_json(_RELEASES_URL)
+def _slim_cn_releases(raw):
+    """解析国内 manifest：``{"releases": [release, ...]}`` → slim release 列表。"""
+    if not isinstance(raw, dict):
+        raise ValueError('国内升级清单格式异常（应为 JSON 对象）')
+    rows = raw.get('releases')
+    if not isinstance(rows, list):
+        raise ValueError('国内升级清单缺少 releases 数组')
+    out = [_slim_release(r) for r in rows
+           if isinstance(r, dict) and not r.get('draft')]
+    return [r for r in out if r.get('tag_name')]
+
+
+def fetch_releases_with_source():
+    """优先国内 manifest，失败降级 GitHub Releases。
+
+    返回 ``(releases, source)``，source 为 ``'cn'`` 或 ``'github'``。
+    两者都失败时抛异常，由 check_for_updates 收敛为缓存状态。
+    """
+    cn_error = None
+    try:
+        raw = _http_get_json(CN_MANIFEST_URL)
+        releases = _slim_cn_releases(raw)
+        if releases:
+            return releases, 'cn'
+        cn_error = '国内清单无可用发行版'
+    except Exception as e:  # noqa: BLE001
+        cn_error = f'{type(e).__name__}: {e}'[:160]
+
+    raw = _http_get_json(_RELEASES_URL, accept='application/vnd.github+json')
     if not isinstance(raw, list):
-        raise ValueError('GitHub Releases 返回格式异常')
-    return [_slim_release(r) for r in raw
-            if isinstance(r, dict) and not r.get('draft')]
+        raise ValueError(f'GitHub Releases 返回格式异常（国内源：{cn_error}）')
+    releases = [_slim_release(r) for r in raw
+                if isinstance(r, dict) and not r.get('draft')]
+    return releases, 'github'
+
+
+def fetch_releases():
+    """拉取最近发行版（国内优先，GitHub 备用）；失败抛异常。"""
+    return fetch_releases_with_source()[0]
 
 
 def latest_for_channel(releases, channel=CHANNEL_RELEASE):
@@ -179,7 +221,7 @@ def check_for_updates(channel=CHANNEL_RELEASE, force=False):
           'latest': {tag_name, name, published_at, html_url, body,
                      prerelease, assets: [...]} 或 None,
           'checked_at': ISO 时间,
-          'source': 'github'（本次联网成功）| 'cache'（用本地缓存）,
+          'source': 'cn'（国内清单）| 'github'（备用源）| 'cache'（本地缓存）,
           'error': 联网失败原因（成功时为 None）,
         }
 
@@ -209,11 +251,12 @@ def check_for_updates(channel=CHANNEL_RELEASE, force=False):
 
     error = None
     latest = None
+    source = 'cache'
     try:
-        releases = fetch_releases()
+        releases, source = fetch_releases_with_source()
         latest = latest_for_channel(releases, channel)
         if latest is None:
-            error = 'GitHub Releases 暂无可用发行版'
+            error = '升级源暂无可用发行版'
     except Exception as e:  # noqa: BLE001
         error = f'{type(e).__name__}: {e}'[:200]
 
@@ -225,7 +268,7 @@ def check_for_updates(channel=CHANNEL_RELEASE, force=False):
         'has_update': _has_update(latest, current_version, channel),
         'checked_at': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
         'checked_ts': now,
-        'source': 'github' if error is None else 'cache',
+        'source': source if error is None else 'cache',
         'error': error,
     }
     if latest is not None or error is None:

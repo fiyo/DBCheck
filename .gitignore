@@ -66,7 +66,18 @@ data/subscription_state.json
 drivers_bak/*
 commit_msg.txt
 docker_images/*
+# 压缩包格式不进版本库（发行包走官网，构建产物走 dist/）。
 *.zip
+*.tar.gz
+*.tgz
+*.gz
+*.tar.bz2
+*.bz2
+*.tar.xz
+*.xz
+*.7z
+*.rar
+*.zst
 # Plugin runtime state (copied from available/ on enable)
 #plugins/enabled/*
 

@@ -19,12 +19,19 @@ services:
       - dbcheck_pro_data:/app/data/pro_data
       # Persist generated reports
       - dbcheck_reports:/app/data/reports
+      # 与 upgrader sidecar 交换升级命令/状态的共享卷（只放 JSON，不放数据）
+      - dbcheck_upgrade_bridge:/bridge
       # 注意：不要挂载本地 drivers 目录覆盖镜像内置 drivers，否则 Oracle/DM8 等
       # 所需的 JDBC 驱动会被不完整的本地目录覆盖而失效。镜像构建时已烤入全部 drivers。
     environment:
       - TZ=Asia/Shanghai
       - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
+      # 显式声明容器环境：Web 端据此隐藏「立即升级」按钮，改走 sidecar 自动升级。
+      # 也可用 /.dockerenv 自动探测，显式声明在 K8s/嵌套容器里更可靠。
+      - DBCHECK_IN_DOCKER=1
+      # sidecar 模式：升级命令写共享卷而非本地替换文件
+      - DBCHECK_UPGRADE_MODE=sidecar
       # OpenBLAS 线程池护栏：受限容器（安全容器/定制 seccomp/LXC）里 clone() 被拦，
       # numpy 导入时 OpenBLAS 建 BLAS 线程会报 "pthread_create failed ...
       # Operation not permitted" 而崩溃。镜像内已默认 =1，此处显式声明便于按需调高
@@ -39,6 +46,52 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    labels:
+      # sidecar 用 label 白名单定位目标容器，避免误操作其它容器
+      - com.raccoonx.dbcheck.target=1
+    networks:
+      - dbcheck_net
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # 自动升级 sidecar（可选但推荐）
+  # -------------------------------------------------------------------------
+  # ⚠️ 安全提示：挂载 docker.sock 等价把宿主机 root 权限交给本容器。
+  #    - 镜像只用官方 jackge12345/dbcheck-upgrader，不要替换为第三方镜像；
+  #    - 本服务不映射任何端口到宿主机，仅通过共享卷与主容器通信；
+  #    - 代码内置白名单（DBCHECK_TARGET_CONTAINER），只操作名为 dbcheck 的容器；
+  #    - 任何情况下都不会删除数据卷（docker rm 不带 -v）。
+  #    如不接受该权限模型，可移除本服务：主容器会自动回退为「手动升级指引」模式。
+  # ─────────────────────────────────────────────────────────────────────────
+  upgrader:
+    build:
+      context: ./sidecar
+      dockerfile: Dockerfile
+    image: jackge12345/dbcheck-upgrader:latest
+    container_name: dbcheck-upgrader
+    restart: unless-stopped
+    # 不暴露端口：sidecar 不需要对外提供任何接口
+    volumes:
+      # 读写 docker.sock：stop/rm/run 容器必需；权限边界靠代码白名单约束
+      - /var/run/docker.sock:/var/run/docker.sock
+      # 与 Web 主容器交换 upgrade 命令/状态的共享卷
+      - dbcheck_upgrade_bridge:/bridge:rw
+    environment:
+      - TZ=Asia/Shanghai
+      - PYTHONUNBUFFERED=1
+      - DBCHECK_TARGET_CONTAINER=dbcheck
+      - DBCHECK_IMAGE=jackge12345/dbcheck:latest
+      - DBCHECK_UPGRADE_BRIDGE=/bridge
+      # 拉镜像总超时 30 分钟（避免国内网络慢时"卡两小时"仍无终态）
+      - DBCHECK_SIDECAR_PULL_TIMEOUT=1800
+      # 备份数据卷到共享卷，保留最近 3 份
+      - DBCHECK_SIDECAR_BACKUP=1
+      - DBCHECK_SIDECAR_KEEP_BACKUPS=3
+    # 加固：根文件系统只读，仅 /tmp 可写（Python 无需写其它路径）
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    depends_on:
+      - dbcheck
     networks:
       - dbcheck_net
 
@@ -46,6 +99,8 @@ volumes:
   dbcheck_data:
   dbcheck_pro_data:
   dbcheck_reports:
+  # 升级命令/状态桥接卷：只有 JSON 和小体积备份 tar，体积可控
+  dbcheck_upgrade_bridge:
 
 networks:
   dbcheck_net:
