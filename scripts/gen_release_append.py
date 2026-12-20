@@ -7,8 +7,8 @@
 用法: python3 gen_release_append.py <tag>   # 如 v26.11.13.1
 
 输出（stdout）:
-  --- + ✨ 主要更新（CHANGELOG 中该版本段落） + 🐳 Docker 镜像（tag 动态注入）
-  + ⚠️ 安装注意事项 + 📦 二进制包说明
+  --- + ✨ 主要更新（CHANGELOG 中该版本段落） + 🐳 Docker 部署（docker compose 优先，
+  tag 动态注入且带 v 前缀）+ ⚠️ 安装注意事项 + 📦 二进制包说明
 
 背景: 此前 .github/release_append.md 是静态文件，v26.9.20.0 生成后从未更新，
 导致每次 GitHub Release 的「主要更新」与 Docker tag 都是旧内容（Issue 反馈 2026-09-24）。
@@ -63,29 +63,26 @@ def main() -> int:
     else:
         out.append(f'> 本版本（{tag}）的更新说明缺失，请参阅仓库 [CHANGELOG.md](https://github.com/fiyo/DBCheck/blob/main/CHANGELOG.md)。')
     out.append('')
-    out.append('## 🐳 Docker 镜像')
+    out.append('## 🐳 Docker 部署（推荐 docker compose）')
     out.append('')
-    out.append('推荐使用 Docker Hub（国内可用）：')
-    out.append('')
-    out.append('```bash')
-    out.append(f'docker pull jackge12345/dbcheck:{ver}')
-    out.append('docker pull jackge12345/dbcheck:latest')
-    out.append('```')
-    out.append('')
-    out.append('或 GitHub Container Registry：')
+    out.append('在仓库 `deploy/` 目录执行，一条命令拉起主容器 + 自动升级边车，数据卷自动持久化：')
     out.append('')
     out.append('```bash')
-    out.append(f'docker pull ghcr.io/fiyo/dbcheck:{ver}')
-    out.append('docker pull ghcr.io/fiyo/dbcheck:latest')
+    out.append('cd deploy')
+    out.append('docker compose pull && docker compose up -d')
     out.append('```')
     out.append('')
-    out.append('运行示例：')
+    out.append('之后在系统管理 → 在线更新页点「自动升级」即可完成版本更新，无需手动敲命令。')
+    out.append('compose 已配好三个数据卷、端口 `5003:5003`、网络与达梦 DM8 的 `LD_LIBRARY_PATH`，无需再手写 `-v` / `-e` 参数。')
+    out.append('')
+    out.append('如需固定版本，镜像 tag **带 `v` 前缀**（不带 v 的 tag 不存在）；编辑 `deploy/docker-compose.yml` 把 `image:` 的 `latest` 换成 `' + tag + '` 即可：')
     out.append('')
     out.append('```bash')
-    out.append(f'docker run -d -p 5003:5003 --name raccoonx jackge12345/dbcheck:{ver}')
+    out.append(f'docker pull jackge12345/dbcheck:{tag}')
+    out.append(f'# 或 GHCR：docker pull ghcr.io/fiyo/dbcheck:{tag}')
     out.append('```')
     out.append('')
-    out.append('> 镜像同时支持 `linux/amd64` 与 `linux/arm64`（ARM64 信创主机）。')
+    out.append('> 镜像同时支持 `linux/amd64` 与 `linux/arm64`（ARM64 信创主机）；`latest` 在每次打 tag 发版时由 CI 自动更新为 `' + tag + '`。')
     out.append('')
     out.append(INSTALL_NOTES.rstrip())
     out.append('')

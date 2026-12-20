@@ -208,29 +208,31 @@ RaccoonX currently supports **22 database and data systems**.
 
 ## 🐳 Docker — Recommended
 
-Docker is the easiest way to start RaccoonX.
+Docker is the easiest way to start RaccoonX. **Docker Compose is recommended**: among Docker deployment options, it is the only one that supports one-click "Auto Upgrade" in the web UI, and it configures volumes, networking, DM8 library paths and the upgrade sidecar in one step.
 
-### Docker  Images
+> Deploying from a **binary/archive package** also supports one-click upgrade in the web UI (the native upgrade path for non-Docker environments, no sidecar required); this section only covers Docker specifics.
+
+### Recommended: Docker Compose (supports online auto-upgrade)
+
 ```bash
-docker pull jackge12345/dbcheck:latest
-
-docker run -d -p 5003:5003 \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/data/reports \
-  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \
-  jackge12345/dbcheck:latest
+cd deploy
+docker compose pull && docker compose up -d
 ```
 
-### GitHub Container Registry
-```bash
-docker pull ghcr.io/fiyo/dbcheck:latest
+> You can also run from the repository root: `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`.
 
-docker run -d -p 5003:5003 \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/data/reports \
-  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \
-  ghcr.io/fiyo/dbcheck:latest
-```
+> **No need to run `docker pull` first**: `docker compose pull` automatically fetches both the main image and the `dbcheck-upgrader` sidecar. The standalone `docker pull jackge12345/dbcheck:latest` (or `docker pull ghcr.io/fiyo/dbcheck:latest`) shown in the release notes is redundant — the ghcr pull in particular has no effect, since compose uses the Docker Hub image `jackge12345/dbcheck:latest`. Just run the compose command above.
+
+This single command replaces all the parameters you used to pass manually — **no need** for `-p 5003:5003`, `-v`, or `-e LD_LIBRARY_PATH=...`:
+
+| Written manually before | Configured in compose? |
+| --- | --- |
+| `-p 5003:5003` | ✅ `ports: ["5003:5003"]` |
+| `-v dbcheck_data:/app/data` | ✅ all three named volumes `dbcheck_data` / `dbcheck_pro_data` / `dbcheck_reports` persisted |
+| `-e LD_LIBRARY_PATH=...` | ✅ set automatically by the image entrypoint (both dmPython and dmssl dirs; DM8 works out of the box) |
+| stop/swap image by hand | ✅ a `dbcheck-upgrader` sidecar is started; click "Auto Upgrade" in the UI to back up, pull the new image and rebuild with the original config — data is preserved |
+
+> Image tags carry a `v` prefix (e.g. `v26.12.20.0`). The `latest` tag below is updated automatically by release CI when a tag is pushed — no manual edit needed.
 
 Open:
 
@@ -249,14 +251,20 @@ Please change the password after the first login.
 
 ---
 
-## 🐳 Docker Compose
+## 🐳 Using the image only (no compose)
+
+If you must use a standalone `docker run` (**no online auto-upgrade** in this mode — only the manual steps in the UI), mount all three data volumes and use a `v`-prefixed image tag:
 
 ```bash
-curl -o deploy/docker-compose.yml \
-  https://raw.githubusercontent.com/fiyo/DBCheck/main/deploy/docker-compose.yml
-
-docker compose -f deploy/docker-compose.yml up -d
+docker pull jackge12345/dbcheck:v26.12.20.0
+docker run -d -p 5003:5003 --name dbcheck \
+  -v dbcheck_data:/app/data \
+  -v dbcheck_pro_data:/app/data/pro_data \
+  -v dbcheck_reports:/app/data/reports \
+  jackge12345/dbcheck:v26.12.20.0
 ```
+
+> Tags without the `v` prefix (e.g. `26.12.20.0`) do not exist and will fail to pull. The GHCR image `ghcr.io/fiyo/dbcheck:v26.12.20.0` works too. DM8's `LD_LIBRARY_PATH` is baked into the image — no need to pass `-e`.
 
 > **GBase 8s**
 >
@@ -273,20 +281,18 @@ so the host only needs **kernel ≥ 4.x** — Galaxy Kylin V10 SP3 ships kernel 
 
 ```bash
 uname -m                                      # expect aarch64
-# Version list: https://github.com/fiyo/DBCheck/releases
-VERSION=26.11.13.1
-docker pull jackge12345/dbcheck:$VERSION     # pin an explicit version
-docker run -d -p 5003:5003 \
-  --memory=2g --memory-swap=2g \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/reports \
-  --name raccoonx \
-  jackge12345/dbcheck:$VERSION
+cd deploy && docker compose pull && docker compose up -d   # recommended: multi-arch auto-selects arm64, supports auto-upgrade
 ```
 
-> **Pin an explicit version tag**
+To pin a version (tag **with a `v` prefix**; see the Releases page), edit `deploy/docker-compose.yml` and replace `latest` in `image:` with `v26.12.20.0`, then `docker compose up -d`. Or pull the image directly:
+
+```bash
+docker pull jackge12345/dbcheck:v26.12.20.0
+```
+
+> **Pin a `v`-prefixed version tag**
 >
-> `latest` may still point at an older single-architecture image. If the pull fails with
+> The image is now natively multi-arch (`linux/amd64` + `linux/arm64`), so `latest` works out of the box. If the pull fails with
 > `no matching manifest for linux/arm64`, retry with a pinned version.
 
 **Driver differences on arm64**

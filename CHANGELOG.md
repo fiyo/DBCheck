@@ -8,6 +8,7 @@
 - Docker 容器新增 sidecar 自动升级：Web 容器不挂 docker.sock，仅经共享卷投递命令；sidecar 拉新镜像、校验版本、备份数据卷、复用原容器配置重建，全程不删卷，失败自动回滚；Web 页面提供「自动升级」按钮与进度轮询。
 - 陈旧升级进度超过 30 分钟自动判定失败，修复 Docker 重拉镜像后仍永久显示「升级中」；Docker 环境隐藏本地升级按钮并禁止直接调用，升级指引补齐三个具名卷、升级前备份与禁 `down -v` 等数据杀手提醒。
 - 官网下载链接切换国内路径，发行包与常见压缩包格式加入 .gitignore，避免大包误入 GitHub 备用站。
+- 统一 Docker 启动说明：README 与发版说明改为 `cd deploy && docker compose pull && docker compose up -d`（唯一支持在线自动升级的方式），镜像 tag 一律带 `v` 前缀（不带 v 的 tag 不存在）；达梦 DM8 的 `LD_LIBRARY_PATH` 已由镜像 entrypoint 内置，无需手动传 `-e`。发版说明由 `gen_release_append.py` 自动生成，今后打 tag 自动套用该规范。
 
 ### 优化：数字孪生组合造型、主题系统与连接测试诊断（#69）
 

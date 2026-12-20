@@ -208,29 +208,31 @@ RaccoonX 目前支持 **22 种数据库与数据系统**。
 
 ## 🐳 Docker — 推荐
 
-Docker 是启动 RaccoonX 最简单的方式。
+Docker 是启动 RaccoonX 最简单的方式。**推荐使用 docker compose**：在 Docker 部署方式里，它是唯一支持在页面点「自动升级」即可完成版本更新的方式，且一次把数据卷、网络、达梦库路径和升级边车全部配好。
 
-### Docker  Images
+> 下载**压缩包 / 二进制包**部署同样支持页面「一键升级」（非 Docker 环境的原生升级方式，无需边车）；本节只说明 Docker 场景下的差异。
+
+### 推荐：docker compose（支持在线自动升级）
+
 ```bash
-docker pull jackge12345/dbcheck:latest
-
-docker run -d -p 5003:5003 \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/data/reports \
-  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \
-  jackge12345/dbcheck:latest
+cd deploy
+docker compose pull && docker compose up -d
 ```
 
-### GitHub Container Registry
-```bash
-docker pull ghcr.io/fiyo/dbcheck:latest
+> 不想 `cd` 也可以在仓库根目录执行：`docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`。
 
-docker run -d -p 5003:5003 \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/data/reports \
-  -e LD_LIBRARY_PATH=/opt/venv/lib/python3.12/site-packages/dmssl \
-  ghcr.io/fiyo/dbcheck:latest
-```
+> **无需先手动 `docker pull`**：`docker compose pull` 会自动拉取主镜像和 `dbcheck-upgrader` 边车镜像。发版记录里那条单独的 `docker pull jackge12345/dbcheck:latest`（或 `docker pull ghcr.io/fiyo/dbcheck:latest`）是多余的——尤其 ghcr 那条，compose 用的是 Docker Hub 镜像 `jackge12345/dbcheck:latest`，拉 ghcr 对 compose 启动无效。直接执行上面的 compose 命令即可。
+
+这一条命令已包含原先需要手写的全部参数，**无需再加** `-p 5003:5003`、`-v`、`-e LD_LIBRARY_PATH=...`：
+
+| 原来手写 | compose 是否已配好 |
+| --- | --- |
+| `-p 5003:5003` | ✅ `ports: ["5003:5003"]` |
+| `-v dbcheck_data:/app/data` | ✅ 三个具名卷 `dbcheck_data` / `dbcheck_pro_data` / `dbcheck_reports` 全部持久化 |
+| `-e LD_LIBRARY_PATH=...` | ✅ 镜像 entrypoint 自动设置（含 dmPython 与 dmssl 两个目录，达梦 DM8 开箱即用） |
+| 手动停容器换镜像 | ✅ 额外拉起 `dbcheck-upgrader` 边车，页面点「自动升级」即可备份、拉新镜像、复用原配置重建，数据不丢 |
+
+> 镜像 tag 带 `v` 前缀（如 `v26.12.20.0`）；下文的 `latest` 由发版 CI 在打 tag 时自动更新，无需手改。
 
 打开：
 
@@ -240,14 +242,20 @@ http://localhost:5003
 
 默认账号为 `admin`，密码为 `admin123`（首次登录后请及时修改密码）。
 
-### docker-compose
+### 只用镜像、不用 compose？
+
+如果确实要用单独的 `docker run`（**这种方式用不了在线自动升级**，只能按页面里的手动指引操作），请务必挂载全部三个数据卷，且镜像 tag 带 `v` 前缀：
 
 ```bash
-curl -o deploy/docker-compose.yml \
-  https://raw.githubusercontent.com/fiyo/DBCheck/main/deploy/docker-compose.yml
-
-docker compose -f deploy/docker-compose.yml up -d
+docker pull jackge12345/dbcheck:v26.12.20.0
+docker run -d -p 5003:5003 --name dbcheck \
+  -v dbcheck_data:/app/data \
+  -v dbcheck_pro_data:/app/data/pro_data \
+  -v dbcheck_reports:/app/data/reports \
+  jackge12345/dbcheck:v26.12.20.0
 ```
+
+> 不带 `v` 的 tag（如 `26.12.20.0`）不存在，会导致 `docker pull` 失败；GHCR 地址 `ghcr.io/fiyo/dbcheck:v26.12.20.0` 同样可用。达梦 DM8 的 `LD_LIBRARY_PATH` 已由镜像内置，无需手动传 `-e`。
 
 > **GBase 8s**
 >
@@ -263,20 +271,18 @@ docker compose -f deploy/docker-compose.yml up -d
 
 ```bash
 uname -m                                      # 期望 aarch64
-# 版本号见 Releases 页：https://github.com/fiyo/DBCheck/releases
-VERSION=26.11.13.1
-docker pull jackge12345/dbcheck:$VERSION     # 建议固定版本号
-docker run -d -p 5003:5003 \
-  --memory=2g --memory-swap=2g \
-  -v dbcheck_data:/app/data \
-  -v dbcheck_reports:/app/reports \
-  --name raccoonx \
-  jackge12345/dbcheck:$VERSION
+cd deploy && docker compose pull && docker compose up -d   # 推荐，多架构自动选 arm64，且支持在线自动升级
 ```
 
-> **请使用固定版本号 tag**
+如需固定版本（tag **带 `v` 前缀**，版本号见 Releases 页），编辑 `deploy/docker-compose.yml` 把 `image:` 的 `latest` 换成 `v26.12.20.0` 再 `docker compose up -d`；或单独拉镜像：
+
+```bash
+docker pull jackge12345/dbcheck:v26.12.20.0
+```
+
+> **请使用带 `v` 的固定版本号 tag**
 >
-> `latest` 可能仍指向旧的单架构镜像；若拉取报 `no matching manifest for linux/arm64`，换固定版本号重试即可。
+> 当前镜像已是原生多架构（`linux/amd64` + `linux/arm64`），`latest` 开箱即用。若拉取报 `no matching manifest for linux/arm64`，用带 `v` 的固定版本号重试即可。
 
 **arm64 环境下的驱动差异**
 
