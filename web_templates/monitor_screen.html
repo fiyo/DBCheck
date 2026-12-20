@@ -4454,7 +4454,7 @@ var VR = (function(){
   var coreTime = 0;   // 数据核心动画累计时长（只在「动画」开启时累加，关闭后接着播，不跳变）
   var gridObj, floorObj, ambientObj, keyObj, rimObj;   // 静态场景对象，主题切换时换色/重建
   var bldLayer, pathLayer, decoLayer;
-  var buildings = [], flows = [], parkBounds = [];
+  var buildings = [], flows = [], parkBounds = [], parkAlarms = [];
   var decorParts = [];
   var labelLayer = null, labelDirty = true, lastCamKey = '';
   var decorOn = true;   // 装饰默认开启，让园区开箱即具真实感；仍可一键关闭释放资源
@@ -4616,11 +4616,21 @@ var VR = (function(){
       roadGrainB: light ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.16)',
       lampPole: light ? 0x7C8B9A : 0x6E8AA6,
       lampBulb: light ? mixNum(accent, 0xffffff, 0.15) : 0x7FF0D8,
+      // 园区告警灯：异常时门侧路灯转红闪烁，维护工人同步出现在门口
+      alarmRed: 0xFF2D2D,
+      workerSuit: light ? 0xF5A623 : 0xE8930C, workerHelmet: light ? 0xFFD34E : 0xFFC22E,
       wallEmpty: light ? mixNum(border, 0x000000, 0.3) : 0x40607A,
       pad: light ? mixNum(panel, border, 0.4) : 0x0A2233,
       treeTrunk: light ? 0x8A6B4F : 0x3B2B20,
       treeCrown: light ? 0x2E8B57 : 0x1B7A52,
       treeCrown2: light ? 0x3FA66B : 0x249263,
+      // 树木健康度着色：正常绿 / 空园区浅灰 / 异常园区统一走柔和浅棕，按严重度微调深浅
+      // 避免高饱和暖色过亮喧宾夺主；异常占比仍由变色树数量表达
+      treeEmpty: light ? 0xA9B5BC : 0x6E7E86,
+      treeMaint: light ? 0xD4C2A5 : 0xBCA98D,
+      treeWarn:  light ? 0xC9B392 : 0xB29C7C,
+      treeCrit:  light ? 0xBDA484 : 0xA88F6D,
+      treeDown:  light ? 0xB39A79 : 0x9E8565,
       bush: light ? 0x4FB47A : 0x1C8459,
       bench: light ? 0x8A6B4F : 0x5A4636,
       lampPool: light ? mixNum(accent, 0xffffff, 0.4) : 0x7FF0D8,
@@ -5820,6 +5830,57 @@ var VR = (function(){
     g.position.set(x, 0, z);
     return g;
   }
+  /* 园区门口的维护工人：基础几何拼装（安全帽 + 头 + 身躯 + 四肢 + 反光背心），
+     不依赖外部模型文件（页面需离线可用）。异常时出现在园区门口，随告警灯一起闪烁提示。 */
+  function makeWorker(x, z){
+    var g = new T.Group();
+    var skin = new T.MeshStandardMaterial({ color:TH.light ? 0xE8B98F : 0xC98D63, roughness:0.85 });
+    var suit = new T.MeshStandardMaterial({ color:TH.workerSuit, roughness:0.7, metalness:0.05 });
+    var helmet = new T.MeshStandardMaterial({ color:TH.workerHelmet, roughness:0.5,
+      metalness:0.15, emissive:TH.workerHelmet, emissiveIntensity:TH.light ? 0.05 : 0.18 });
+    var pants = new T.MeshStandardMaterial({ color:TH.light ? 0x3A4A5C : 0x27364A, roughness:0.85 });
+    // 头 + 安全帽
+    var head = new T.Mesh(new T.SphereGeometry(0.26, 10, 8), skin);
+    head.position.y = 1.72; g.add(head);
+    var cap = new T.Mesh(new T.SphereGeometry(0.29, 10, 6, 0, Math.PI*2, 0, Math.PI/2), helmet);
+    cap.position.y = 1.78; g.add(cap);
+    var brim = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.045, 12), helmet);
+    brim.position.y = 1.75; g.add(brim);
+    // 身躯（反光背心）+ 腰带
+    var body = new T.Mesh(new T.CylinderGeometry(0.3, 0.34, 0.78, 10), suit);
+    body.position.y = 1.12; g.add(body);
+    var vestBand = new T.Mesh(new T.CylinderGeometry(0.345, 0.345, 0.16, 10),
+      new T.MeshStandardMaterial({ color:TH.light ? 0xFFFFFF : 0xE8F4FF, roughness:0.5,
+        emissive:0xFFFFFF, emissiveIntensity:TH.light ? 0.05 : 0.22 }));
+    vestBand.position.y = 1.18; g.add(vestBand);
+    // 双臂
+    var armGeo = new T.CylinderGeometry(0.085, 0.085, 0.62, 7);
+    var armL = new T.Mesh(armGeo, suit); armL.position.set(-0.38, 1.12, 0); armL.rotation.z = 0.18; g.add(armL);
+    var armR = new T.Mesh(armGeo, suit); armR.position.set(0.38, 1.12, 0); armR.rotation.z = -0.18; g.add(armR);
+    // 双腿
+    var legGeo = new T.CylinderGeometry(0.11, 0.11, 0.7, 7);
+    var legL = new T.Mesh(legGeo, pants); legL.position.set(-0.16, 0.36, 0); g.add(legL);
+    var legR = new T.Mesh(legGeo, pants); legR.position.set(0.16, 0.36, 0); g.add(legR);
+    g.position.set(x, 0, z);
+    g.userData.role = 'park-worker';
+    g.visible = false;
+    return g;
+  }
+  /* 园区门口告警灯：复用 makeLamp 造型，但额外暴露 bulb/pool 材质以便按状态切换红/常色 + 闪烁。
+     makeLamp 内部灯泡是第 6 个子节点、光池是第 7 个（base/pole/arm/shade/bulb/pool），
+     这里直接按 role 找更稳妥：遍历一次打标记，不依赖索引顺序。 */
+  function makeAlarmLamp(x, z){
+    var g = makeLamp(x, z);
+    var bulb = null, pool = null;
+    g.traverse(function(o){
+      if (!o.material || !o.geometry) return;
+      if (o.geometry.type === 'SphereGeometry' && !bulb) bulb = o;
+      if (o.geometry.type === 'CircleGeometry' && !pool) pool = o;
+    });
+    g.userData.bulb = bulb; g.userData.pool = pool;
+    g.userData.role = 'park-alarm-lamp';
+    return g;
+  }
   function disposeObj(o){
     // 路灯是 Group，需递归释放子节点；道路 map 为 clone，逐个释放不误伤共享底纹
     o.traverse(function(x){
@@ -5896,6 +5957,10 @@ var VR = (function(){
               '|' + statusFilter + '|' + famKeys + '|' + folded.length;
     if (!force && sig === layoutSig && famMembersMatch(byFam)){
       updateBuildings(shown, folded);
+      // 园区告警：按最新实例状态刷新（pb.arr 需换成最新对象，否则状态变化读的是旧引用）
+      parkAlarms.forEach(function(pb){ pb.arr = byFam[pb.f] || []; });
+      syncParkAlarms();
+      syncTreeHealth();   // 实例状态变化后树木颜色随园区健康度更新
       refreshFocusList();
       labelDirty = true; needRender = true;
       return;
@@ -5911,7 +5976,7 @@ var VR = (function(){
     while (bldLayer.children.length) disposeObj(bldLayer.children.pop());
     while (pathLayer.children.length) disposeObj(pathLayer.children.pop());
     clearLabels();
-    buildings = []; flows = []; parkBounds = []; capRings = [];
+    buildings = []; flows = []; parkBounds = []; parkAlarms = []; capRings = [];
     // pathLayer 已整体释放：关联连线引用/签名一并失效，末尾 refreshAlertLinks() 会重建
     alertLinks = []; linkDots = []; linkSig = '';
     labelDirty = true;
@@ -5997,7 +6062,20 @@ var VR = (function(){
       // 园区地面顶面在 y=0.04，铭牌须明显高于它，否则远距相机下深度精度不足会被地面吃掉
       sign.position.set(px, 0.14, pz + PD / 2 - sign.userData.h / 2 - 0.6);
       bldLayer.add(sign);
-      parkBounds.push({ x:px, z:pz, w:PW, d:PD, empty:m.empty });
+      var pb = { x:px, z:pz, w:PW, d:PD, empty:m.empty, f:f, arr:arr };
+      // 园区告警：门口两侧各一根告警灯 + 门口中央一名维护工人（默认隐藏）。
+      // 放在 bldLayer 内，随全量 rebuild 的 disposeObj 递归释放；增量路径不重建，只切状态。
+      if (!m.empty){
+        var gateZ = pz + PD / 2;
+        var lampL = makeAlarmLamp(px - gate / 2 - 1.4, gateZ + 0.6);
+        var lampR = makeAlarmLamp(px + gate / 2 + 1.4, gateZ + 0.6);
+        bldLayer.add(lampL); bldLayer.add(lampR);
+        var worker = makeWorker(px, gateZ + 1.8);
+        bldLayer.add(worker);
+        pb.alarm = { lamps:[lampL, lampR], worker:worker, on:false, phase:Math.random()*Math.PI*2 };
+        parkAlarms.push(pb);
+      }
+      parkBounds.push(pb);
 
       arr.forEach(function(n, k){
         var col = k % m.cols, row = Math.floor(k / m.cols);
@@ -6146,10 +6224,33 @@ var VR = (function(){
     }
     // 按实际园区分布自适应视野与雾浓度：紧凑模式跨度变小，视角随之收紧，
     // 减少顶部及周围无效空白；首次进入或布局模式切换时重新取景
+    syncParkAlarms();       // 园区异常告警：门口路灯转红闪烁 + 维护工人显隐
     fitViewToParks(false);
     refreshFocusList();
     refreshAlertLinks();    // 真实拓扑连线：仅在两端楼都在场时画，签名不变时几何复用
-    if (decorOn){ clearDecor(); buildDecor(); }   // 园区边界变了，树木重新沿新墙边布置
+    if (decorOn){ clearDecor(); buildDecor(); syncTreeHealth(); }   // 园区边界变了，树木重新沿新墙边布置并按健康度着色
+  }
+  /* 园区告警同步：任一实例异常（warn/crit/down/维护/停用/不支持）→ 该园区门口路灯转红、
+     维护工人现身；全部正常则恢复常色灯泡、隐藏工人。复用 vrIsAbnormal 与 VR 状态同源。
+     全量 rebuild 与增量 updateBuildings 两条路径都会调用，保证轮询状态变化实时生效。 */
+  function syncParkAlarms(){
+    parkAlarms.forEach(function(pb){
+      var a = pb.alarm; if (!a) return;
+      var abnormal = false;
+      for (var i = 0; i < (pb.arr || []).length; i++){
+        if (vrIsAbnormal(pb.arr[i])){ abnormal = true; break; }
+      }
+      a.on = abnormal;
+      a.lamps.forEach(function(l){
+        var bulb = l.userData.bulb, pool = l.userData.pool;
+        if (bulb){
+          bulb.material.color.setHex(abnormal ? TH.alarmRed : TH.lampBulb);
+          if (!abnormal) bulb.material.opacity = 0.95;   // 恢复常亮，清除闪烁残留值
+        }
+        if (pool) pool.material.opacity = abnormal ? (TH.light ? 0.16 : 0.3) : (TH.light ? 0.05 : 0.09);
+      });
+      if (a.worker) a.worker.visible = abnormal;
+    });
   }
   /* 按园区地面 + 数据核心的真实包围盒取景：fitRadius 供雾浓度/滚轮上限，
      forceFrame 时同时重置观察角度与缩放（重置视角/布局模式切换用）。 */
@@ -6818,16 +6919,22 @@ var VR = (function(){
   function makeTree(x, z, seed, conifer){
     // 树高约 3~4，与楼体（5+）形成合理比例；全景下也能看出树的体量而非光点
     var g = new T.Group(), s = 1.7 + (seed % 5) * 0.18;
+    var leaves = [];   // 叶簇登记：园区健康度着色时改色，恢复时按 tone 还原深浅层次
     var trunk = new T.Mesh(new T.CylinderGeometry(0.08 * s, 0.14 * s, 0.62 * s, 6),
       new T.MeshStandardMaterial({ color:TH.treeTrunk, roughness:1 }));
     trunk.position.y = 0.31 * s; g.add(trunk);
     var col = function(i){ return i % 2 ? TH.treeCrown : TH.treeCrown2; };
+    var tint = function(c, i){
+      c.userData.tone = i % 2;
+      c.userData.baseEmi = TH.light ? 0.04 : 0.12;   // 健康时发光，异常着色时由 syncTreeHealth 提亮
+      leaves.push(c); return c;
+    };
     if (conifer){
       [[0.72,0.62,0.92],[1.12,0.50,0.84],[1.5,0.36,0.72]].forEach(function(L, i){
         var c = new T.Mesh(new T.ConeGeometry(L[1] * s, L[2] * s, 7),
           new T.MeshStandardMaterial({ color:col(i), emissive:col(i),
             emissiveIntensity:TH.light ? 0.04 : 0.12, roughness:0.9, flatShading:true }));
-        c.position.y = L[0] * s; g.add(c);
+        c.position.y = L[0] * s; g.add(tint(c, i));
       });
     } else {
       var blobs = [[0.01,1.08,0.02,0.46],[-0.36,0.98,0.12,0.38],
@@ -6836,21 +6943,26 @@ var VR = (function(){
         var c = new T.Mesh(new T.IcosahedronGeometry(B[3] * s, 0),
           new T.MeshStandardMaterial({ color:col(i), emissive:col(i),
             emissiveIntensity:TH.light ? 0.04 : 0.12, roughness:0.92, flatShading:true }));
-        c.position.set(B[0] * s, B[1] * s, B[2] * s); g.add(c);
+        c.position.set(B[0] * s, B[1] * s, B[2] * s); g.add(tint(c, i));
       });
     }
     g.position.set(x, 0, z);
+    g.userData.leaves = leaves;
     return g;
   }
   function makeBush(x, z, seed){
     var g = new T.Group(), s = 1.05 + (seed % 3) * 0.2;
+    var leaves = [];
     [[0,0,0,0.34],[0.3,0,0.16,0.26],[-0.26,0,-0.12,0.28]].forEach(function(B){
       var c = new T.Mesh(new T.IcosahedronGeometry(B[3] * s, 0),
         new T.MeshStandardMaterial({ color:TH.bush, emissive:TH.bush,
           emissiveIntensity:TH.light ? 0.03 : 0.1, roughness:1, flatShading:true }));
-      c.position.set(B[0] * s, B[3] * s * 0.72, B[2] * s); g.add(c);
+      c.position.set(B[0] * s, B[3] * s * 0.72, B[2] * s);
+      c.userData.baseEmi = TH.light ? 0.03 : 0.1;
+      g.add(c); leaves.push(c);
     });
     g.position.set(x, 0, z);
+    g.userData.leaves = leaves;
     return g;
   }
   function buildDecor(){
@@ -6859,6 +6971,7 @@ var VR = (function(){
     // 树木沿各园区矮墙外侧布置，不进园区、不挡建筑（树放大后留足墙外间距）
     parkBounds.forEach(function(p, pi){
       var hx = p.w / 2 + 2.4, hz = p.d / 2 + 2.4;
+      p.trees = []; p.bushes = [];   // 按园区登记装饰，供健康度着色
       var spots = [
         [p.x - hx * 0.62, p.z - hz], [p.x + hx * 0.62, p.z - hz],
         [p.x - hx, p.z - hz * 0.4], [p.x + hx, p.z - hz * 0.4],
@@ -6869,11 +6982,13 @@ var VR = (function(){
       if (p.empty) spots = [spots[0], spots[1], spots[6], spots[7]];
       spots.forEach(function(pt, si){
         var seed = pi * 8 + si;
-        add(makeTree(pt[0], pt[1], seed, seed % 3 !== 0));
+        var tree = makeTree(pt[0], pt[1], seed, seed % 3 !== 0);
+        add(tree); p.trees.push(tree);
         // 半数树位补一丛灌木，贴墙外侧、进一步弱化"整排克隆"
         if (si % 2 === 0){
           var bx = pt[0] + (pt[0] < p.x ? -0.9 : 0.9);
-          add(makeBush(bx, pt[1] + (si % 4 < 2 ? 0.8 : -0.8), seed + 3));
+          var bush = makeBush(bx, pt[1] + (si % 4 < 2 ? 0.8 : -0.8), seed + 3);
+          add(bush); p.bushes.push(bush);
         }
       });
       // 每个非空园区墙外放两张长椅，点缀休憩氛围
@@ -6911,14 +7026,65 @@ var VR = (function(){
       sp.userData.speed = 0.005 + j * 0.0014; add(sp);
     }
   }
+  /* ── 树木健康度着色 ──
+     正常绿 / 空园区浅灰 / 异常园区浅棕（按维护→预警→严重→宕机由浅到深），
+     变色树数量表达异常占比：异常实例越多则园区内变色的树越多（至少 1/3，最多全部）。
+     空园区（无实例）统一浅灰，与"有数据但不健康"在视觉上区分。 */
+  var TREE_RANK = { ok:0, pending:1, maint:1, stopped:1, unsupported:1, warn:2, crit:3, down:4 };
+  function treeHealthOf(pb){
+    var arr = pb.arr || [];
+    if (pb.empty || !arr.length) return { empty:true, rank:0, ratio:0, color:TH.treeEmpty };
+    var worst = 0, abn = 0;
+    for (var i = 0; i < arr.length; i++){
+      var st = vrStatus(arr[i]);
+      var r = TREE_RANK[st] || 0;
+      if (r > worst) worst = r;
+      if (ABN_STATUSES[st]) abn++;
+    }
+    return {
+      empty:false, rank:worst, abn:abn, ratio:abn / arr.length,
+      color: [TH.treeCrown, TH.treeMaint, TH.treeWarn, TH.treeCrit, TH.treeDown][worst] || TH.treeCrown
+    };
+  }
+  function syncTreeHealth(){
+    parkBounds.forEach(function(pb){
+      var trees = pb.trees || [], bushes = pb.bushes || [];
+      if (!trees.length && !bushes.length) return;
+      var h = treeHealthOf(pb);
+      // 有异常时至少 1/3 植被变色，异常占比升高时线性增至全部
+      var total = trees.length + bushes.length;
+      var hit = h.rank > 0 ? Math.max(1, Math.ceil(Math.max(h.ratio, 1/3) * total)) : 0;
+      var idx = 0;   // 按"树/灌木"递增，决定哪些整株变色的计数
+      // 着色：异常叶簇换浅棕并轻微发光（深色主题可辨识即可），其余还原基础色与发光。
+      // affected 按"整棵树/整丛灌木"判定（idx 按树递增），树内叶簇深浅靠 baseCol 保留层次。
+      var paint = function(c, baseCol, affected){
+        var col = h.empty ? TH.treeEmpty : (affected ? h.color : baseCol);
+        c.material.color.setHex(col);
+        c.material.emissive.setHex(col);
+        c.material.emissiveIntensity = (affected && !h.empty)
+          ? (TH.light ? 0.07 : 0.14) : (c.userData.baseEmi != null ? c.userData.baseEmi : (TH.light ? 0.04 : 0.12));
+      };
+      trees.forEach(function(t){
+        var affected = idx++ < hit;
+        (t.userData.leaves || []).forEach(function(c){
+          paint(c, c.userData.tone ? TH.treeCrown : TH.treeCrown2, affected);
+        });
+      });
+      bushes.forEach(function(b){
+        var affected = idx++ < hit;
+        (b.userData.leaves || []).forEach(function(c){ paint(c, TH.bush, affected); });
+      });
+    });
+  }
   function clearDecor(){
+    parkBounds.forEach(function(p){ p.trees = []; p.bushes = []; });
     while (decorParts.length) disposeObj(decorParts.pop());
     while (decoLayer.children.length) decoLayer.remove(decoLayer.children[0]);
   }
   function toggleDecor(){
     if (!ready) return;
     decorOn = !decorOn;
-    if (decorOn) buildDecor(); else { clearDecor(); setHover(null); byId('vr-tip').style.display = 'none'; }
+    if (decorOn){ buildDecor(); syncTreeHealth(); } else { clearDecor(); setHover(null); byId('vr-tip').style.display = 'none'; }
     byId('vr-decor-btn').classList.toggle('on', decorOn);
     try { localStorage.setItem(DECOR_KEY, decorOn ? '1' : '0'); } catch(e){}
   }
@@ -7026,7 +7192,7 @@ var VR = (function(){
       orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
     camera.lookAt(orbit.target);
 
-    var rising = false, pulseCount = 0, beaconCount = 0;
+    var rising = false, pulseCount = 0, beaconCount = 0, alarmCount = 0;
     for (var i = 0; i < buildings.length; i++){
       var b = buildings[i];
       /* 异常楼呼吸波形：只由 spark 趋势强度驱动，与「动画」开关解耦。
@@ -7099,6 +7265,18 @@ var VR = (function(){
           pv * (TH.light ? 1.15 : 1.35);
       }
     }
+    /* 园区告警灯红灯闪烁：与「动画」开关无关（状态编码），异常园区的门侧路灯交替明灭。
+       worker 停在门口不闪，避免主体晃眼；仅灯光呼吸。纳入 alarmCount 以持续出帧。 */
+    parkAlarms.forEach(function(pb){
+      var a = pb.alarm; if (!a || !a.on) return;
+      var blink = 0.35 + 0.65 * Math.abs(Math.sin(ts * 0.006 + a.phase));
+      a.lamps.forEach(function(l){
+        var bulb = l.userData.bulb, pool = l.userData.pool;
+        if (bulb) bulb.material.opacity = blink;
+        if (pool) pool.material.opacity = (TH.light ? 0.10 : 0.20) * blink;
+      });
+      alarmCount++;
+    });
     // 标签只在相机/布局/悬停/建筑升起时重排，静止时零 DOM 写入
     var camKey = [camera.position.x, camera.position.y, camera.position.z,
                   orbit.target.x, orbit.target.z].map(function(v){ return Math.round(v * 10); }).join(',');
@@ -7166,9 +7344,9 @@ var VR = (function(){
       }
       anim = true;
     }
-    /* 有异常楼在呼吸或有严重楼顶闪标时持续出帧：二者都是状态指示，不能被「动画」开关关掉；
-       无异常楼时仍保持按需渲染的零 GPU 开销。 */
-    if (pulseCount || beaconCount) needRender = true;
+    /* 有异常楼在呼吸、严重楼顶闪标、或园区告警灯红闪时持续出帧：都是状态指示，
+       不能被「动画」开关关掉；无异常时仍保持按需渲染的零 GPU 开销。 */
+    if (pulseCount || beaconCount || alarmCount) needRender = true;
     /* 按需渲染：动画关闭时仅在相机移动/数据更新/标签重排时出帧，静止画面零 GPU 开销 */
     if (animOn || needRender || camTween || dragging || rising){
       renderer.render(scene, camera);
@@ -7195,7 +7373,7 @@ var VR = (function(){
     starting = true; loading(true, '正在加载 3D 引擎…');
     loadThree().then(function(THREE){
       try { init(THREE); rebuild();
-        if (decorOn && !decorParts.length) buildDecor();   // 园区边界建好后才有墙边树木
+        if (decorOn && !decorParts.length){ buildDecor(); syncTreeHealth(); }   // 园区边界建好后才有墙边树木
         loading(false); lastTs = performance.now(); rafId = requestAnimationFrame(tick); }
       catch(e){ failed = e && e.message || String(e); loading(true, '3D 场景初始化失败：' + failed); }
       finally { starting = false; }
