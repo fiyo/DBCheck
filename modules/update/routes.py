@@ -102,7 +102,7 @@ def api_update_upgrade():
     body（均可选）::
 
         {
-          'target_tag': 'v26.12.19.0',        # 指定目标版本（缺省=渠道最新）
+          'target_tag': 'v26.12.20.0',        # 指定目标版本（缺省=渠道最新）
           'channel': 'release'|'preview',     # 缺省 release
           'source': 'github'|'upload',        # 缺省 github（在线下载）
           'package_path': 'name.zip',         # source=upload 时文件名（禁绝对路径）
@@ -171,7 +171,7 @@ def api_update_docker_upgrade():
 
     body（可选）::
 
-        {'target_tag': 'v26.12.19.0', 'image': 'jackge12345/dbcheck:latest',
+        {'target_tag': 'v26.12.20.0', 'image': 'jackge12345/dbcheck:latest',
          'operator': 'username'}
 
     sidecar 消费命令后执行「拉新镜像 → 重建容器 → 健康检查」，
