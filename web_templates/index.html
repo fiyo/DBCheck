@@ -35765,7 +35765,7 @@ function rotateSubscriptionIdentity() {
 //  对接后端 /api/update/*（modules/update/routes.py）
 //  设计红线：默认仅检测不自动升级；升级须管理员显式触发 + 二次确认
 // ══════════════════════════════════════════════════════════════
-var _updateCenter = { status: null, polling: null, active: null, interrupted: false, isDocker: false, upgradeMode: 'manual', sidecarState: null };
+var _updateCenter = { status: null, polling: null, active: null, interrupted: false, isDocker: false, upgradeMode: 'manual', sidecarState: null, guidance: null };
 // 升级阶段顺序与示意进度：后端 phase → {序号, 文案键, 百分比}
 // 下载阶段有真实字节百分比，覆盖这里的示意值；其余阶段按序推进，避免进度条回退。
 var _UPDATE_PHASES = {
@@ -35803,6 +35803,8 @@ async function loadUpdateStatus(force) {
     _updateCenter.isDocker = !!data.is_docker;
     _updateCenter.upgradeMode = data.upgrade_mode || 'manual';
     _updateCenter.sidecarState = data.sidecar_state || null;
+    // 状态（是否 Docker / sidecar 模式）就绪后重绘指引，与 guidance 加载互不阻塞
+    renderUpdateGuidance();
     const verEl = document.getElementById('update-current-version');
     if (verEl) verEl.textContent = data.status.current_version || '-';
     renderUpdateLatest(data.status);
@@ -36168,6 +36170,8 @@ async function loadUpdateHistory() {
 }
 
 // Docker / 离线环境升级指引（后端 /guidance 返回结构化中文文案）
+// 指引按当前运行环境动态切换：sidecar 模式显示「点按钮自动升级」，
+// 未启用 sidecar 才显示手动命令，避免照着自动升级界面执行不适用的命令。
 async function loadUpdateGuidance() {
   const el = document.getElementById('update-guidance');
   if (!el) return;
@@ -36175,22 +36179,59 @@ async function loadUpdateGuidance() {
     const res = await fetch('/api/update/guidance');
     const data = await res.json();
     if (!data.ok || !data.guidance) throw new Error('guidance failed');
-    const g = data.guidance;
-    const block = (title, steps, note) =>
-      '<div style="margin-bottom:14px;">' +
-      '<div style="font-weight:600;font-size:13px;margin-bottom:6px;">' + escHtml(title) + '</div>' +
-      '<ol style="margin:0 0 6px 18px;padding:0;font-size:12.5px;line-height:1.9;color:var(--text);">' +
-      steps.map(s => '<li>' + escHtml(s) + '</li>').join('') + '</ol>' +
-      (note ? '<div style="font-size:11.5px;color:var(--text-muted);background:var(--surface2);border-radius:6px;padding:8px 10px;">' + escHtml(note) + '</div>' : '') +
-      '</div>';
-    el.innerHTML =
-      block(g.docker.title_zh || 'Docker', g.docker.steps_zh || [], g.docker.note_zh || '') +
-      block(g.offline.title_zh || 'Offline', g.offline.steps_zh || [], g.offline.note_zh || '') +
-      (g.restart ? block(g.restart.title_zh || '重启交接', g.restart.steps_zh || [], g.restart.note_zh || '') : '');
+    _updateCenter.guidance = data.guidance;
+    renderUpdateGuidance();
   } catch (e) {
     el.innerHTML = '<div style="color:var(--error);">' +
       escHtml((i18n('webui.update_guidance_load_fail') || '部署指引加载失败') + ': ' + e.message) + '</div>';
   }
+}
+
+// 根据 loadUpdateStatus 得到的环境信息选择渲染哪一套指引；
+// status 与 guidance 谁先返回都能正确渲染（两边都会调用本函数）。
+function renderUpdateGuidance() {
+  const el = document.getElementById('update-guidance');
+  const g = _updateCenter.guidance;
+  if (!el || !g) return;
+  const block = (title, steps, note) =>
+    '<div style="margin-bottom:14px;">' +
+    '<div style="font-weight:600;font-size:13px;margin-bottom:6px;">' + escHtml(title) + '</div>' +
+    '<ol style="margin:0 0 6px 18px;padding:0;font-size:12.5px;line-height:1.9;color:var(--text);">' +
+    (steps || []).map(s => '<li>' + escHtml(s) + '</li>').join('') + '</ol>' +
+    (note ? '<div style="font-size:11.5px;color:var(--text-muted);background:var(--surface2);border-radius:6px;padding:8px 10px;">' + escHtml(note) + '</div>' : '') +
+    '</div>';
+  const fold = (summary, inner) =>
+    '<details style="margin:4px 0 14px;border:1px solid var(--border);border-radius:6px;padding:8px 12px;">' +
+    '<summary style="cursor:pointer;font-size:12px;color:var(--text-muted);">' + escHtml(summary) + '</summary>' +
+    '<div style="margin-top:8px;">' + inner + '</div></details>';
+
+  const isDocker = !!_updateCenter.isDocker;
+  const sidecarMode = _updateCenter.upgradeMode === 'sidecar';
+  let html = '';
+  if (isDocker && sidecarMode && g.docker_sidecar) {
+    html += block(g.docker_sidecar.title_zh || 'Docker 自动升级',
+                  g.docker_sidecar.steps_zh || [], g.docker_sidecar.note_zh || '');
+    if (g.docker) {
+      html += fold('手动升级（备用方案，仅在未部署 sidecar 或自动升级失败时执行命令）',
+                   block(g.docker.title_zh || 'Docker 手动升级',
+                         g.docker.steps_zh || [], g.docker.note_zh || ''));
+    }
+  } else if (isDocker && g.docker) {
+    html += block(g.docker.title_zh || 'Docker 手动升级',
+                  g.docker.steps_zh || [], g.docker.note_zh || '');
+    if (g.docker_sidecar) {
+      html += fold('如何启用点按钮自动升级（推荐）',
+                   block(g.docker_sidecar.title_zh || 'Docker 自动升级',
+                         g.docker_sidecar.steps_zh || [], g.docker_sidecar.note_zh || ''));
+    }
+  }
+  if (g.offline) {
+    html += block(g.offline.title_zh || '离线环境升级', g.offline.steps_zh || [], g.offline.note_zh || '');
+  }
+  if (g.restart) {
+    html += block(g.restart.title_zh || '重启交接', g.restart.steps_zh || [], g.restart.note_zh || '');
+  }
+  el.innerHTML = html;
 }
 
 // ── 反向代理子路径：平台内配置 + Nginx 示例（保存后即时生效，无需重启）──

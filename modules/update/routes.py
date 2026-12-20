@@ -264,7 +264,7 @@ def api_update_guidance():
     """Docker / 离线环境的升级指引（前端按语言渲染，此处给结构化文案）。"""
     return jsonify({'ok': True, 'guidance': {
         'docker': {
-            'title_zh': 'Docker 容器升级（在线升级按钮已停用）',
+            'title_zh': 'Docker 手动升级（未启用 sidecar 时使用）',
             'steps_zh': [
                 '确认数据卷：docker inspect dbcheck --format '
                 "'{{range .Mounts}}{{.Name}} -> {{.Destination}}{{end}}' "
@@ -281,15 +281,17 @@ def api_update_guidance():
                 'jackge12345/dbcheck:latest',
                 '打开浏览器验证：http://<主机>:5003，确认数据源、SLA 历史、报告都在。',
             ],
-            'note_zh': '程序代码在镜像层，用户数据在 /app/data 卷里；换版本只需新镜像 + '
+            'note_zh': '若页面提示已启用 sidecar（按钮显示「自动升级」），无需执行以下命令，'
+                       '直接在页面点「自动升级」即可。'
+                       '程序代码在镜像层，用户数据在 /app/data 卷里；换版本只需新镜像 + '
                        '原有卷，不需要备份再还原 /app/data（卷在容器重建后原样保留）。'
                        '严禁 docker compose down -v / docker volume rm / docker rm -v：'
                        '这些命令会永久删除卷内数据（含 .db_key，丢失后历史密码无法解密）。',
         },
         'docker_sidecar': {
-            'title_zh': 'Docker 自动升级（sidecar）',
+            'title_zh': 'Docker 自动升级（sidecar，推荐）',
             'steps_zh': [
-                '在 deploy 目录执行 docker compose up -d，会自动拉起 dbcheck-upgrader 边车容器（持有 docker.sock，不暴露端口）。',
+                '在 deploy 目录执行 docker compose pull && docker compose up -d，会拉起 dbcheck-upgrader 边车容器（持有 docker.sock，不暴露端口）。',
                 '在系统管理 → 在线更新页点击「检查更新」，发现新版本后点「自动升级」。',
                 'sidecar 会依次：拉取新镜像 → 校验镜像内版本 → 备份数据卷到共享卷 → 停止并重建容器（复用原有卷/网络/端口/环境变量）→ 健康检查。',
                 '升级期间服务短暂中断，页面会自动轮询进度；完成后版本号更新即为成功。',
