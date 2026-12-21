@@ -45,7 +45,12 @@ JDBC_PROFILES: Dict[str, Dict[str, Any]] = {
         # use_sid=True 时走 @host:port:SID 旧格式（见 build_jdbc_url 特判）
         'url': 'jdbc:oracle:thin:@//{host}:{port}/{service}',
         'port': 1521,
-        'service_default': 'ORCLCDB',
+        # 默认服务名必须与「数据源测试连接」口径一致：
+        # app.py::_ct_oracle_jdbc 用 data.get('service_name') or 'ORCL'，
+        # 插件 OracleJdbcInspector 默认也是 ORCL。此前这里写死 ORCLCDB，
+        # 服务名留空时测试连接用 ORCL 成功、监控大屏/首页采集用 ORCLCDB
+        # 报 ORA-12514（listener 不认识该服务）→ 误判宕机。
+        'service_default': 'ORCL',
     },
     'sqlserver_jdbc': {
         'driver_class': 'com.microsoft.sqlserver.jdbc.SQLServerDriver',

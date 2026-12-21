@@ -97,7 +97,11 @@ def main() -> int:
         'user': inst.get('user'),
         'password': inst.get('password'),
         'database': inst.get('database') or inst.get('service_name') or '',
-        'service_name': inst.get('service_name') or inst.get('database') or '',
+        # 服务名留空时显式补 ORCL，与测试连接默认一致（见 app.py::_ct_oracle_jdbc）；
+        # 不能让 database 旧值（如 ORCLCDB）经 build_jdbc_url 回落成错误服务名。
+        'service_name': inst.get('service_name') or (
+            'ORCL' if db_type == 'oracle_jdbc'
+            else (inst.get('database') or '')),
         'sysdba': bool(inst.get('sysdba', False)),
         'jdbc_url': inst.get('jdbc_url') or None,
         # 数据库经 SSH 隧道时，子进程内的统一连接工厂据此改写为本地端点；

@@ -5082,6 +5082,9 @@ var VR = (function(){
     var st = vrStatus(n);                       // 复合状态：监控状态 + 维护叠加态
     var conn = n.conn || {};
     var host = n.host_res || {};
+    // 宿主资源真实失败原因（后端 _collect_host 写入 host_error，经 host_res 透出）。
+    // CPU/MEM 为 N/A 时展示，避免用户误以为是渲染 bug 或"没数据"。
+    var hostErr = host.host_error || '';
     var row = function(k, v, mono){
       return '<div class="vr"><span class="k">' + esc(k) + '</span><span class="v' +
              (mono ? ' mono' : '') + '">' + esc(v) + '</span></div>';
@@ -5127,6 +5130,15 @@ var VR = (function(){
         row('CPU', tipVal(host.host_cpu, '%')) +
         row('MEM', tipVal(host.host_mem, '%')) +
         row(S.vr_tip_last_ts || '最后采集', lastTs, true) +
+        // 宿主资源取不到时把真实原因显示出来（与数据库 n.err 原因分开成段）：
+        // 后端已在 host_res.host_error 写明「未配置 SSH / SSH 连接失败 /
+        // 槽位紧张 / 未启用采集」等具体原因，此前前端只显示 N/A 无从排查。
+        // 含两种情形：从无数据（CPU/MEM 为 N/A）与采集中断（host_stale，
+        // 显示的是最后一次成功值）——两者都需要让排查者看到失败原因。
+        (hostErr && (host.host_cpu == null || host.host_mem == null || host.host_stale)
+          ? sec(host.host_stale ? (S.host_stale || '宿主采集中断')
+                                 : (S.host_src_unavailable || '宿主资源不可用')) +
+            row('', hostErr) : '') +
       '</div>' +
       (n.err ? '<div class="vb" style="border-top:1px solid var(--vr-divider,rgba(255,255,255,.09))">' +
         sec(S.vr_tip_err || '异常原因') + row('', n.err) + '</div>' : '') +

@@ -1271,8 +1271,18 @@ class MetricsCollector:
         db_host = str(inst.get('host') or '').strip()
         if _is_self_host(db_host):
             return self._collect_host_local()
-        reason = ('未配置 SSH：实例主机 %s 非本机，无法采集其宿主资源；'
-                  '请在数据源配置该机的 SSH 后重试' % (db_host or '(地址缺失)'))
+        # 区分两种「看起来没连上」的真实原因，避免用户按错误方向排查：
+        # ① 已填 SSH 主机但未打开「启用 SSH 系统信息采集」开关 → 明确提示去启用；
+        # ② 完全没配 SSH 且实例非本机 → 提示配置 SSH。
+        # 两者都会经 host_error 透到大屏悬停卡/首页卡片，直接给出可操作结论。
+        ssh_host_filled = bool(str(inst.get('ssh_host') or '').strip())
+        if ssh_host_filled:
+            reason = ('已填写 SSH 主机但未启用「启用 SSH 系统信息采集」开关：'
+                      '实例主机 %s 非本机，需在数据源打开该开关后重试'
+                      % (db_host or '(地址缺失)'))
+        else:
+            reason = ('未配置 SSH：实例主机 %s 非本机，无法采集其宿主资源；'
+                      '请在数据源配置该机的 SSH 后重试' % (db_host or '(地址缺失)'))
         print(f"[metrics] 实例 {inst.get('id') or inst.get('name') or ''} "
               f"宿主采集不可用: {reason}", flush=True)
         return _host_unavailable(reason)
@@ -1715,7 +1725,12 @@ class MetricsCollector:
                 'user': inst.get('user'),
                 'password': inst.get('password'),
                 'database': inst.get('database') or '',
-                'service_name': inst.get('service_name') or inst.get('database') or '',
+                # Oracle JDBC 服务名留空时显式补 ORCL，与测试连接
+                # （app.py::_ct_oracle_jdbc）默认一致；此前回落 database 旧值
+                # 或 build_jdbc_url 默认 ORCLCDB → ORA-12514 误判宕机。
+                'service_name': inst.get('service_name') or (
+                    'ORCL' if db_type == 'oracle_jdbc'
+                    else (inst.get('database') or '')),
                 'sysdba': bool(inst.get('sysdba', False)),
                 'jdbc_url': inst.get('jdbc_url') or None,
                 # SSH 隧道（数据库经隧道连接）：子进程内由统一连接工厂建隧道，

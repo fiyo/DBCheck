@@ -645,11 +645,13 @@ class MonitorEngine:
             'password': inst.get('password') or '',
             'database': inst.get('database') or inst.get('service_name') or '',
             # Oracle 专属字段必须透传：监控子进程此前漏传 service_name/sid/
-            # use_sid/sysdba，导致 build_jdbc_url 对 oracle_jdbc 落到硬编码默认
-            # 'ORCLCDB'（或旧 SID 格式默认 'ORCL'），连错服务名 → ORA-12514 →
-            # 大屏误判宕机；而测试连接（插件 test_connection）正确传 service_name
-            # → 测试过、监控挂。sys 用户必须以 SYSDBA 登录，漏传则同样连不上。
-            'service_name': inst.get('service_name') or '',
+            # use_sid/sysdba，导致 build_jdbc_url 落到硬编码默认连错服务名 →
+            # ORA-12514 → 大屏误判宕机；而测试连接正确传 service_name → 测试过、
+            # 监控挂。服务名留空时显式补 ORCL（与测试连接默认一致），不能让
+            # database 旧值（如 ORCLCDB）经 build_jdbc_url 回落成错误服务名。
+            # sys 用户必须以 SYSDBA 登录，漏传则同样连不上。
+            'service_name': inst.get('service_name') or (
+                'ORCL' if str(db_type or '').strip().lower() == 'oracle_jdbc' else ''),
             'sid': inst.get('sid') or '',
             'use_sid': bool(inst.get('use_sid', False)),
             'sysdba': bool(inst.get('sysdba', False)),
