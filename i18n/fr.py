@@ -3877,7 +3877,7 @@ FR.update({
     "webui.screen_vr_decor": "Décor",
     "webui.screen_vr_decor_tip": "Activer/désactiver les espaces verts, bancs et autres décorations",
     "webui.screen_vr_reset": "Réinitialiser la vue",
-    "webui.screen_vr_hint": "Glisser pour pivoter · Molette pour zoomer · Survoler · Cliquer pour le détail",
+    "webui.screen_vr_hint": "Glisser pour pivoter · Molette pour zoomer · Ctrl+glisser pour déplacer · Survoler · Cliquer pour le détail",
     "webui.screen_vr_tip_click": "Cliquez sur un bâtiment pour les détails",
     "webui.screen_vr_flow": "Flux de données",
     "webui.screen_vr_cluster": "Bâtiments d’instances",

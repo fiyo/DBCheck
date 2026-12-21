@@ -4370,7 +4370,7 @@ ZH_TW.update({
     "webui.screen_vr_decor": "裝飾",
     "webui.screen_vr_decor_tip": "開關園區綠化、長椅等裝飾",
     "webui.screen_vr_reset": "重置視角",
-    "webui.screen_vr_hint": "拖曳旋轉 · 滾輪縮放 · 懸停查看 · 點擊下鑽",
+    "webui.screen_vr_hint": "拖曳旋轉 · 滾輪縮放 · Ctrl+拖動平移 · 懸停查看 · 點擊下鑽",
     "webui.screen_vr_tip_click": "點擊建築查看詳情",
     "webui.screen_vr_flow": "資料流動",
     "webui.screen_vr_cluster": "資料來源建築",

@@ -3875,7 +3875,7 @@ KO.update({
     "webui.screen_vr_decor": "장식",
     "webui.screen_vr_decor_tip": "녹지, 벤치 등 장식 켜기/끄기",
     "webui.screen_vr_reset": "시점 초기화",
-    "webui.screen_vr_hint": "드래그하여 회전 · 스크롤하여 확대 · 마우스 오버로 확인 · 클릭하여 상세 보기",
+    "webui.screen_vr_hint": "드래그하여 회전 · 스크롤하여 확대 · Ctrl+드래그로 이동 · 마우스 오버로 확인 · 클릭하여 상세 보기",
     "webui.screen_vr_tip_click": "건물을 클릭하면 상세 정보 표시",
     "webui.screen_vr_flow": "데이터 흐름",
     "webui.screen_vr_cluster": "인스턴스 건물",

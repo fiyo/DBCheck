@@ -3877,7 +3877,7 @@ DE.update({
     "webui.screen_vr_decor": "Dekoration",
     "webui.screen_vr_decor_tip": "Grünanlagen, Bänke und weiteres Dekor ein-/ausschalten",
     "webui.screen_vr_reset": "Ansicht zurücksetzen",
-    "webui.screen_vr_hint": "Ziehen zum Drehen · Scrollen zum Zoomen · Hover für Details · Klick für Details",
+    "webui.screen_vr_hint": "Ziehen zum Drehen · Scrollen zum Zoomen · Strg+Ziehen zum Verschieben · Hover für Details · Klick für Details",
     "webui.screen_vr_tip_click": "Gebäude anklicken für Details",
     "webui.screen_vr_flow": "Datenfluss",
     "webui.screen_vr_cluster": "Instanzgebäude",

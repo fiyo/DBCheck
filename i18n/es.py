@@ -3876,7 +3876,7 @@ ES.update({
     "webui.screen_vr_decor": "Decoración",
     "webui.screen_vr_decor_tip": "Activar/desactivar zonas verdes, bancos y otra decoración",
     "webui.screen_vr_reset": "Restablecer vista",
-    "webui.screen_vr_hint": "Arrastra para girar · Rueda para zoom · Pasa el cursor · Clic para ver detalle",
+    "webui.screen_vr_hint": "Arrastra para girar · Rueda para zoom · Ctrl+arrastrar para desplazar · Pasa el cursor · Clic para ver detalle",
     "webui.screen_vr_tip_click": "Haz clic en un edificio para ver detalles",
     "webui.screen_vr_flow": "Flujo de datos",
     "webui.screen_vr_cluster": "Edificios de instancias",

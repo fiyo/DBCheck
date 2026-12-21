@@ -4278,7 +4278,7 @@ ZI.update({
     "webui.screen_vr_decor": "装饰",
     "webui.screen_vr_decor_tip": "开关园区绿化、长椅等装饰",
     "webui.screen_vr_reset": "重置视角",
-    "webui.screen_vr_hint": "拖拽旋转 · 滚轮缩放 · 悬停查看 · 点击下钻",
+    "webui.screen_vr_hint": "拖拽旋转 · 滚轮缩放 · Ctrl+拖动平移 · 悬停查看 · 点击下钻",
     "webui.screen_vr_tip_click": "点击建筑查看详情",
     "webui.screen_vr_flow": "数据流动",
     "webui.screen_vr_cluster": "数据源建筑",

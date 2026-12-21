@@ -1220,6 +1220,7 @@
       <div id="vr-top">
       <div id="vr-hud">
         <button class="vr-btn" id="vr-decor-btn" onclick="VR.toggleDecor()" title="{{ S.vr_decor_tip }}">🌳 {{ S.vr_decor }}</button>
+        <button class="vr-btn" id="vr-anim-btn" onclick="VR.toggleAnim()" title="{{ S.vr_anim_tip }}">✨ {{ S.vr_anim }}</button>
         <button class="vr-btn" onclick="VR.resetCamera()" title="{{ S.vr_reset }}">⟲ {{ S.vr_reset }}</button>
         <button class="vr-btn on" id="vr-kpi-btn" onclick="VR.toggleCoreKpi()" title="{{ S.vr_kpi_tip }}">◈ {{ S.vr_kpi }}</button>
         <button class="vr-btn" id="vr-present-btn" onclick="VR.togglePresent()" title="{{ S.vr_present_tip }}" aria-label="{{ S.vr_present }}">⛶ {{ S.vr_present }}</button>
@@ -1227,7 +1228,7 @@
         <span id="vr-visible" title="{{ S.vr_vis_tip }}"></span>
         <span class="vr-legend" title="{{ S.vr_cb_tip }}"><span class="lg-ok" title="{{ S.st_ok }}"><b class="vl-g">✓</b>{{ S.st_ok }}</span><span class="lg-warn" title="{{ S.st_warn }}"><b class="vl-g">!</b>{{ S.st_warn }}</span><span class="lg-crit" title="{{ S.st_crit }} · {{ S.vr_cb_crit }}"><b class="vl-g">✕</b>{{ S.st_crit }}</span><span class="lg-down" title="{{ S.st_down }} · {{ S.vr_cb_down }}"><b class="vl-g">■</b>{{ S.st_down }}</span><span class="lg-maint" title="{{ S.maint_badge }}"><b class="vl-g">🔧</b>{{ S.maint_badge }}</span><span class="lg-stopped" title="{{ S.maint_paused_badge }}"><b class="vl-g">⏸</b>{{ S.maint_paused_badge }}</span><span class="lg-pending" title="{{ S.st_pending }}"><b class="vl-g">…</b>{{ S.st_pending }}</span><span class="lg-unsupported" title="{{ S.st_unsupported }}"><b class="vl-g">?</b>{{ S.st_unsupported }}</span></span>
       </div>
-      <!-- 数字孪生增强控制栏：布局模式 / 高度指标 / 标签 / 异常聚焦 / 动画 / 环境类型筛选 -->
+      <!-- 数字孪生增强控制栏：布局模式 / 高度指标 / 标签 / 异常聚焦 / 巡游展示 / 环境类型筛选 -->
       <div id="vr-ctl-bar">
         <span class="vr-seg" title="{{ S.vr_layout_tip }}">
           <span class="seg-lb">{{ S.vr_layout_label }}</span>
@@ -1256,9 +1257,8 @@
           <button class="vr-btn" onclick="VR.nextAbnormal()" title="{{ S.vr_next }}">▶</button>
           <span id="vr-focus-pos" title="{{ S.vr_focus_tip }}"></span>
         </span>
-        <!-- 展示类开关收成一组，避免三个散按钮造成视觉碎片 -->
+        <!-- 展示类开关收成一组，避免散按钮造成视觉碎片 -->
         <span class="vr-seg">
-          <button class="vr-btn" id="vr-anim-btn" onclick="VR.toggleAnim()" title="{{ S.vr_anim_tip }}">{{ S.vr_anim }}</button>
           <button class="vr-btn" id="vr-cruise-btn" onclick="VR.toggleCruise()" title="{{ S.vr_cruise_tip }}">▶ {{ S.vr_cruise }}</button>
           <button class="vr-btn on" id="vr-cap-btn" onclick="VR.toggleCapRing()" aria-label="{{ S.vr_cap }}" aria-pressed="true">◎ {{ S.vr_cap }}<span class="vr-cap-dots"><i class="c-conn"></i><i class="c-cpu"></i><i class="c-mem"></i></span><span id="vr-cap-pop"><span class="vcp-row"><span><i class="c-conn"></i>{{ S.vr_m_conn_util }}</span><span><i class="c-cpu"></i>{{ S.vr_m_cpu }}</span><span><i class="c-mem"></i>{{ S.vr_m_mem }}</span></span><span class="vcp-tip">{{ S.vr_cap_tip }}</span></span></button>
         </span>
@@ -5353,11 +5353,24 @@ var VR = (function(){
         }
       }
     }
-    var vp = new T.Vector3(), cands = [], i, b;
+    var vp = new T.Vector3(), vp2 = new T.Vector3(), cands = [], bldBoxes = [], i, b;
     for (i = 0; i < buildings.length; i++){
       b = buildings[i];
       vp.set(b.x, b.h + 0.8 + b.curY, b.z).project(camera);
       var sx = (vp.x * 0.5 + 0.5) * W, sy = (-vp.y * 0.5 + 0.5) * H;
+      var inFront = vp.z < 1;
+      // 建筑屏幕主体框：标签避让障碍。斜视下前排楼顶标签会压住后排楼体，
+      // 用底部与左右投影估算每栋楼的屏幕矩形；放置标签时排除自身后避让，
+      // 保证标签尽量落在楼间空地而不是盖住实例（用户反馈 SQL Server 园区标签挡楼）。
+      vp2.set(b.x, b.curY, b.z).project(camera);
+      var by = (-vp2.y * 0.5 + 0.5) * H;
+      vp2.set(b.x - 1.4, b.h * 0.5 + b.curY, b.z).project(camera);
+      var lx = (vp2.x * 0.5 + 0.5) * W;
+      vp2.set(b.x + 1.4, b.h * 0.5 + b.curY, b.z).project(camera);
+      var rx = (vp2.x * 0.5 + 0.5) * W;
+      var bw = Math.max(12, Math.abs(rx - lx));
+      bldBoxes.push({ b:b, x:sx - bw / 2 - 2, y:sy + 4, w:bw + 4,
+                      h:Math.max(2, by - sy - 8) });
       var dx = camera.position.x - b.x, dz = camera.position.z - b.z;
       var dist = Math.sqrt(dx * dx + dz * dz);
       var el = b.label, w = el.offsetWidth || 46 + String(b.node.name || '').length * 7 + 34;
@@ -5366,7 +5379,7 @@ var VR = (function(){
       var modeOk = labelMode === 'all' ||
                    (labelMode === 'abnormal' && (vrIsAbnormal(b.node) || b.id === '__more__'));
       cands.push({ b:b, x:sx, y:sy, w:w, h:h, modeOk:modeOk,
-        visible:vp.z < 1 && sx > w / 2 + 10 && sx < W - w / 2 - 10 && sy > topPad && sy < H - 8,
+        visible:inFront && sx > w / 2 + 10 && sx < W - w / 2 - 10 && sy > topPad && sy < H - 8,
         score:(b === hovered ? -1e6 : 0) + (vrIsAbnormal(b.node) ? -300 : 0) + dist });
     }
     cands.sort(function(a, c){ return a.score - c.score; });
@@ -5390,17 +5403,33 @@ var VR = (function(){
           placed.push(hbox);   // 其它标签继续绕开它
           found = true;
         } else {
-          // 与已放置标签相撞时，尝试向上错层 + 拉长引导线；仍无空位才隐藏
+          // 与已放置标签「或建筑主体」相撞时，尝试向上错层 + 拉长引导线；仍无空位才隐藏。
+          // 建筑避让：标签框压到任一非自身建筑的屏幕主体框即视为冲突，换更高错层；
+          // 这样密集园区（SQL Server 实例多且整齐）标签会落到楼间空地，不再盖住实例，
+          // 鼠标点楼/悬停拾取也不再被标签抢占。碰撞盒由 h+20 收紧为标签本体高度 h，
+          // 使其小于错层间隔（compact 22px / normal 26px），三档错层才真正可用而非互相判撞。
           for (var s = 0; s < SLOTS.length; s++){
             var oy = SLOTS[s];
             var topY = c.y + oy - c.h - 14;
             if (topY < topPad - 10) continue;        // 不压到顶部 HUD/控制栏
-            var box = { x:c.x - c.w / 2 - 3, y:topY, w:c.w + 6, h:c.h + 20 };
+            var box = { x:c.x - c.w / 2 - 3, y:topY, w:c.w + 6, h:c.h };
             var clash = false;
             for (var p = 0; p < placed.length; p++){
               var o = placed[p];
               if (box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y){
                 clash = true; break;
+              }
+            }
+            // 异常/聚合标签豁免建筑避让：告警必须可见，宁可轻压楼体也不能漏掉；
+            // 正常标签才让位于楼体，落不进楼间空地就隐藏（仍可悬停楼体看悬停卡）。
+            if (!clash && !vrIsAbnormal(c.b.node) && c.b.id !== '__more__'){
+              for (var q = 0; q < bldBoxes.length; q++){
+                var ob = bldBoxes[q];
+                if (ob.b === c.b) continue;          // 自身建筑允许（标签本就锚在它顶上）
+                if (box.x < ob.x + ob.w && box.x + box.w > ob.x &&
+                    box.y < ob.y + ob.h && box.y + box.h > ob.y){
+                  clash = true; break;
+                }
               }
             }
             if (!clash){ placed.push(box); slot = oy; found = true; break; }
@@ -6938,8 +6967,8 @@ var VR = (function(){
   /* 程序化树：不依赖外部 3D 模型文件（离线可用），用低面数几何组合出两种更像真实树的形态——
      针叶树=三层错落圆锥+树干，阔叶树=主干+四个交错球簇。seed 决定高矮与冠色深浅，避免整排克隆感。 */
   function makeTree(x, z, seed, conifer){
-    // 树高约 3~4，与楼体（5+）形成合理比例；全景下也能看出树的体量而非光点
-    var g = new T.Group(), s = 1.7 + (seed % 5) * 0.18;
+    // 树高约 2.5~3.2，与楼体（5+）保持比例又不喧宾夺主；密集园区里避免树冠连成一片
+    var g = new T.Group(), s = 1.3 + (seed % 5) * 0.14;
     var leaves = [];   // 叶簇登记：园区健康度着色时改色，恢复时按 tone 还原深浅层次
     var trunk = new T.Mesh(new T.CylinderGeometry(0.08 * s, 0.14 * s, 0.62 * s, 6),
       new T.MeshStandardMaterial({ color:TH.treeTrunk, roughness:1 }));
@@ -6972,7 +7001,7 @@ var VR = (function(){
     return g;
   }
   function makeBush(x, z, seed){
-    var g = new T.Group(), s = 1.05 + (seed % 3) * 0.2;
+    var g = new T.Group(), s = 0.85 + (seed % 3) * 0.16;
     var leaves = [];
     [[0,0,0,0.34],[0.3,0,0.16,0.26],[-0.26,0,-0.12,0.28]].forEach(function(B){
       var c = new T.Mesh(new T.IcosahedronGeometry(B[3] * s, 0),
@@ -6989,24 +7018,24 @@ var VR = (function(){
   function buildDecor(){
     if (!ready || decorParts.length) return;
     var add = function(o){ decoLayer.add(o); decorParts.push(o); };
-    // 树木沿各园区矮墙外侧布置，不进园区、不挡建筑（树放大后留足墙外间距）
+    // 树木沿各园区矮墙外侧布置，不进园区、不挡建筑；每园 6 处树位（四角 + 东西各一），
+    // 比原先 8 处更稀疏，密集园区里不再树冠连成一片、盖住楼体
     parkBounds.forEach(function(p, pi){
       var hx = p.w / 2 + 2.4, hz = p.d / 2 + 2.4;
       p.trees = []; p.bushes = [];   // 按园区登记装饰，供健康度着色
       var spots = [
         [p.x - hx * 0.62, p.z - hz], [p.x + hx * 0.62, p.z - hz],
-        [p.x - hx, p.z - hz * 0.4], [p.x + hx, p.z - hz * 0.4],
-        [p.x - hx, p.z + hz * 0.25], [p.x + hx, p.z + hz * 0.25],
+        [p.x - hx, p.z + hz * 0.2], [p.x + hx, p.z + hz * 0.2],
         [p.x - hx * 0.62, p.z + hz], [p.x + hx * 0.62, p.z + hz]
       ];
       // 空园区只放四角树，避免全类型铺开时装饰对象过多拖慢渲染
-      if (p.empty) spots = [spots[0], spots[1], spots[6], spots[7]];
+      if (p.empty) spots = [spots[0], spots[1], spots[4], spots[5]];
       spots.forEach(function(pt, si){
-        var seed = pi * 8 + si;
+        var seed = pi * 6 + si;
         var tree = makeTree(pt[0], pt[1], seed, seed % 3 !== 0);
         add(tree); p.trees.push(tree);
-        // 半数树位补一丛灌木，贴墙外侧、进一步弱化"整排克隆"
-        if (si % 2 === 0){
+        // 每三处树位补一丛灌木（比原先半数更稀疏），贴墙外侧弱化"整排克隆"
+        if (si % 3 === 0){
           var bx = pt[0] + (pt[0] < p.x ? -0.9 : 0.9);
           var bush = makeBush(bx, pt[1] + (si % 4 < 2 ? 0.8 : -0.8), seed + 3);
           add(bush); p.bushes.push(bush);

@@ -3927,7 +3927,7 @@ JA.update({
     "webui.screen_vr_decor": "装飾",
     "webui.screen_vr_decor_tip": "緑地・ベンチなどの装飾のオン/オフ",
     "webui.screen_vr_reset": "視点をリセット",
-    "webui.screen_vr_hint": "ドラッグで回転 · ホイールでズーム · ホバーで確認 · クリックで詳細",
+    "webui.screen_vr_hint": "ドラッグで回転 · ホイールでズーム · Ctrl+ドラッグで移動 · ホバーで確認 · クリックで詳細",
     "webui.screen_vr_tip_click": "建物をクリックして詳細を見る",
     "webui.screen_vr_flow": "データフロー",
     "webui.screen_vr_cluster": "インスタンス建物",

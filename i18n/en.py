@@ -4277,7 +4277,7 @@ EN.update({
     "webui.screen_vr_decor": "Decor",
     "webui.screen_vr_decor_tip": "Toggle park greenery, benches and other decor",
     "webui.screen_vr_reset": "Reset View",
-    "webui.screen_vr_hint": "Drag to rotate · Scroll to zoom · Hover to inspect · Click to drill down",
+    "webui.screen_vr_hint": "Drag to rotate · Scroll to zoom · Ctrl+drag to pan · Hover to inspect · Click to drill down",
     "webui.screen_vr_tip_click": "Click a building for details",
     "webui.screen_vr_flow": "Data Flow",
     "webui.screen_vr_cluster": "Instance Buildings",
