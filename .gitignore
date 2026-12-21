@@ -224,3 +224,6 @@ data/logs/upgrade.log
 
 # 运行时生成的监控阈值配置（由默认值落盘，非源码）
 data/monitor_thresholds.json
+
+# WorkBuddy 开放平台入驻骨架（本地材料，不入库）
+/workbuddy-listing/
