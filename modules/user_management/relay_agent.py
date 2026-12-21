@@ -61,6 +61,8 @@ _HTTP_TIMEOUT = 12
 _WS_TIMEOUT_TICK = 1.0
 _HEARTBEAT_INTERVAL = 30
 _PAIR_CHECK_INTERVAL = 10
+# 监控摘要上报周期（秒）：手机端走 HTTPS 轮询中继快照，不维持 WS。
+_SNAPSHOT_INTERVAL = 60
 
 
 # 与巡检 / 监控同进程，日志必须走 loghub 分类，绝不能 print 到共享 stdout。
@@ -418,6 +420,38 @@ def _collect_report_summaries(limit: int = 30) -> list[dict]:
     return out
 
 
+def _collect_snapshot() -> dict:
+    """采集监控摘要：只保留 KPI / 分组 / 实例状态 / 告警计数，不上传地址与 SQL。
+
+    复用大屏 overview 的聚合口径，但不带 host/port/ssh/spark/表空间明细。
+    """
+    snap = {"captured_at": _now(), "kpis": {}, "groups": [], "instances": [], "alerts": []}
+    try:
+        from modules.monitor.screen_metrics import build_overview
+        from modules.monitor.unified_collector import get_unified_collector
+        ov = build_overview(get_unified_collector())
+    except Exception as e:
+        _log("采集监控快照失败（降级为空）: %s" % e)
+        return snap
+    for k in ("total", "online", "pending", "warn", "crit", "down",
+              "total_conn", "total_qps", "total_tps"):
+        if k in (ov.get("kpis") or {}):
+            snap["kpis"][k] = ov["kpis"][k]
+    for g in (ov.get("groups") or [])[:20]:
+        if isinstance(g, dict):
+            snap["groups"].append({k: g[k] for k in
+                                   ("name", "total", "ok", "warn", "crit", "down") if k in g})
+    for n in ((ov.get("nodes") or [])[:100]):
+        if isinstance(n, dict):
+            snap["instances"].append({k: n[k] for k in
+                                      ("id", "name", "db_type", "status", "qps", "tps", "slowq")
+                                      if k in n})
+    for a in (ov.get("alerts") or [])[:20]:
+        if isinstance(a, dict):
+            snap["alerts"].append({k: a[k] for k in ("level", "name", "msg", "ts") if k in a})
+    return snap
+
+
 def _fetch_report_content(report_id: str) -> dict:
     """报告原文按需经 WS 转发（中继不落云）；严格防目录穿越 + 大小上限。"""
     from modules.core import paths
@@ -501,7 +535,9 @@ def _run_ws(base: str, rec: dict, sh: str) -> None:
         summaries = _collect_report_summaries()
         if summaries:
             ws.send(_signed_frame(sk, "report_summary", {"summaries": summaries}))
-        last_hb = last_pair_check = time.time()
+        # 上线即上报一次快照，手机绑定后无需等一个上报周期
+        ws.send(_signed_frame(sk, "snapshot", {"snapshot": _collect_snapshot()}))
+        last_hb = last_pair_check = last_snapshot = time.time()
         assert ws.sock is not None
         ws.sock.settimeout(_WS_TIMEOUT_TICK)
         while not _stop.is_set():
@@ -512,6 +548,9 @@ def _run_ws(base: str, rec: dict, sh: str) -> None:
                 if now - last_hb >= _HEARTBEAT_INTERVAL:
                     ws.send(_signed_frame(sk, "heartbeat"))
                     last_hb = now
+                if now - last_snapshot >= _SNAPSHOT_INTERVAL:
+                    ws.send(_signed_frame(sk, "snapshot", {"snapshot": _collect_snapshot()}))
+                    last_snapshot = now
                 if now - last_pair_check >= _PAIR_CHECK_INTERVAL:
                     _publish_pairing(base, rec, sh)
                     last_pair_check = now

@@ -25654,8 +25654,12 @@ async function executeFixSql(taskId, sql) {
   padding: 5px 10px;
   border: 1px solid var(--border);
   background: var(--bg);
+  color: var(--text);
   cursor: pointer;
   border-radius: 4px;
+}
+.remote-shell-tab:hover:not(.active) {
+  background: var(--surface2);
 }
 .remote-shell-tab.active {
   background: var(--accent);
