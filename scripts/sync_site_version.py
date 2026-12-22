@@ -16,7 +16,8 @@
   2. 站内静态兜底值（``#verBadge`` 的初始文本、JS 注释里的示例）。
 
 本脚本以主仓 ``modules/config/version.json`` 为唯一事实来源，检查并（可选）同步
-官网仓的 ``version.json`` 与 ``index.html``。
+官网仓的 ``version.json`` 与 ``raccoonx/index.html``（RaccoonX 主站页面；根目录
+``index.html`` 是其它站点，不含 RaccoonX 版本占位）。
 
 用法
 ----
@@ -79,8 +80,9 @@ def check(site_dir, fix=False):
     else:
         print('  OK  version.json = %s' % ver)
 
-    # ── 官网 index.html 静态位置 ──
-    html_path = os.path.join(site_dir, 'index.html')
+    # ── 官网 raccoonx/index.html 静态位置 ──
+    # RaccoonX 主站页面位于 raccoonx/ 子目录；根目录 index.html 属于其它站点。
+    html_path = os.path.join(site_dir, 'raccoonx', 'index.html')
     if not os.path.exists(html_path):
         print('ERROR: 找不到 %s' % html_path)
         return 1
