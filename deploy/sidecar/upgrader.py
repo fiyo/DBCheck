@@ -18,7 +18,7 @@
 与主容器的文件协议（共享卷 ``/bridge``）
 ----------------------------------------
 ``command.json``  主容器写、sidecar 读后消费（删除）：
-    {"id": "upg_xxx", "target_tag": "v26.12.20.0",
+    {"id": "upg_xxx", "target_tag": "v26.12.22.0",
      "image": "jackge12345/dbcheck:latest", "from_version": "...",
      "operator": "admin", "requested_at": "..."}
 
