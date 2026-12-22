@@ -186,9 +186,12 @@ def _collect(payload):
             use_sid=bool(payload.get('use_sid', False)),
             gbase_server_name=payload.get('gbase_server_name') or None,
             # sys 用户必须以 SYSDBA 身份登录（与插件 connect 行为一致）。
-            # 本路径走 open_jdbc_connection 默认的 jaydebeapi 模式，统一层会把
-            # properties 转成 java.util.Properties 形态的 driver_args；漏传或
-            # 被丢弃都会让 Oracle 11g 以 SYS 普通登录报 ORA-28009 → 大屏连接失败。
+            # Oracle 深采与数据源测试连接统一走 jpype 模式：测试连接
+            # （OracleJdbcInspector.connect）显式传 mode='jpype'，本路径此前
+            # 落默认 jaydebeapi，同一套参数在 Windows Server 2019 + Oracle 12c
+            # 上出现「测试连接正常、首页深采 java.sql.SQLRecoverableException」。
+            # 统一模式消除链路差异；其余 JDBC 类型仍保持默认 jaydebeapi。
+            mode='jpype' if db_type == 'oracle_jdbc' else 'jaydebeapi',
             properties={'internal_logon': 'sysdba'} if payload.get('sysdba') else None,
         )
     except Exception as _ce:
@@ -211,6 +214,14 @@ def _collect(payload):
                 for i in range(len(queries))}
 
     try:
+        # jpype 模式返回裸 java.sql.Connection（无 DB-API cursor()），与测试连接
+        # 同口径包一层 JdbcConnectionWrapper；jaydebeapi 模式自带 cursor()，不动。
+        if db_type == 'oracle_jdbc':
+            from modules.pluginkit.loader import get_plugin_module
+            _omod = get_plugin_module('oracle_jdbc')
+            if _omod is None or not hasattr(_omod, 'JdbcConnectionWrapper'):
+                raise RuntimeError('oracle_jdbc 插件未启用或缺少 JdbcConnectionWrapper')
+            conn = _omod.JdbcConnectionWrapper(conn)
         for i, sql in enumerate(queries):
             try:
                 cur = conn.cursor()

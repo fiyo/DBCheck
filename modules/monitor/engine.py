@@ -676,6 +676,15 @@ class MonitorEngine:
         _in_fd, _in_path = _tf.mkstemp(prefix='dbc_mjdbc_in_', suffix='.json')
         _out_fd, _out_path = _tf.mkstemp(prefix='dbc_mjdbc_out_', suffix='.log')
         os.close(_out_fd)
+        proc = None
+        try:
+            # 与数据源测试连接（run_jdbc_test_subprocess）同口径：登记全局
+            # 子进程表，主进程退出时整树清理；超时按进程树杀，避免 Windows
+            # 上残留 JVM 孤儿进程继续占用 Oracle 会话/监听连接。
+            from modules.core.proc_registry import (
+                register_proc, unregister_proc, kill_process_tree)
+        except ImportError:
+            register_proc = unregister_proc = kill_process_tree = None
         try:
             with os.fdopen(_in_fd, 'w', encoding='utf-8') as f:
                 json.dump(payload, f, ensure_ascii=True)
@@ -695,15 +704,28 @@ class MonitorEngine:
                     open(_out_path, 'w', encoding='utf-8', errors='replace') as fout:
                 proc = _sp.Popen(cmd, stdin=fin, stdout=fout, stderr=_sp.STDOUT,
                                  env=env, cwd=str(PROJECT_ROOT), **kw)
+                if register_proc is not None:
+                    try:
+                        register_proc(proc)
+                    except Exception:
+                        pass
                 try:
                     rc = proc.wait(timeout=timeout or JDBC_BATCH_TIMEOUT)
                 except _sp.TimeoutExpired:
-                    try:
-                        proc.kill()
-                    except Exception:
-                        pass
+                    if kill_process_tree is not None:
+                        kill_process_tree(proc)
+                    else:
+                        try:
+                            proc.kill()
+                        except Exception:
+                            pass
                     raise RuntimeError('JDBC 采集子进程超时（%ds）'
                                        % (timeout or JDBC_BATCH_TIMEOUT))
+                except BaseException:
+                    # Ctrl+C / 线程中止等异常路径同样整树清理，杜绝 JVM 残留
+                    if kill_process_tree is not None:
+                        kill_process_tree(proc)
+                    raise
 
             # 解析输出：最后一个以 { 开头的行是结构化结果
             result = None
@@ -750,6 +772,11 @@ class MonitorEngine:
                     jdbc_negative_record(iid, sig, s, None, ok=True)
             return res
         finally:
+            if unregister_proc is not None and proc is not None:
+                try:
+                    unregister_proc(proc)
+                except Exception:
+                    pass
             for p in (_in_path, _out_path):
                 try:
                     os.remove(p)

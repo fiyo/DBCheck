@@ -27781,7 +27781,7 @@ function renderMonitorCharts() {
   const latest = (hist[hist.length - 1].metrics) || {};
   let reason = i18n('webui.home_monitor_tcp_only');
   if (latest.status === 'cooldown') reason = i18n('webui.home_monitor_cooldown_reason');
-  else if (latest.error) reason = i18n('webui.home_monitor_deep_fail') + String(latest.error).slice(0, 56);
+  else if (latest.error) reason = i18n('webui.home_monitor_deep_fail') + String(latest.error).slice(0, 260);
   else if (latest.available === false) reason = i18n('webui.home_monitor_port_unreachable');
   const rateColor = ratePct >= 90 ? '#00C8A0' : (ratePct >= 60 ? '#d29922' : '#EF4444');
   const diagOpt = {
@@ -27799,10 +27799,13 @@ function renderMonitorCharts() {
     }],
     graphic: [{
       type: 'text', left: 'center', top: '75%',
-      style: { text: reason, fill: MUT, fontSize: 10, textAlign: 'center', width: 230 }
+      style: { text: reason, fill: MUT, fontSize: 10, textAlign: 'center', width: 230,
+               overflow: 'break' }
     }]
   };
   ensureMonChart('conn', 'echart-mon-conn').setOption(diagOpt, { notMerge: true });
+  const connBox = document.getElementById('echart-mon-conn');
+  if (connBox) connBox.title = latest.error ? i18n('webui.home_monitor_deep_fail') + String(latest.error) : '';
 
   // 3) 延迟图：非深采实例没有深采指标时才走到这里，隧道实例同样显示建连耗时
   const lat = pick(['latency_ms'], '#EF4444');
