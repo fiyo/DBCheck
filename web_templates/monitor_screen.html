@@ -792,7 +792,8 @@
     flex-direction: column; overflow: hidden;
   }
   #detail-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  #detail h4 { font-size: 14px; color: var(--accent); font-weight: 600; margin: 0 44px 8px 0; }
+  #detail h4 { font-size: 14px; color: var(--accent); font-weight: 600; margin: 0 44px 2px 0; }
+  #detail .dsub { font-size: 11px; color: var(--tx2); margin: 0 44px 8px 0; font-variant-numeric: tabular-nums; }
   #detail .close {
     position: absolute; right: 12px; top: 10px; background: none; border: none;
     color: var(--tx2); font-size: 15px; cursor: pointer; z-index: 2;
@@ -1674,6 +1675,17 @@ function isNoSQL(t){
 }
 function renderDetail(node, detail){
   var h = '<h4>' + esc(node ? node.name : detailIid) + '</h4>';
+  // 连接身份：排查「大屏表空间与客户端查询不一致」时，第一眼确认连的是
+  // 哪台主机/端口、哪个 SERVICE_NAME 或 SID（CDB$ROOT vs PDB 常见坑）。
+  if (node && node.host) {
+    var bits = [node.host + (node.port ? ':' + node.port : '')];
+    if (String(node.db_type || '').toLowerCase().indexOf('oracle') >= 0) {
+      if (node.connect_service) bits.push((node.use_sid ? 'SID=' : 'SERVICE=') + node.connect_service);
+      if (node.sysdba) bits.push('SYSDBA');
+      if (node.custom_jdbc_url) bits.push('自定义 JDBC URL');
+    }
+    h += '<div class="dsub">' + esc(bits.join(' · ')) + '</div>';
+  }
   h += '<div class="dtabs">'
      + dtabBtn('overview', node) + dtabBtn('conn', node) + dtabBtn('slow', node) + dtabBtn('tbs', node) + '</div>';
   h += '<div class="dtab-body" id="dtab-body">' + renderTab(detailTab, node, detail) + '</div>';
@@ -5269,7 +5281,11 @@ var VR = (function(){
     // 标签可悬停/点击：悬停显示完整实例名称（title + 悬停卡），点击下钻详情。
     // 容器 #vr-labels 为 pointer-events:none，仅标签本体接收事件，不挡画布拖拽。
     el.style.pointerEvents = 'auto';
-    el.title = (n.name || n.id) + ' · ' + (FAMILY[dbFamily(n.db_type)] || FAMILY.other).label +
+    // 可见标签保持短名（加 IP:端口会拉宽标签、降低避让后的显示率）；
+    // 地址放进 title 与悬停卡，鼠标悬停即可查看 host:port。
+    var addr = n.host ? (n.host + (n.port ? ':' + n.port : '')) : '';
+    el.title = (n.name || n.id) + (addr ? ' · ' + addr : '') + ' · ' +
+               (FAMILY[dbFamily(n.db_type)] || FAMILY.other).label +
                ' · ' + statusLabel(vrStatus(n));
     el.__n = nm; el.__q = q;
     labelLayer.appendChild(el);

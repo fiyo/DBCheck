@@ -27516,6 +27516,8 @@ async function _fetchMonitorInstances() {
         instance_id: i.id || i.instance_id,
         name: i.name,
         db_type: i.db_type,
+        host: i.host,
+        port: i.port,
         group: i.group || groupMap[i.id || i.instance_id] || 'development',
         available: undefined,
         latency_ms: undefined,
@@ -27564,7 +27566,12 @@ async function loadMonitorSummary() {
       if (!bucket || !bucket.length) return;
       opts += '<optgroup label="' + escHtml(groupLabelText(g)) + '">' +
         bucket.map(function (i) {
-          return '<option value="' + i.instance_id + '">' + (i.name || i.instance_id) + ' (' + (i.db_type || '') + ')</option>';
+          // 数据源同名时靠 IP:端口区分：下拉显示「名称 (IP:端口 · 类型)」，
+          // 无 host 时退回原「名称 (类型)」格式。
+          var addr = i.host ? String(i.host) + (i.port ? ':' + i.port : '') : '';
+          var meta = [addr, i.db_type || ''].filter(Boolean).join(' · ');
+          return '<option value="' + escHtml(i.instance_id) + '">' + escHtml(i.name || i.instance_id) +
+                 (meta ? ' (' + escHtml(meta) + ')' : '') + '</option>';
         }).join('') + '</optgroup>';
     });
     sel.innerHTML = opts;

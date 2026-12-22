@@ -798,6 +798,8 @@ def api_pro_metrics_summary():
                 'instance_id': iid,
                 'name': inst.get('name'),
                 'db_type': inst.get('db_type'),
+                'host': inst.get('host'),
+                'port': inst.get('port'),
                 'available': latest.get('available'),
                 'latency_ms': latest.get('latency_ms'),
                 'status': latest.get('status'),
