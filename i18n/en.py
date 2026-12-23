@@ -3108,6 +3108,7 @@ EN = {
     "webui.screen_d_repl": "Replication Lag",
     "webui.screen_d_tbs": "Lowest TBS Free",
     "webui.screen_d_cap": "Lowest Cap Free",
+    "webui.screen_d_tbs_used": "Largest used (MB)",
     "webui.screen_d_cache": "Cache Hit Ratio",
     "monitor.slow_title": "Real-time Slow Queries",
     "monitor.slow_desc": "Periodically fetch Top SQL from data sources, sorted by execution time",

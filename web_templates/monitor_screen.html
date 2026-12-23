@@ -1649,6 +1649,10 @@ function dbLogoHtml(t){
          '<span style="display:none;font-size:13px">' + emo + '</span>';
 }
 function fmt(n, unit){ return (n === null || n === undefined) ? '–' : n + (unit || ''); }
+// 数值归一（空串/非数字 → null）：全局详情概览与 VR 悬停卡/高度指标共用，
+// 不可定义在 VR 模块闭包内，否则无 free_pct 的库（MySQL/SQLServer/HaloDB 等）
+// 在 overviewHtml 的「已用最大(MB)」回落分支会抛 ReferenceError，详情面板卡在上一个实例。
+function numOrNull(v){ var x = Number(v); return isFinite(x) ? x : null; }
 var detailIid = null, detailTab = 'overview', detailCache = {};
 function openDetailById(iid, tab){
   if (!iid) return;
@@ -1743,13 +1747,21 @@ function renderTab(tab, node, detail){
     var tbs = (node && node.tbs) ? node.tbs : (detail && detail.info ? detail.info.tbs : null);
     if (st === 'pending' && (!tbs || !tbs.length)) return '<div class="dempty">' + esc(S.dt_conn_pending) + '</div>';
     if (!tbs || !tbs.length) return '<div class="dempty">–</div>';
+    var hasFree = tbs.some(function(t){ return t.free_pct !== null && t.free_pct !== undefined; });
+    if (!hasFree){
+      // MySQL/PG/ClickHouse 等库无「表空间配额」概念，只采到已用 MB：
+      // 不展示两列全空的 free_mb / free_pct，表头改为「已用最大(MB)」避免误读为总容量。
+      return rowsTableHtml(
+        tbs.map(function(t){ return { name: t.name, total_mb: t.total_mb }; }),
+        { total_mb: S.d_tbs_used || '已用最大(MB)' });
+    }
     return rowsTableHtml(tbs.map(function(t){
       return { name: t.name, total_mb: t.total_mb, free_mb: t.free_mb, free_pct: t.free_pct };
     }));
   }
   return '';
 }
-function rowsTableHtml(rows){
+function rowsTableHtml(rows, headerMap){
   if (!rows || !rows.length) return '<div class="dempty">–</div>';
   var cols = [], seen = {};
   rows.forEach(function(r){ Object.keys(r).forEach(function(k){ if (!seen[k]){ seen[k] = 1; cols.push(k); } }); });
@@ -1759,7 +1771,7 @@ function rowsTableHtml(rows){
     if (ai >= 0 && bi < 0) return 1; if (ai < 0 && bi >= 0) return -1; return 0;
   });
   var h = '<table class="dtable"><thead><tr>';
-  cols.forEach(function(c){ h += '<th>' + esc(c) + '</th>'; });
+  cols.forEach(function(c){ h += '<th>' + esc((headerMap && headerMap[c]) || c) + '</th>'; });
   h += '</tr></thead><tbody>';
   rows.forEach(function(r){
     h += '<tr>';
@@ -3184,9 +3196,22 @@ function overviewHtml(n){
   if (!n) return '<div class="dempty">' + esc(S.dt_loading) + '</div>';
   var st = { ok: S.st_ok, warn: S.st_warn, crit: S.st_crit, down: S.st_down,
              pending: S.st_pending, unsupported: S.st_unsupported }[n.status];
+  // 无 free_pct 的库回落显示「已用最大(MB)」，与悬停卡 / 容量 tab 同口径
+  var tbsLabel = isNoSQL(n.db_type) ? S.d_cap : S.d_tbs;
+  var tbsVal = n.tbs_free_pct !== null && n.tbs_free_pct !== undefined
+    ? n.tbs_free_pct + '%' : '–';
+  if (tbsVal === '–'){
+    var mxTbs = null;
+    (n.tbs || []).forEach(function(t){
+      var v = numOrNull(t.total_mb);
+      if (v !== null && (mxTbs === null || v > mxTbs)) mxTbs = v;
+    });
+    if (mxTbs !== null){ tbsLabel = S.d_tbs_used || '已用最大(MB)'; tbsVal = mxTbs; }
+  }
   var rows = [
     [S.d_status, '<span style="color:' + statusColor(n.status) + '">' + st + '</span>'],
     [S.d_type, dbLogoHtml(n.db_type) + ' ' + esc(n.db_type) + ' / ' + esc(groupLabelText(n.group))],
+    [S.vr_tip_version || '版本', n.version ? esc(n.version) : '–'],
     [S.d_addr, esc(n.host) + ':' + esc(n.port)],
     [S.ssh, (n.ssh && n.ssh.enabled) ? esc(n.ssh.host) + ':' + esc(n.ssh.port) + ' (' + esc(n.ssh.user) + ')' : '–'],
     [S.d_conn, n.conn ? n.conn.total + ' / ' + n.conn.max_conn : '–'],
@@ -3196,7 +3221,7 @@ function overviewHtml(n){
     [S.d_slowq, fmt(n.slowq)],
     [S.d_locks, fmt(n.lock_waits)],
     [S.d_repl, n.repl_lag_s !== null && n.repl_lag_s !== undefined ? n.repl_lag_s + 's' : '–'],
-    [(isNoSQL(n.db_type) ? S.d_cap : S.d_tbs), n.tbs_free_pct !== null && n.tbs_free_pct !== undefined ? n.tbs_free_pct + '%' : '–'],
+    [tbsLabel, tbsVal],
     [S.d_cache, fmt(n.cache_hit_pct, '%')],
   ];
   var h = '';
@@ -4697,7 +4722,6 @@ var VR = (function(){
   /* ── 建筑高度指标：只列真实采集到的指标，缺数据用最小高度（不造数）──
      log=计数/速率类（P95 基准 + log1p 压缩 + 封顶，避免低负载虚高/单点尖峰带偏）；
      pct=百分比类（0~100 线性） */
-  function numOrNull(v){ var x = Number(v); return isFinite(x) ? x : null; }
   var METRICS = [
     { key:'qps',       name:function(){ return S.vr_m_qps || 'QPS'; },        unit:'',  kind:'log',
       get:function(n){ return numOrNull(n.qps); } },
@@ -5086,6 +5110,18 @@ var VR = (function(){
     if (typeof v === 'number' && !isFinite(v)) return 'N/A';
     return v + (suffix || '');
   }
+  function tbsTipRow(n){
+    if (n.tbs_free_pct !== null && n.tbs_free_pct !== undefined)
+      return [isNoSQL(n.db_type) ? (S.node_cap || '容量余') : (S.node_tbs || '表空间余'),
+              n.tbs_free_pct + '%'];
+    var mx = null;
+    (n.tbs || []).forEach(function(t){
+      var v = numOrNull(t.total_mb);
+      if (v !== null && (mx === null || v > mx)) mx = v;
+    });
+    if (mx !== null) return [S.d_tbs_used || '已用最大(MB)', mx];
+    return [S.node_tbs || '表空间', 'N/A'];
+  }
   function showTip(b, e){
     cancelTipHide();
     var tip = byId('vr-tip'), n = b.node;
@@ -5097,6 +5133,7 @@ var VR = (function(){
     // 宿主资源真实失败原因（后端 _collect_host 写入 host_error，经 host_res 透出）。
     // CPU/MEM 为 N/A 时展示，避免用户误以为是渲染 bug 或"没数据"。
     var hostErr = host.host_error || '';
+    var tbsTip = tbsTipRow(n);
     var row = function(k, v, mono){
       return '<div class="vr"><span class="k">' + esc(k) + '</span><span class="v' +
              (mono ? ' mono' : '') + '">' + esc(v) + '</span></div>';
@@ -5138,7 +5175,7 @@ var VR = (function(){
         row(S.d_active || '活动连接', tipVal(conn.active) + (conn.max_conn != null ? ' / ' + conn.max_conn : '')) +
         row(S.d_locks || '锁等待', tipVal(n.lock_waits)) +
         row(S.d_slowq || '慢查询', tipVal(n.slowq)) +
-        row(S.node_tbs || '表空间', tipVal(n.tbs_free_pct, '%')) +
+        row(tbsTip[0], tbsTip[1], true) +
         row('CPU', tipVal(host.host_cpu, '%')) +
         row('MEM', tipVal(host.host_mem, '%')) +
         row(S.vr_tip_last_ts || '最后采集', lastTs, true) +

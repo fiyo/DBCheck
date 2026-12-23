@@ -548,6 +548,15 @@ class MonitorEngine:
             fam_sqls = SCREEN_SQLS.get(db_type) or {}
             for s in fam_sqls.values():
                 _add(s)
+            # 数据库版本 SQL：JDBC 批量子进程只执行本白名单内的 SQL，若不带版本
+            # SQL，大屏 _get_version() 会报「该类型批量采集未覆盖此 SQL」，导致
+            # oracle_jdbc / sqlserver_jdbc / pg / db2 / gbase 等版本永远 N/A。
+            # 隔离类型（uxdb_jdbc）仍走上面的深采 SQL 白名单，不引入通用模板。
+            try:
+                from modules.monitor.screen_metrics import VERSION_SQLS, db_family
+                _add(VERSION_SQLS.get(db_family(raw_type or db_type)))
+            except Exception:
+                pass
         # 首页深采 SQL：让 oracle_jdbc / uxdb_jdbc 的一轮采集只用**一次**
         # 批量子进程，首页指标由统一采集器从批量结果投影，不再单独 spawn
         # jdbc_metrics_cli（详见 unified_collector.BatchResultConnection）。

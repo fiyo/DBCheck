@@ -7071,7 +7071,7 @@ def monitor_screen_page():
              'ticker_label', 'ticker_empty', 'running', 'stopped',
              'instances', 'fold_tip', 'total_n', 'n_hosts',
              'd_status', 'd_type', 'd_addr', 'd_conn', 'd_active', 'd_util', 'd_qps',
-             'd_slowq', 'd_locks', 'd_repl', 'd_tbs', 'd_cap', 'd_cache',
+             'd_slowq', 'd_locks', 'd_repl', 'd_tbs', 'd_cap', 'd_tbs_used', 'd_cache',
              'hint_vss', 'hint_stat', 'ssh', 'err_title',
              'th_title', 'th_conn_util', 'th_tbs_free', 'th_repl_lag', 'th_locks',
              'th_warn', 'th_crit', 'th_save', 'th_reset', 'th_saved', 'th_btn', 'th_tip',

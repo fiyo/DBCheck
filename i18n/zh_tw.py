@@ -3758,6 +3758,7 @@ ZH_TW.update({
     "webui.screen_dt_slow_nosql": "該類型未採集到慢查詢明細（MongoDB 需開啟 profiler；Redis 已展示 SLOWLOG）",
     "webui.screen_node_cap": "容量餘",
     "webui.screen_d_cap": "容量最危",
+    "webui.screen_d_tbs_used": "已用最大(MB)",
     "webui.screen_tbs_cap_top": "容量 Top 10",
     "webui.screen_dt_conn_empty": "已連線成功，目前無其它活躍連線（僅監控自身連線）",
     "webui.screen_dt_no_slow": "暫無慢查詢"

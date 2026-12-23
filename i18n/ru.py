@@ -3339,6 +3339,7 @@ RU.update({
     "webui.screen_dt_slow_nosql": "Нет детализации медленных запросов по инструкциям (MongoDB требует profiler; Redis показывает SLOWLOG)",
     "webui.screen_node_cap": "Своб. объём",
     "webui.screen_d_cap": "Низший объём",
+    "webui.screen_d_tbs_used": "Макс. использование (МБ)",
     "webui.screen_tbs_cap_top": "Объём Top 10",
     "webui.screen_dt_conn_empty": "Подключено, но нет других активных сессий (только подключение мониторинга)",
     "webui.screen_dt_no_slow": "Нет медленных запросов"

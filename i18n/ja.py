@@ -3389,6 +3389,7 @@ JA.update({
     "webui.screen_dt_slow_nosql": "この種類では低速クエリの詳細を取得していません（MongoDB は profiler の有効化が必要、Redis は SLOWLOG を表示）",
     "webui.screen_node_cap": "容量空き",
     "webui.screen_d_cap": "容量最低",
+    "webui.screen_d_tbs_used": "最大使用量(MB)",
     "webui.screen_tbs_cap_top": "容量 Top 10",
     "webui.screen_dt_conn_empty": "接続に成功しましたが、他にアクティブなセッションはありません（監視接続のみ）",
     "webui.screen_dt_no_slow": "低速クエリはありません"

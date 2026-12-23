@@ -3138,6 +3138,7 @@ ZI = {
     "webui.screen_d_repl": "复制延迟",
     "webui.screen_d_tbs": "表空间最危",
     "webui.screen_d_cap": "容量最危",
+    "webui.screen_d_tbs_used": "已用最大(MB)",
     "webui.screen_d_cache": "缓存命中率",
     "monitor.slow_title": "实时慢查询",
     "monitor.slow_desc": "定时拉取各数据源 Top SQL，按耗时排序展示",

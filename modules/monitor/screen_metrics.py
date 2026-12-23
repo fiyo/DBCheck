@@ -228,9 +228,14 @@ SQLSERVER_LOCKS_SQL = (
     "SELECT count(*) AS n FROM sys.dm_exec_requests WHERE blocking_session_id <> 0"
 )
 
+# SQL Server 文件有 max_size 上限（单位 8KB 页，-1 表示无上限/随磁盘增长）：
+# 仅当该文件组所有文件都有明确上限时给出 max_mb，再由 _sqlserver_tbs_row 算
+# 「剩余可扩展 MB / 百分比」；含无上限文件时 max_mb=NULL，前端回落为已用最大容量。
 SQLSERVER_TBS_SQL = (
     "SELECT TOP 10 name AS name, "
-    "ROUND(SUM(CAST(size AS BIGINT) * 8 / 1024.0), 1) AS total_mb "
+    "ROUND(SUM(CAST(size AS BIGINT) * 8 / 1024.0), 1) AS total_mb, "
+    "CASE WHEN SUM(CASE WHEN max_size <= 0 THEN 1 ELSE 0 END) > 0 THEN NULL "
+    "     ELSE ROUND(SUM(CAST(max_size AS BIGINT) * 8 / 1024.0), 1) END AS max_mb "
     "FROM sys.master_files GROUP BY name ORDER BY total_mb DESC"
 )
 
@@ -371,6 +376,32 @@ SCREEN_SQLS = {
                    'repl': CLICKHOUSE_REPL_SQL, 'locks': CLICKHOUSE_LOCKS_SQL},
 }
 
+# 数据库版本查询（与 SCREEN_SQLS 分开：版本一次采到即缓存，不每 15s 重复下发；
+# 复用统一采集器本轮已建连接，口径与各 main_*.py 的 connect() 一致）。
+VERSION_SQLS = {
+    'mysql': "SELECT VERSION() AS version",
+    'pg': "SELECT version() AS version",
+    'oracle': "SELECT version FROM v$instance",
+    'sqlserver': "SELECT @@VERSION AS version",
+    'dm': "SELECT banner AS version FROM v$version WHERE ROWNUM = 1",
+    'db2': "SELECT service_level AS version FROM sysibmadm.env_inst_info",
+    'clickhouse': "SELECT version() AS version",
+    'gbase': "SELECT dbinfo('version','full') AS version FROM systables WHERE tabid = 1",
+}
+
+
+def _clean_version(v):
+    """把版本串压成一行短文本（去掉 PG 的编译信息、SQL Server 的多行版权）。"""
+    s = str(v or '').strip()
+    if not s:
+        return None
+    s = s.splitlines()[0].strip()
+    for sep in (' on ', ' compiled by ', ' (Build '):
+        i = s.find(sep)
+        if i > 0:
+            s = s[:i].strip()
+    return s[:120] or None
+
 
 # ═══════════════════════════════════════════════════════════
 #  数值解析小工具
@@ -406,6 +437,27 @@ def _tbs_free_pct(total_mb, max_mb, free_mb):
     if total_mb and total_mb > 0:
         return round(free_mb / total_mb * 100, 1)
     return None
+
+
+def _sqlserver_tbs_row(r):
+    """SQL Server 文件剩余率：只用「全部文件都有 max_size 上限」的 max_mb。
+
+    total_mb 是当前已分配文件大小；max_mb 为上限时，剩余到上限的空间 =
+    max_mb - total_mb。无上限（max_mb 为 None）时 free_mb/free_pct 均留 None，
+    由前端回落显示「已用最大(MB)」，不硬造百分比。
+    """
+    total = _num(_find_key(r, 'total_mb'))
+    mx = _find_key(r, 'max_mb')
+    max_mb = _num(mx) if mx is not None else None
+    free_mb = round(max_mb - total, 1) if (max_mb and max_mb > total) else None
+    free_pct = _tbs_free_pct(total, max_mb, 0) if (max_mb and max_mb > 0) else None
+    return {
+        'name': _find_key(r, 'name'),
+        'total_mb': total,
+        'max_mb': max_mb,
+        'free_mb': free_mb,
+        'free_pct': free_pct,
+    }
 
 
 def _find_key(row, *keywords):
@@ -737,9 +789,7 @@ def collect_extra(engine, instance_id, db_type):
         }
         tbs = q('tbs')
         if tbs:
-            extras['tbs'] = [
-                {'name': _find_key(r, 'name'), 'total_mb': _num(_find_key(r, 'total_mb')),
-                 'free_mb': None, 'free_pct': None} for r in tbs]
+            extras['tbs'] = [_sqlserver_tbs_row(r) for r in tbs]
         locks = q('locks')
         if locks:
             extras['lock_waits'] = int(_num(_scalar(locks)))
@@ -869,7 +919,36 @@ class ScreenCollector:
     def __init__(self):
         self._lock = threading.Lock()
         self._thread = None
+        self._version_cache = {}   # (iid, db_type, host, port) → 数据库版本串（一次采到即缓存）
+        self._version_err_logged = set()
         self._load_thresholds()
+
+    def _get_version(self, engine, iid, db_type, host='', port=''):
+        """查询并缓存实例数据库版本；复用本轮已建连接，不额外建连。
+
+        缓存键含地址与类型，实例改连到另一台库后不会因为旧缓存显示错版本。
+        """
+        key = (iid, db_type, host, port)
+        if key in self._version_cache:
+            return self._version_cache[key]
+        sql = VERSION_SQLS.get(db_family(db_type))
+        if not sql:
+            return None
+        try:
+            rows = engine.run_query(iid, sql)
+        except Exception as e:
+            # 版本查询失败不再静默吞掉（同一实例+同一原因只打一次，避免每 15s 刷屏）
+            sig = key + (type(e).__name__, str(e)[:160])
+            if sig not in self._version_err_logged:
+                self._version_err_logged.add(sig)
+                print('[screen] version 查询失败 %s: %s' % (iid, e), flush=True)
+            return None
+        if not rows:
+            return None
+        ver = _clean_version(_find_key(rows[0], 'version'))
+        if ver:
+            self._version_cache[key] = ver
+        return ver
 
     @staticmethod
     def _store():
@@ -1078,6 +1157,7 @@ class ScreenCollector:
             'id': iid,  # 告警状态机按 id 跟踪实例（update() 无 id 的快照会被跳过）
             'name': inst.get('name', iid),
             'db_type': db_type,
+            'version': None,
             'group': inst.get('group') or 'development',
             'host': inst.get('host', ''),
             'port': inst.get('port', ''),
@@ -1213,6 +1293,13 @@ class ScreenCollector:
         except Exception as e:
             print('[screen] extra 采集失败 %s: %s' % (snap['label'], e), flush=True)
 
+        # 2.5) 数据库版本：复用本轮已建连接，一次采到即缓存（不每 15s 重复下发）
+        try:
+            snap['version'] = self._get_version(
+                engine, iid, db_type, inst.get('host', ''), inst.get('port', ''))
+        except Exception as e:
+            print('[screen] version 采集失败 %s: %s' % (snap['label'], e), flush=True)
+
         # 3) 状态判定（pending = 本轮未探活成功，不参与阈值派生，留给下一轮落定）
         # unsupported（无采集模板的能力缺失）同样不得进入阈值派生——
         # conn/tbs 全空会被 _derive_status 派生成 ok 假绿（OB 漏注册模板期间实测）。
@@ -1250,6 +1337,7 @@ class ScreenCollector:
             'id': iid,
             'name': inst.get('name', iid),
             'db_type': db_type,
+            'version': None,
             'group': inst.get('group') or 'development',
             'host': inst.get('host', ''),
             'port': inst.get('port', ''),
@@ -1502,6 +1590,7 @@ def _build_nodes(snap):
                 worst_tbs = fp
         nodes.append({
             'id': iid, 'name': s['name'], 'db_type': s['db_type'],
+            'version': s.get('version'),
             'group': s['group'], 'host': s['host'], 'port': s['port'],
             'connect_service': s.get('connect_service') or '',
             'use_sid': bool(s.get('use_sid')),
@@ -1718,6 +1807,7 @@ def _node_from_history_sample(s):
         spark = []
     return {
         'id': s['iid'], 'name': s['iid'], 'db_type': s.get('db_type'),
+        'version': None,
         'group': s.get('grp'), 'host': '', 'port': '', 'label': s['iid'],
         'status': s.get('status'), 'err': None,
         'conn': conn, 'slowq': s.get('slowq', 0),
@@ -1760,7 +1850,7 @@ def build_history_overview(from_ts, to_ts, at_ts, group=None):
         s0 = live.get(n['id'])
         if not s0:
             continue   # 实例已删除：回退为 iid 展示
-        for k in ('name', 'label', 'host', 'port', 'group', 'ssh'):
+        for k in ('name', 'label', 'host', 'port', 'group', 'ssh', 'version'):
             v = s0.get(k)
             if v not in (None, ''):
                 n[k] = v

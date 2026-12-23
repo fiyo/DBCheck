@@ -3337,6 +3337,7 @@ KO.update({
     "webui.screen_dt_slow_nosql": "이 유형은 느린 쿼리 상세를 수집하지 않음(MongoDB는 profiler 필요, Redis는 SLOWLOG 표시)",
     "webui.screen_node_cap": "용량 여유",
     "webui.screen_d_cap": "용량 최저",
+    "webui.screen_d_tbs_used": "최대 사용량(MB)",
     "webui.screen_tbs_cap_top": "용량 Top 10",
     "webui.screen_dt_conn_empty": "연결 성공, 단 다른 활성 세션 없음(모니터링 연결만)",
     "webui.screen_dt_no_slow": "느린 쿼리 없음"

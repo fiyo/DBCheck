@@ -3339,6 +3339,7 @@ DE.update({
     "webui.screen_dt_slow_nosql": "Keine langsamen Abfragen pro Anweisung (MongoDB benötigt Profiler; Redis zeigt SLOWLOG)",
     "webui.screen_node_cap": "Kap. frei",
     "webui.screen_d_cap": "Niedrigste Kap.",
+    "webui.screen_d_tbs_used": "Größte Nutzung (MB)",
     "webui.screen_tbs_cap_top": "Kapazität Top 10",
     "webui.screen_dt_conn_empty": "Verbunden, aber keine weiteren aktiven Sitzungen (nur die Überwachungsverbindung)",
     "webui.screen_dt_no_slow": "Keine langsamen Abfragen"
