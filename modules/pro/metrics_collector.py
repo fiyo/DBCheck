@@ -724,6 +724,8 @@ class MetricsCollector:
         try:
             if db_type in ('mysql', 'tidb'):
                 return self._collect_mysql(conn)
+            if db_type == 'starrocks':
+                return self._collect_starrocks(conn)
             if db_type == 'oceanbase':
                 return self._collect_oceanbase(conn)
             if db_type in ('postgresql', 'pg', 'ivorysql', 'kingbase', 'halodb', 'vastbase'):
@@ -762,6 +764,27 @@ class MetricsCollector:
                 sbm = sd.get('seconds_behind_master')
                 if sbm is not None and str(sbm).upper() != 'NONE':
                     m['seconds_behind_master'] = _to_num(sbm)
+        except Exception:
+            pass
+        return m
+
+    def _collect_starrocks(self, conn) -> dict:
+        """StarRocks FE 深采：SHOW PROCESSLIST 统计当前连接与活跃查询。
+
+        StarRocks 不提供 MySQL 的 SHOW GLOBAL STATUS 计数器，不能套用
+        _collect_mysql；仅采集连接维度，避免深采报错或首页误判深采失败。
+        """
+        m = {}
+        try:
+            cur = conn.cursor()
+            cur.execute("SHOW PROCESSLIST")
+            rows = cur.fetchall()
+            cols = [str(c[0]).lower() for c in (cur.description or [])]
+            if rows and cols:
+                recs = [dict(zip(cols, r)) for r in rows]
+                m['threads_connected'] = len(recs)
+                m['active_sessions'] = sum(
+                    1 for r in recs if str(r.get('command') or '').lower() != 'sleep')
         except Exception:
             pass
         return m

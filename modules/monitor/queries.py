@@ -75,6 +75,58 @@ ORDER BY time DESC
 LIMIT 30
 """
 
+# StarRocks（FE MySQL 协议端口默认 9030）：不提供 MySQL 的
+# information_schema.processlist 与 performance_schema.events_statements_summary_by_digest，
+# 官方连接/查询视图是 SHOW PROCESSLIST。统一走 SHOW PROCESSLIST，再由
+# normalize_starrocks_rows() 归一为首页/大屏通用列名，避免对库端下发不存在的系统表。
+STARROCKS_PROCESSLIST_SQL = "SHOW PROCESSLIST"
+
+
+def normalize_starrocks_rows(rows, for_slow=False):
+    """把 StarRocks ``SHOW PROCESSLIST`` 结果归一为 MySQL 模板同款字段。
+
+    SHOW PROCESSLIST 返回列：Id / User / Host / Db / Command /
+    ConnectionStartTime / Time / State / Info / IsPending / ...（_execute_rows
+    已把列名转为小写）。慢查询视图取当前正在执行的非 Sleep 语句；连接视图
+    保留会话维度并把 Command=Sleep 映射成 state=Sleeping 以复用 idle 统计。
+    """
+    out = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        info = r.get('info') or ''
+        command = str(r.get('command') or '')
+        try:
+            sec = float(r.get('time')) if r.get('time') is not None else 0.0
+        except (TypeError, ValueError):
+            sec = 0.0
+        if for_slow:
+            if not info or command.lower() == 'sleep':
+                continue
+            out.append({
+                'sql_text': str(info)[:200],
+                'avg_time_s': round(sec, 3),
+                'max_time_s': round(sec, 3),
+                'exec_count': 1,
+                'total_time_s': round(sec, 3),
+                'schema_name': r.get('db') or '',
+                'digest': '%s_%s' % (r.get('id'), r.get('time')),
+            })
+        else:
+            state = r.get('state') or ''
+            if command.lower() == 'sleep':
+                state = 'Sleeping'
+            out.append({
+                'username': r.get('user') or '',
+                'database_name': r.get('db') or '',
+                'command': command,
+                'duration_h': round(sec / 3600, 1),
+                'state': state,
+                'current_sql': str(info)[:200] if info else None,
+                'time': sec,
+            })
+    return out
+
 # ═══════════════════════════════════════════════════════════════
 # PostgreSQL / IvorySQL
 # ═══════════════════════════════════════════════════════════════
@@ -543,8 +595,8 @@ SLOW_QUERY_TEMPLATES = {
     'highgo': PG_SLOW_QUERY_SQL,      # 瀚高 highgo（与 hgdb 同源，独立品牌键）
     'opengauss': PG_SLOW_QUERY_SQL,   # openGauss（PG 兼容）
     'greenplum': PG_SLOW_QUERY_SQL,   # Greenplum（PG 兼容）
-    # ── MySQL 线协议衍生库：performance_schema + processlist fallback，统一复用 MySQL 慢查询 SQL ──
-    'starrocks': MYSQL_SLOW_QUERY_SQL,  # StarRocks（MySQL 协议）
+    # ── MySQL 线协议衍生库：performance_schema + processlist fallback（StarRocks 无 performance_schema，单列 SHOW PROCESSLIST）──
+    'starrocks': STARROCKS_PROCESSLIST_SQL,  # StarRocks 无 performance_schema，用 SHOW PROCESSLIST
     'doris': MYSQL_SLOW_QUERY_SQL,      # Apache Doris（MySQL 协议）
 }
 
@@ -570,7 +622,7 @@ SLOW_QUERY_FALLBACK_TEMPLATES = {
     'opengauss': PG_SLOW_QUERY_FALLBACK_SQL,
     'greenplum': PG_SLOW_QUERY_FALLBACK_SQL,
     # MySQL 线协议衍生库：performance_schema 不可用时用 processlist fallback
-    'starrocks': MYSQL_SLOW_QUERY_FALLBACK_SQL,
+    'starrocks': STARROCKS_PROCESSLIST_SQL,
     'doris': MYSQL_SLOW_QUERY_FALLBACK_SQL,
 }
 
@@ -602,8 +654,8 @@ CONNECTION_TEMPLATES = {
     'greenplum': PG_CONNECTION_SQL,  # Greenplum（PG 兼容）
     'halodb': PG_CONNECTION_SQL,     # HaloDB 羲和（PG 兼容）
     'vastbase': PG_CONNECTION_SQL,   # Vastbase G100（openGauss 内核，PG 兼容）
-    # ── MySQL 线协议衍生库：information_schema.processlist 通用 ──
-    'starrocks': MYSQL_CONNECTION_SQL,  # StarRocks（MySQL 协议）
+    # ── MySQL 线协议衍生库：information_schema.processlist 通用（StarRocks 改用 SHOW PROCESSLIST）──
+    'starrocks': STARROCKS_PROCESSLIST_SQL,  # StarRocks 无 information_schema.processlist
     'doris': MYSQL_CONNECTION_SQL,      # Apache Doris（MySQL 协议）
 }
 
@@ -654,6 +706,8 @@ MAX_CONN_QUERY_SQL = {
     'halodb': "SELECT setting::int AS max_conn FROM pg_settings WHERE name = 'max_connections'",
     'vastbase': "SELECT setting::int AS max_conn FROM pg_settings WHERE name = 'max_connections'",
     # MySQL 线协议衍生库：@@global.max_connections 通用
-    'starrocks': "SELECT @@global.max_connections AS max_conn",
+    # StarRocks 无该 MySQL 系统变量（最大连接数是 FE 配置 qe_max_connection，
+    # 只能通过 ADMIN SHOW FRONTEND CONFIG 查看），不发此 SQL，直接用
+    # MAX_CONNECTION_DEFAULTS['starrocks']=1024 兜底，避免刷 Unknown system variable。
     'doris': "SELECT @@global.max_connections AS max_conn",
 }

@@ -2354,7 +2354,13 @@ def _test_mysql_native(kind, host, port, user, password, database=None):
             _ver = _cur.fetchone()[0]
         return True, f'{kind} 连接成功（pymysql）：{_ver}'
     except Exception as e:  # noqa: BLE001 - 连接测试需把驱动原始错误回显给用户
-        return False, f'{kind} 连接失败（pymysql）：{e}'
+        msg = f'{kind} 连接失败（pymysql）：{e}'
+        # 2003 是 TCP 建连阶段超时（尚未到认证/选库），常见于客户端所在机器
+        # 与数据库网络不通、防火墙/白名单未放行、或需经 SSH 隧道访问。
+        if '(2003,' in str(e) and 'timed out' in str(e).lower():
+            msg += ('。TCP 建连超时：请确认运行 RaccoonX 的主机到该 host:port 可达'
+                    '（检查防火墙/安全组/白名单，或按需启用 SSH 隧道）')
+        return False, msg
     finally:
         if _conn is not None:
             try:
@@ -2387,6 +2393,14 @@ def test_oceanbase_connection(host, port, user, password, database=None, driver_
 def test_tidb_connection(host, port, user, password, database=None, driver_version=''):
     """测试 TiDB 连接（pymysql，与实时监控/大屏同口径）。"""
     return _test_mysql_native('TiDB', host, port, user, password, database)
+
+
+def test_starrocks_connection(host, port, user, password, database=None, driver_version=''):
+    """测试 StarRocks 连接（FE MySQL 协议端口默认 9030，pymysql 同口径）。
+
+    StarRocks 无 'mysql' 系统库：database 留空时不指定库，避免 1049。
+    """
+    return _test_mysql_native('StarRocks', host, port, user, password, database)
 
 def test_pg_connection(host, port, user, password, database='postgres', driver_version=''):
     """测试 PostgreSQL 连接（统一 JDBC 子进程隔离；JDBC 不可用回退 psycopg2）。
@@ -2833,6 +2847,15 @@ def _ct_mysql(data, flavor):
     """MySQL 连接测试：regular/pro 统一走 pymysql，与实时监控/大屏同驱动口径。"""
     ok, msg = test_mysql_connection(data['host'], data['port'], data['user'],
                                     data['password'], data.get('database'))
+    if flavor == 'pro':
+        return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
+    return {'ok': ok, 'msg': msg}
+
+
+def _ct_starrocks(data, flavor):
+    """StarRocks 连接测试：regular/pro 统一走 pymysql，与实时监控同口径。"""
+    ok, msg = test_starrocks_connection(data['host'], data['port'], data['user'],
+                                        data['password'], data.get('database'))
     if flavor == 'pro':
         return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
     return {'ok': ok, 'msg': msg}
@@ -4008,6 +4031,7 @@ register_connection_tester('oracle', _ct_oracle)
 register_connection_tester('dm', _ct_dm)
 register_connection_tester('sqlserver', _ct_sqlserver)
 register_connection_tester('tidb', _ct_tidb)
+register_connection_tester('starrocks', _ct_starrocks)
 register_connection_tester('yashandb', _ct_yashandb)
 register_connection_tester('gbase', _ct_gbase)
 register_connection_tester('redis', _ct_redis)

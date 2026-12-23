@@ -350,6 +350,10 @@ def _create_dbapi_connection(inst, host, port, raw, norm,
         db_name = inst.get('database')
         if raw == 'oceanbase':
             db_name = db_name or 'sys'
+        elif raw in ('starrocks', 'doris'):
+            # StarRocks / Doris 无 'mysql' 系统库，未指定库名时不传 database，
+            # 否则实时监控会报 1049 Unknown database 'mysql'（测试连接可通）。
+            db_name = db_name or None
         elif not db_name:
             db_name = 'mysql'
         return pymysql.connect(

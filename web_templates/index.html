@@ -2245,6 +2245,7 @@ body { padding-bottom: 32px !important; }
 .tag-gbase       { background: rgba(0,150,100,.14);  color: #4db6ac; border-color: rgba(0,150,100,.36); }
 .tag-mongodb     { background: rgba(76,175,80,.14);  color: #66bb6a; border-color: rgba(76,175,80,.34); }
 .tag-oceanbase   { background: rgba(33,150,243,.14); color: #64b5f6; border-color: rgba(33,150,243,.36); }
+.tag-starrocks   { background: rgba(255,152,0,.14);  color: #ffb74d; border-color: rgba(255,152,0,.34); }
 .tag-hgdb        { background: rgba(0,150,136,.14);  color: #4dd0e1; border-color: rgba(0,150,136,.36); }
 .tag-halodb      { background: rgba(121,85,200,.16); color: #b39ddb; border-color: rgba(121,85,200,.38); }
 .tag-vastbase    { background: rgba(255,112,67,.14); color: #ffab91; border-color: rgba(255,112,67,.36); }
@@ -7993,7 +7994,7 @@ function formatBytes(bytes) {
           listEl.innerHTML = list.map(ds => {
             const dbIcons = window.DB_ICONS;
             const icon = dbIcons[ds.db_type] || '🗄️';
-            const dbLogos = {oceanbase:'/oceanbase.png', halodb:'/halodb.png', vastbase:'/vastbase.png'};
+            const dbLogos = {oceanbase:'/oceanbase.png', halodb:'/halodb.png', vastbase:'/vastbase.png', starrocks:'/mysql.png'};
             const logo = dbLogos[ds.db_type];
             const iconHtml = logo
               ? '<img src="' + logo + '" alt="' + (ds.db_type||'') + '" style="width:14px;height:14px;object-fit:contain;vertical-align:middle" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline\'"><span style="display:none">' + icon + '</span>'
@@ -34511,13 +34512,13 @@ function mkdirRemote() {
   // —— 真插件化：前端数据库类型映射表（端口/用户/图标/库名/标签/是否显示库字段）——
   // 统一从 /api/db_types 派生，避免每接入一种新库就改这里。内置类型用静态兜底确保
   // 即使接口慢/失败也不影响既有行为；新插件类型在 window.dbTypes 加载后自动追加。
-const STATIC_DB_ICONS = {mysql:'🐬', tdsqlc_mysql:'🐬', mariadb:'🐬', oceanbase:'🐋', pg:'🐘', oracle:'🔴', oracle_jdbc:'🔴', dm:'🟡', sqlserver:'🟠', tidb:'🟢', ivorysql:'🐘', kingbase:'🐘', gbase:'🟢', clickhouse:'🧊', halodb:'🌀', vastbase:'🌊'};
-const STATIC_PORT_MAP = {mysql:3306, tdsqlc_mysql:3306, mariadb:3306, oceanbase:2881, pg:5432, dm:5236, oracle:1521, oracle_jdbc:1521, sqlserver:1433, tidb:4000, ivorysql:5432, yashandb:1688, kingbase:54321, gbase:9088, db2:50000, redis:6379, 'redis-cluster':6379, clickhouse:8123};
-const STATIC_USER_MAP = {mysql:'root', tdsqlc_mysql:'root', mariadb:'root', oceanbase:'root@test', pg:'postgres', dm:'SYSDBA', oracle:'system', oracle_jdbc:'system', sqlserver:'sa', tidb:'root', ivorysql:'ivorysql', yashandb:'sys', kingbase:'kingbase', gbase:'gbasedbt', db2:'db2inst1', redis:'', 'redis-cluster':'', clickhouse:'default'};
-  const STATIC_SHOW_DB_FIELD = {'pg':true,'ivorysql':true,'kingbase':true,'gbase':true,'oceanbase':true,'db2':true,'mysql':true,'tdsqlc_mysql':true,'mariadb':true,'tidb':true,'clickhouse':true};
-const STATIC_DEFAULT_DB_MAP = { pg: 'postgres', ivorysql: 'ivorysql', kingbase: 'kingbase', gbase: 'sysmaster', mongodb: 'admin', mysql: 'mysql', tdsqlc_mysql: 'mysql', mariadb: 'mysql', tidb: 'mysql', clickhouse: 'default' };
-const STATIC_LABEL_MAP = { pg: 'PostgreSQL', ivorysql: 'PostgreSQL', kingbase: 'KingbaseES', gbase: 'GBase 8s', mysql: 'MySQL', tdsqlc_mysql: 'TDSQL-C MySQL', mariadb: 'MariaDB', tidb: 'TiDB', clickhouse: 'ClickHouse' };
-const STATIC_DB_PH_MAP = {'pg':'postgres','ivorysql':'ivorysql','kingbase':'kingbase','gbase':'sysmaster','oceanbase':'oceanbase','mongodb':'admin','db2':'testdb','mysql':'mysql','mariadb':'mysql','tidb':'mysql','clickhouse':'default','uxdb':'uxdb','vastbase':'vastbase'};
+const STATIC_DB_ICONS = {mysql:'🐬', tdsqlc_mysql:'🐬', mariadb:'🐬', oceanbase:'🐋', starrocks:'🐬', pg:'🐘', oracle:'🔴', oracle_jdbc:'🔴', dm:'🟡', sqlserver:'🟠', tidb:'🟢', ivorysql:'🐘', kingbase:'🐘', gbase:'🟢', clickhouse:'🧊', halodb:'🌀', vastbase:'🌊'};
+const STATIC_PORT_MAP = {mysql:3306, tdsqlc_mysql:3306, mariadb:3306, oceanbase:2881, starrocks:9030, pg:5432, dm:5236, oracle:1521, oracle_jdbc:1521, sqlserver:1433, tidb:4000, ivorysql:5432, yashandb:1688, kingbase:54321, gbase:9088, db2:50000, redis:6379, 'redis-cluster':6379, clickhouse:8123};
+const STATIC_USER_MAP = {mysql:'root', tdsqlc_mysql:'root', mariadb:'root', oceanbase:'root@test', starrocks:'root', pg:'postgres', dm:'SYSDBA', oracle:'system', oracle_jdbc:'system', sqlserver:'sa', tidb:'root', ivorysql:'ivorysql', yashandb:'sys', kingbase:'kingbase', gbase:'gbasedbt', db2:'db2inst1', redis:'', 'redis-cluster':'', clickhouse:'default'};
+  const STATIC_SHOW_DB_FIELD = {'pg':true,'ivorysql':true,'kingbase':true,'gbase':true,'oceanbase':true,'starrocks':true,'db2':true,'mysql':true,'tdsqlc_mysql':true,'mariadb':true,'tidb':true,'clickhouse':true};
+const STATIC_DEFAULT_DB_MAP = { pg: 'postgres', ivorysql: 'ivorysql', kingbase: 'kingbase', gbase: 'sysmaster', mongodb: 'admin', mysql: 'mysql', tdsqlc_mysql: 'mysql', mariadb: 'mysql', tidb: 'mysql', starrocks: '', clickhouse: 'default' };
+const STATIC_LABEL_MAP = { pg: 'PostgreSQL', ivorysql: 'PostgreSQL', kingbase: 'KingbaseES', gbase: 'GBase 8s', mysql: 'MySQL', tdsqlc_mysql: 'TDSQL-C MySQL', mariadb: 'MariaDB', tidb: 'TiDB', starrocks: 'StarRocks', clickhouse: 'ClickHouse' };
+const STATIC_DB_PH_MAP = {'pg':'postgres','ivorysql':'ivorysql','kingbase':'kingbase','gbase':'sysmaster','oceanbase':'oceanbase','mongodb':'admin','db2':'testdb','mysql':'mysql','mariadb':'mysql','tidb':'mysql','starrocks':'','clickhouse':'default','uxdb':'uxdb','vastbase':'vastbase'};
 
   window.DB_ICONS = Object.assign({}, STATIC_DB_ICONS);
   window.PORT_MAP = Object.assign({}, STATIC_PORT_MAP);
@@ -34538,7 +34539,10 @@ const STATIC_DB_PH_MAP = {'pg':'postgres','ivorysql':'ivorysql','kingbase':'king
       if (t.show_database_field != null) window.SHOW_DB_FIELD[v] = !!t.show_database_field;
       if (t.label) window.LABEL_MAP[v] = t.label;
       if (t.default_database != null) window.DEFAULT_DB_MAP[v] = t.default_database;
-      window.DB_PH_MAP[v] = (t.default_database != null && t.default_database !== '') ? t.default_database : (window.DB_PH_MAP[v] || 'mysql');
+      // 默认库为空的类型（如 StarRocks 无 mysql 库）保留空占位，不误填 'mysql'
+      window.DB_PH_MAP[v] = (t.default_database != null && t.default_database !== '')
+        ? t.default_database
+        : (STATIC_DB_PH_MAP[v] !== undefined ? STATIC_DB_PH_MAP[v] : (window.DB_PH_MAP[v] || 'mysql'));
     });
   }
 
@@ -34593,7 +34597,7 @@ const STATIC_DB_PH_MAP = {'pg':'postgres','ivorysql':'ivorysql','kingbase':'king
     return (i18n('dbtype.generic_desc') || 'For {name} instances').replace('{name}', dbLabelOf(t));
   }
   const DB_GROUP_MAP = {
-    mysql: i18n("dbgrp.mysql") || 'MySQL 系', mariadb: i18n("dbgrp.mysql") || 'MySQL 系', oceanbase: i18n("dbgrp.mysql") || 'MySQL 系', tidb: i18n("dbgrp.mysql") || 'MySQL 系', tdsqlc_mysql: i18n("dbgrp.mysql") || 'MySQL 系',
+    mysql: i18n("dbgrp.mysql") || 'MySQL 系', mariadb: i18n("dbgrp.mysql") || 'MySQL 系', oceanbase: i18n("dbgrp.mysql") || 'MySQL 系', tidb: i18n("dbgrp.mysql") || 'MySQL 系', tdsqlc_mysql: i18n("dbgrp.mysql") || 'MySQL 系', starrocks: i18n("dbgrp.mysql") || 'MySQL 系',
     pg: i18n("dbgrp.pg") || 'PostgreSQL 系', ivorysql: i18n("dbgrp.pg") || 'PostgreSQL 系', kingbase: i18n("dbgrp.pg") || 'PostgreSQL 系', hgdb: i18n("dbgrp.pg") || 'PostgreSQL 系', uxdb: i18n("dbgrp.pg") || 'PostgreSQL 系', vastbase: i18n("dbgrp.pg") || 'PostgreSQL 系',
     oracle: i18n("dbgrp.oracle") || 'Oracle 系', oracle_jdbc: i18n("dbgrp.oracle") || 'Oracle 系', dm: i18n("dbgrp.oracle") || 'Oracle 系',
     sqlserver: i18n("dbgrp.sqlserver") || 'SQL Server 系', sqlserver_jdbc: i18n("dbgrp.sqlserver") || 'SQL Server 系',
@@ -35005,6 +35009,7 @@ document.addEventListener('keydown', function(e) {
   // db_type → assets/db_logos 文件名；缺图标的发行版沿用同族图标，实在没有才回退 emoji。
   var DB_LOGO_FILES = {
     mysql: 'mysql.png', mariadb: 'mysql.png', tdsqlc_mysql: 'mysql.png',
+    starrocks: 'mysql.png',
     oceanbase: 'oceanbase.png', pg: 'pg.png', postgresql: 'pg.png',
     oracle: 'oracle.png', dm: 'dm.png', dm8: 'dm8.png',
     sqlserver: 'sqlserver.png', tidb: 'tidb.png', ivorysql: 'ivorysql.png',

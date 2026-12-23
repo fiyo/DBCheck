@@ -146,6 +146,24 @@
       }
     },
     {
+      "db_type": "starrocks",
+      "label": "StarRocks",
+      "port": 9030,
+      "user": "root",
+      "default_database": "",
+      "icon": "/mysql.png",
+      "emoji": "🐬",
+      "description": "适用于 StarRocks FE 的 MySQL 协议端口（默认 9030），通过 PyMySQL 连接",
+      "compat_tag": "MySQL",
+      "protocol": "mysql",
+      "sql_editor": true,
+      "show_database_field": true,
+      "connect_test": "starrocks",
+      "baseline": {
+        "reuse": "mysql"
+      }
+    },
+    {
       "db_type": "ivorysql",
       "label": "IvorySQL",
       "port": 5432,

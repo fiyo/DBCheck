@@ -439,6 +439,9 @@ class MonitorEngine:
                         'err_kind': _error_stage(fb),
                         'ts': time.time(), 'db_type': db_type, 'label': label}
 
+        if db_type == 'starrocks':
+            rows = mq.normalize_starrocks_rows(rows, for_slow=True)
+
         result = {
             'data': rows,
             'error': None,
@@ -465,6 +468,9 @@ class MonitorEngine:
                     'ts': time.time(), 'total': 0, 'max_conn': mq.MAX_CONNECTION_DEFAULTS.get(db_type, 100),
                     'connections': {'active': 0, 'idle': 0, 'blocked': 0}, 'usage_pct': 0,
                     'db_type': db_type, 'label': label}
+
+        if db_type == 'starrocks':
+            rows = mq.normalize_starrocks_rows(rows)
 
         # 获取最大连接数
         max_sql = mq.MAX_CONN_QUERY_SQL.get(db_type)
