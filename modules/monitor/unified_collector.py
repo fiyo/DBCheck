@@ -389,6 +389,49 @@ class UnifiedCollector:
             'screen': snap, 'conn': {}, 'slow': {}, 'host_res': None,
         }
 
+    def _cooldown_frame(self, inst, metrics, ts_epoch, ts_iso):
+        """连接退避期：不建连，只落帧 + 宿主快照。
+
+        连续认证/网络失败时按 60/120/240/300s 退避，防止 15s 重试风暴
+        把 MySQL host_cache 推过 max_connect_errors（1129 Host blocked）。
+        """
+        from modules.monitor.screen_metrics import get_screen_collector
+        iid = str(inst.get('id') or '')
+        wait_s = 0
+        try:
+            wait_s = max(0, int(metrics._cooldown.get(iid, 0) - time.time()))
+        except Exception:
+            pass
+        msg = '连续连接失败，退避中（%ds 后重试）' % wait_s
+        screen = get_screen_collector()
+        home = {'instance_id': iid, 'name': inst.get('name'),
+                'db_type': (inst.get('db_type') or '').strip().lower(),
+                'available': False, 'status': 'cooldown', 'error': msg,
+                'ts': ts_iso}
+        screen_snap = screen._pending_snap(inst, ts_epoch, err=msg)
+        screen_snap['status'] = 'down'
+        try:
+            prev = self.store.get_rate_prev(iid)
+            screen_snap, new_prev = screen._apply_rates(
+                screen_snap, prev, self._interval)
+            self.store.set_rate_prev(iid, new_prev)
+        except Exception as e:
+            print('[unified] 速率计算失败 %s: %s' % (inst.get('name'), e), flush=True)
+        host_payload = self._host_payload(iid, inst, metrics) or {}
+        home.update(host_payload)
+        host_res = {k: host_payload[k] for k in _HOST_KEYS
+                    if host_payload.get(k) is not None} or None
+        screen_snap['host_res'] = host_res
+        screen_snap.setdefault('ts', ts_epoch)
+        frame = {
+            'iid': iid, 'ts': ts_iso, 'ts_epoch': ts_epoch,
+            'home': home, 'screen': screen_snap,
+            'conn': {}, 'slow': {}, 'host_res': host_res,
+            'cooldown': True,
+        }
+        self.store.write_frame(frame)
+        return frame
+
     # ── 单实例：唯一连接 / 唯一批量子进程 ─────────────────────
     def _collect_instance(self, inst):
         from modules.monitor.engine import (
@@ -412,6 +455,12 @@ class UnifiedCollector:
         ts_epoch = time.time()
         ts_iso = datetime.now().isoformat()
 
+        # 连接级退避：连续失败期间不再发起到数据库的任何握手，
+        # 避免 15s 循环触发 MySQL max_connect_errors → 1129 Host blocked。
+        if metrics is not None and getattr(metrics, '_in_cooldown', None) \
+                and metrics._in_cooldown(iid):
+            return self._cooldown_frame(inst, metrics, ts_epoch, ts_iso)
+
         home = {'instance_id': iid, 'name': inst.get('name'),
                 'db_type': raw, 'ts': ts_iso}
         conn_d, slow_d = {}, {}
@@ -419,16 +468,14 @@ class UnifiedCollector:
         managed = None
         native_data = None
         batch_res = None
-        # 隧道实例：直连原始 host:port 的 TCP 探针没有意义，改记本轮
-        # 经隧道实际建连耗时。计时点必须在真正建连处（collect_one 命中的
-        # connection_scope 是借用视图，在那里计时会接近 0）。
-        tunnel_t0 = time.perf_counter() if uses_db_tunnel(inst) else None
-        tunnel_connect_ms = None
+        # 统一采集路径不做裸 TCP 探针，改记本轮真实建连耗时。
+        # 计时点必须在真正建连处（collect_one 命中的 connection_scope
+        # 是借用视图，在那里计时会接近 0）。
+        connect_t0 = time.perf_counter()
+        connect_latency_ms = None
 
-        def _mark_tunnel_connect():
-            if tunnel_t0 is not None:
-                return round((time.perf_counter() - tunnel_t0) * 1000, 2)
-            return None
+        def _mark_connect_latency():
+            return round((time.perf_counter() - connect_t0) * 1000, 2)
 
         try:
             # ── 1) 准备本轮唯一的连接通道 ──────────────────────
@@ -439,7 +486,7 @@ class UnifiedCollector:
                 if sqls:
                     engine._jdbc_query(inst, conn_type, sqls[0],
                                        template_key=tmpl_key)
-                    tunnel_connect_ms = _mark_tunnel_connect()
+                    connect_latency_ms = _mark_connect_latency()
                 cache = (engine._jdbc_cache.get(iid_raw)
                          or engine._jdbc_cache.get(iid) or {})
                 batch_res = cache.get('res') or {}
@@ -451,7 +498,7 @@ class UnifiedCollector:
                 managed, cfg = open_mongo_connection(inst)
                 connection_scope.bind(iid, managed)
                 native_data = ('mongo', managed.conn, cfg)
-                tunnel_connect_ms = _mark_tunnel_connect()
+                connect_latency_ms = _mark_connect_latency()
             elif raw in JDBC_BATCH_DB_TYPES or norm in ('gbase', 'db2', 'clickhouse'):
                 # 无 python 驱动：engine 的 _jdbc_query 缓存保证一次子进程
                 pass
@@ -463,15 +510,21 @@ class UnifiedCollector:
                 managed, cfg = open_redis_connection(inst)
                 connection_scope.bind(iid, managed)
                 native_data = ('redis', managed.conn, cfg)
-                tunnel_connect_ms = _mark_tunnel_connect()
+                connect_latency_ms = _mark_connect_latency()
             else:
-                managed = open_db_connection(
-                    inst, connect_timeout=QUERY_TIMEOUT,
-                    query_timeout=QUERY_TIMEOUT,
-                    probe_oracle_protocol=True)
+                try:
+                    managed = open_db_connection(
+                        inst, connect_timeout=QUERY_TIMEOUT,
+                        query_timeout=QUERY_TIMEOUT,
+                        probe_oracle_protocol=True)
+                except Exception:
+                    # 连接/认证失败计入退避，避免 15s 重试风暴触发 1129
+                    if metrics is not None and hasattr(metrics, '_on_fail'):
+                        metrics._on_fail(iid)
+                    raise
                 if managed is not None:
                     connection_scope.bind(iid, managed)
-                    tunnel_connect_ms = _mark_tunnel_connect()
+                    connect_latency_ms = _mark_connect_latency()
 
             # ── 2) 首页深采 ──────────────────────────────────
             if batch_res is not None:
@@ -487,14 +540,19 @@ class UnifiedCollector:
                 home['latency_ms'] = None
             elif metrics is not None:
                 # collect_host=False：宿主由统一采集器按 30s 节流集中采集
-                home = metrics.collect_one(inst, collect_host=False)
+                # probe_connect=False：本轮已真实建连，跳过裸 TCP 探针
+                home = metrics.collect_one(inst, collect_host=False,
+                                           probe_connect=False)
 
             # collect_one() 独立调用时仍写 None（兼容脚本/测试）；只有统一
             # 采集器知道真实建连耗时，在这里覆盖并标注口径。
-            if tunnel_connect_ms is not None and home.get('available') is not False:
-                home['latency_ms'] = tunnel_connect_ms
-                home['latency_source'] = 'tunnel_connect'
-                home['probe_skipped'] = 'ssh_tunnel'
+            if connect_latency_ms is not None and home.get('available') is not False:
+                home['latency_ms'] = connect_latency_ms
+                tunneled = uses_db_tunnel(inst)
+                home['latency_source'] = ('tunnel_connect' if tunneled
+                                          else 'db_connect')
+                home['probe_skipped'] = ('ssh_tunnel' if tunneled
+                                         else 'unified_collector')
 
             # ── 3) 连接数 / 会话、慢查询（命中 scope 或 JDBC 缓存）──
             if mq.is_template_isolated(raw):
@@ -529,6 +587,9 @@ class UnifiedCollector:
                 nd = None
             screen_snap = screen._collect_one(
                 engine, inst, {iid: conn_d}, {iid: slow_d}, native_data=nd)
+            if home.get('available') is not False and metrics is not None \
+                    and hasattr(metrics, '_on_success'):
+                metrics._on_success(iid)
         except Exception as e:
             home.setdefault('available', False)
             home.setdefault('error', str(e)[:200])

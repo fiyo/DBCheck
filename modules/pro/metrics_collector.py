@@ -1696,7 +1696,12 @@ class MetricsCollector:
     def _on_fail(self, inst_id: str):
         self._fail[inst_id] = self._fail.get(inst_id, 0) + 1
         if self._fail[inst_id] >= CIRCUIT_FAIL_THRESHOLD:
-            self._cooldown[inst_id] = time.time() + CIRCUIT_COOLDOWN
+            # 渐进退避：连续失败越多、间隔越长（60/120/240/300s 上限），
+            # 避免 15s 重试风暴把 MySQL host_cache 堆到 max_connect_errors
+            # 触发 1129 Host blocked。任意一次真实建连成功即由 _on_success 清零。
+            step = min(2, self._fail[inst_id] - CIRCUIT_FAIL_THRESHOLD)
+            wait_s = min(CIRCUIT_COOLDOWN * (2 ** step), 300)
+            self._cooldown[inst_id] = time.time() + wait_s
 
     def _on_success(self, inst_id: str):
         self._fail[inst_id] = 0
@@ -1778,12 +1783,16 @@ class MetricsCollector:
         return None
 
     # ── 单实例采集 ──
-    def collect_one(self, inst: dict, collect_host: bool = True) -> dict:
+    def collect_one(self, inst: dict, collect_host: bool = True,
+                    probe_connect: bool = True) -> dict:
         """深采单个实例。
 
         ``collect_host=False``：由统一采集器按 30s 节流集中采集宿主资源
         （15s 轮里每轮都做 SSH 采集会让开销翻倍）。独立调用时保持 True，
         即老语义「无论 DB 可达与否都落一份宿主快照」。
+
+        ``probe_connect=False``：统一采集器已在本轮以真实 DBAPI 建连，跳过
+        裸 TCP 探针（MySQL 侧会计入 aborted handshake，累积触发 1129）。
         """
         inst_id = inst.get('id') or inst.get('instance_id')
         name = inst.get('name')
@@ -1803,12 +1812,19 @@ class MetricsCollector:
                 snapshot['status'] = 'cooldown'
                 return snapshot
 
-            # 数据库经 SSH 隧道时，直连原始 host:port 的 TCP 探测没有意义
-            # （远端库往往只在跳板机视角可达）→ 跳过探针，由统一工厂建连结果
-            # 决定可用性；未开隧道的实例保留原探针行为。
-            # 统一采集器会在本轮真实建连处测得耗时并覆盖 latency_ms，
-            # 同时写 latency_source='tunnel_connect'；独立调用仍保持 None。
-            if uses_db_tunnel(inst):
+            # 隧道实例 / 统一采集路径（probe_connect=False）跳过裸 TCP 探针：
+            # 前者直连原始 host:port 无意义，后者已由统一工厂完成真实握手，
+            # 裸 TCP 探针会计入 MySQL host_cache.connect_errors 触发 1129。
+            # 统一采集器在真实建连处测得耗时并覆盖 latency_ms，标注
+            # latency_source='db_connect' / 'tunnel_connect'；独立调用仍为 None。
+            if not probe_connect:
+                # 统一采集路径已由 open_db_connection 完成真实握手，
+                # 裸 TCP 探针不发送 MySQL 握手包即断开，会被计入
+                # host_cache 的 connect_errors，累计触发 1129 Host blocked。
+                up, latency = True, None
+                snapshot['probe_skipped'] = ('ssh_tunnel' if uses_db_tunnel(inst)
+                                             else 'unified_collector')
+            elif uses_db_tunnel(inst):
                 up, latency = True, None
                 snapshot['probe_skipped'] = 'ssh_tunnel'
             else:
@@ -1832,7 +1848,11 @@ class MetricsCollector:
                         snapshot['error'] = 'jvm metrics subprocess returned nothing'
                         snapshot['available'] = False
                 else:
-                    managed = self._connect(inst)
+                    try:
+                        managed = self._connect(inst)
+                    except Exception:
+                        self._on_fail(inst_id)
+                        raise
                     if managed is not None:
                         metrics = self._collect_deep(db_type, managed.conn)
                         snapshot.update(metrics)
@@ -1843,7 +1863,10 @@ class MetricsCollector:
             finally:
                 if managed is not None:
                     managed.close()
-            self._on_success(inst_id)
+            # 仅真正可用才清零连续失败计数；深采/建连异常不得清退避，
+            # 否则认证失败时 15s 循环永不降频，直至 MySQL 封禁客户端 IP。
+            if snapshot.get('available') is not False:
+                self._on_success(inst_id)
             return snapshot
         finally:
             # 宿主资源与数据库探测彻底解耦：退避(cooldown) / TCP 探测失败 /
