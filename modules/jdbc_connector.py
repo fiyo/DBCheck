@@ -128,32 +128,7 @@ JDBC_PROFILES: Dict[str, Dict[str, Any]] = {
         'port': 1688,
         'db_default': 'yashandb',
     },
-    'mysql': {
-        'driver_class': 'com.mysql.cj.jdbc.Driver',
-        'url': 'jdbc:mysql://{host}:{port}/{db}',
-        'port': 3306,
-        'db_default': 'mysql',
-    },
-    'mariadb': {
-        'driver_class': 'org.mariadb.jdbc.Driver',
-        'url': 'jdbc:mariadb://{host}:{port}/{db}',
-        'port': 3306,
-        'db_default': 'mysql',
-    },
-    'tidb': {
-        # TiDB 兼容 MySQL 协议：用 MySQL Connector/J + jdbc:mysql://
-        'driver_class': 'com.mysql.cj.jdbc.Driver',
-        'url': 'jdbc:mysql://{host}:{port}/{db}',
-        'port': 4000,
-        'db_default': 'mysql',
-    },
-    'oceanbase': {
-        # OceanBase MySQL 租户：database 指向租户名；不指定时连到租户（无 db 段）
-        'driver_class': 'com.oceanbase.jdbc.Driver',
-        'url': 'jdbc:oceanbase://{host}:{port}/{db}',
-        'port': 2881,
-        'db_default': '',
-    },
+    # MySQL 系（mysql/mariadb/tidb/oceanbase）全链路 pymysql，不注册 JDBC profile
     'dm': {
         'driver_class': 'dm.jdbc.driver.DmDriver',
         'url': 'jdbc:dm://{host}:{port}',

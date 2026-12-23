@@ -527,10 +527,7 @@ JDBC_PLUGIN_TO_CATALOG = {
     'pg': 'postgresql',        # PostgreSQL 标准 JDBC 驱动
     'kingbase': 'kingbase',    # KingbaseES 官方驱动（com.kingbase8.Driver，jar 内实测）
     'yashandb': 'yashandb',    # YashanDB 官方驱动（com.yashandb.jdbc.Driver）
-    'mysql': 'mysql',          # MySQL Connector/J（com.mysql.cj.jdbc.Driver）
-    'mariadb': 'mariadb',      # MariaDB Connector/J（org.mariadb.jdbc.Driver）
-    'tidb': 'mysql',           # TiDB 兼容 MySQL 协议，复用 MySQL Connector/J
-    'oceanbase': 'oceanbase',  # OceanBase 官方驱动（com.oceanbase.jdbc.Driver）
+    # MySQL 系（mysql/mariadb/tidb/oceanbase）全链路 pymysql，不参与 JDBC 驱动分派
     'halodb': 'postgresql',    # HaloDB（羲和）兼容 PG 协议，复用 PostgreSQL JDBC 驱动
     'vastbase': 'vastbase',    # Vastbase G100 基于 openGauss 内核，复用驱动管理中的 openGauss JDBC（org.opengauss.Driver）
 }

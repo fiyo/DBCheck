@@ -2329,44 +2329,64 @@ def run_index_task(task_id, db_info, output_format='txt'):
 
 
 # ── 连接测试函数 ────────────────────────────────────────────
+def _test_mysql_native(kind, host, port, user, password, database=None):
+    """MySQL 系原生测试连接（pymysql），与实时监控/大屏口径完全一致。
+
+    此前测试连接优先 JDBC 子进程、15s 实时监控走 pymysql，两者驱动与认证
+    行为不同（caching_sha2_password / SSL / host 匹配），会出现「测试连接
+    成功但监控认证失败」，进而反复重试累积 MySQL host_cache 触发 1129。
+    这里统一为 pymysql，并做一次真实 SELECT VERSION() 验证，不做裸 TCP 探针。
+    """
+    try:
+        import pymysql
+    except ImportError:
+        return False, '未安装 pymysql（pip install pymysql），无法进行 MySQL 系连接测试'
+    _kw = dict(host=host, port=int(port), user=user, password=password,
+               connect_timeout=10, read_timeout=10, charset='utf8mb4',
+               autocommit=True)
+    if database:
+        _kw['database'] = database
+    _conn = None
+    try:
+        _conn = pymysql.connect(**_kw)
+        with _conn.cursor() as _cur:
+            _cur.execute('SELECT VERSION()')
+            _ver = _cur.fetchone()[0]
+        return True, f'{kind} 连接成功（pymysql）：{_ver}'
+    except Exception as e:  # noqa: BLE001 - 连接测试需把驱动原始错误回显给用户
+        return False, f'{kind} 连接失败（pymysql）：{e}'
+    finally:
+        if _conn is not None:
+            try:
+                _conn.close()
+            except Exception:
+                pass
+
+
 def test_mysql_connection(host, port, user, password, database=None, driver_version=''):
-    """测试 MySQL 连接（统一 JDBC 子进程优先，回退 pymysql）。"""
-    return run_jdbc_test_subprocess('mysql', {
-        'host': host, 'port': port, 'user': user, 'password': password,
-        'database': database,
-    }, extra_kwargs={'driver_version': driver_version})
+    """测试 MySQL 连接（pymysql，与实时监控/大屏同口径）。"""
+    return _test_mysql_native('MySQL', host, port, user, password, database)
 
 
 def test_mariadb_connection(host, port, user, password, database=None, driver_version=''):
-    """测试 MariaDB 连接（统一 JDBC 子进程优先，回退 pymysql）。
-
-    独立于 test_mysql_connection：MariaDB 走 jdbc:mariadb:// + org.mariadb.jdbc.Driver，
-    复用 mysql 会把测试路由到 MySQL 链路（catalog=mysql），登记了 MariaDB 专用驱动的
-    用户会误报「mysql 驱动未找到」。
-    """
-    return run_jdbc_test_subprocess('mariadb', {
-        'host': host, 'port': port, 'user': user, 'password': password,
-        'database': database,
-    }, extra_kwargs={'driver_version': driver_version})
+    """测试 MariaDB 连接（pymysql，与实时监控/大屏同口径）。"""
+    return _test_mysql_native('MariaDB', host, port, user, password, database)
 
 
 def test_oceanbase_connection(host, port, user, password, database=None, driver_version=''):
-    """测试 OceanBase 连接（统一 JDBC 子进程优先，回退 pymysql）。
+    """测试 OceanBase 连接（pymysql，与实时监控/大屏同口径）。
 
-    独立于 test_mysql_connection：OceanBase 走 jdbc:oceanbase:// + com.oceanbase.jdbc.Driver；
-    user 需含租户拼接（root@tenant），由调用方（_ct_oceanbase）负责拼好后传入。
+    user 需含租户拼接（root@tenant），由调用方（_ct_oceanbase）负责拼好后传入；
+    OB 握手惰性校验，复用 _oceanbase_native_fallback 的专属诊断文案。
     """
-    return run_jdbc_test_subprocess('oceanbase', {
-        'host': host, 'port': port, 'user': user, 'password': password,
-        'database': database,
-    }, extra_kwargs={'driver_version': driver_version, 'database': database})
+    from modules.jdbc_test_cli import _oceanbase_native_fallback
+    return _oceanbase_native_fallback(host, port, user, password, database,
+                                      'OceanBase 原生连接失败')
+
 
 def test_tidb_connection(host, port, user, password, database=None, driver_version=''):
-    """测试 TiDB 连接（统一 JDBC 子进程优先，回退 pymysql）。"""
-    return run_jdbc_test_subprocess('tidb', {
-        'host': host, 'port': port, 'user': user, 'password': password,
-        'database': database,
-    }, extra_kwargs={'driver_version': driver_version})
+    """测试 TiDB 连接（pymysql，与实时监控/大屏同口径）。"""
+    return _test_mysql_native('TiDB', host, port, user, password, database)
 
 def test_pg_connection(host, port, user, password, database='postgres', driver_version=''):
     """测试 PostgreSQL 连接（统一 JDBC 子进程隔离；JDBC 不可用回退 psycopg2）。
@@ -2810,61 +2830,39 @@ def _parse_plugin_conn_result(db_type, ok, msg):
 
 # —— 各 db_type 连接测试处理器（flavor 感知：'regular' / 'pro'） —— #
 def _ct_mysql(data, flavor):
-    if flavor == 'regular':
-        ok, msg = test_mysql_connection(data['host'], data['port'], data['user'],
-                                        data['password'], data.get('database'))
-        return {'ok': ok, 'msg': msg}
-    import pymysql
-    _db = data.get('database') or None
-    _kw = dict(host=data['host'], port=data['port'], user=data['user'],
-               password=data['password'], connect_timeout=10)
-    if _db:
-        _kw['database'] = _db
-    pymysql.connect(**_kw).close()
-    return _conn_ok('pro')
+    """MySQL 连接测试：regular/pro 统一走 pymysql，与实时监控/大屏同驱动口径。"""
+    ok, msg = test_mysql_connection(data['host'], data['port'], data['user'],
+                                    data['password'], data.get('database'))
+    if flavor == 'pro':
+        return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
+    return {'ok': ok, 'msg': msg}
 
 
 def _ct_mariadb(data, flavor):
-    """MariaDB 连接测试：regular 走 MariaDB JDBC 子进程（jdbc:mariadb:// +
-    org.mariadb.jdbc.Driver，类型 'mariadb'）；pro 走 pymysql 直连。
+    """MariaDB 连接测试：regular/pro 统一走 pymysql，与实时监控/大屏同驱动口径。
 
     历史 bug：曾复用 _ct_mysql → 测试连接被路由到 MySQL 链路（jdbc:mysql:// +
     mysql catalog），登记了 MariaDB 专用驱动的用户会误报「mysql 驱动未找到」。
     """
-    if flavor == 'regular':
-        ok, msg = test_mariadb_connection(data['host'], data['port'], data['user'],
-                                          data['password'], data.get('database'),
-                                          data.get('driver_version', '') or '')
-        return {'ok': ok, 'msg': msg}
-    import pymysql
-    _db = data.get('database') or None
-    _kw = dict(host=data['host'], port=data['port'], user=data['user'],
-               password=data['password'], connect_timeout=10)
-    if _db:
-        _kw['database'] = _db
-    pymysql.connect(**_kw).close()
-    return _conn_ok('pro')
+    ok, msg = test_mariadb_connection(data['host'], data['port'], data['user'],
+                                      data['password'], data.get('database'))
+    if flavor == 'pro':
+        return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
+    return {'ok': ok, 'msg': msg}
 
 
 def _ct_oceanbase(data, flavor):
+    """OceanBase 连接测试：regular/pro 统一走 pymysql，与实时监控/大屏同口径。
+
+    复用 OceanBase 专属诊断：捕获 (2013, 'Lost connection ...') 等并给出针对 OB 的
+    提示（租户格式 / host 白名单 / 建议装官方 JDBC 驱动），而非裸 pymysql 错误元组。
+    """
     _ob_user = data['user'] + '@' + data['tenant'] if data.get('tenant') else data['user']
-    if flavor == 'regular':
-        ok, msg = test_oceanbase_connection(data['host'], data['port'], _ob_user,
-                                            data['password'], data.get('database'),
-                                            data.get('driver_version', '') or '')
-        return {'ok': ok, 'msg': msg}
-    # pro flavor（数据源管理页面）：原生 pymysql 直连。复用 OceanBase 专属回退，
-    # 捕获 (2013, 'Lost connection ...') 等并给出针对 OB 的诊断（租户格式 / host
-    # 白名单 / 建议装官方 JDBC 驱动），而非抛一个裸的 pymysql 错误元组。
-    from modules.jdbc_test_cli import _oceanbase_native_fallback
-    # 测试连接只需验证可连，不强制指定库（避免 'sys' 在非 sys 租户下引发误判）；
-    # 仅当用户显式填了库名时才带上。首个查询 SELECT VERSION() 与库无关。
-    _db = data.get('database') or None
-    ok, msg = _oceanbase_native_fallback(data['host'], data['port'], _ob_user,
-                                        data['password'], _db, 'OceanBase 原生连接失败')
-    if not ok:
-        return {'ok': False, 'msg': msg}
-    return _conn_ok('pro')
+    ok, msg = test_oceanbase_connection(data['host'], data['port'], _ob_user,
+                                        data['password'], data.get('database'))
+    if flavor == 'pro':
+        return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
+    return {'ok': ok, 'msg': msg}
 
 
 def _ct_pg(data, flavor, db_default='postgres'):
@@ -3029,18 +3027,12 @@ def _ct_sqlserver_jdbc(data, flavor):
 
 
 def _ct_tidb(data, flavor):
-    if flavor == 'regular':
-        ok, msg = test_tidb_connection(data['host'], data['port'], data['user'],
-                                       data['password'], data.get('database'), data.get('driver_version', '') or '')
-        return {'ok': ok, 'msg': msg}
-    import pymysql
-    _db = data.get('database') or None
-    _kw = dict(host=data['host'], port=data['port'], user=data['user'],
-               password=data['password'], connect_timeout=10)
-    if _db:
-        _kw['database'] = _db
-    pymysql.connect(**_kw).close()
-    return _conn_ok('pro')
+    """TiDB 连接测试：regular/pro 统一走 pymysql，与实时监控/大屏同驱动口径。"""
+    ok, msg = test_tidb_connection(data['host'], data['port'], data['user'],
+                                   data['password'], data.get('database'))
+    if flavor == 'pro':
+        return {'ok': True, 'message': '连接成功'} if ok else {'ok': False, 'error': msg}
+    return {'ok': ok, 'msg': msg}
 
 
 def _ct_yashandb(data, flavor):
@@ -3145,7 +3137,9 @@ def _ct_mongodb(data, flavor):
 #   - 主进程只负责 spawn 子进程（同一个 exe 加 --jdbc-test-cli）+ 协作式轮询等待；
 #   - 等待期间用 gevent.sleep 让出执行权 → 界面全程可用；
 #   - 超时直接杀子进程树，JVM 随之消失，主进程不受任何残留影响。
-JDBC_SUBPROCESS_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'oracle', 'ivorysql', 'pg', 'kingbase', 'yashandb', 'mysql', 'mariadb', 'tidb', 'oceanbase')
+# MySQL 系（mysql/mariadb/tidb/oceanbase）已统一为 pymysql 测试连接，与实时监控/
+# 大屏同口径，不再列入 JDBC 子进程类型（避免给它们分配 60s 的 JVM 超时）。
+JDBC_SUBPROCESS_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'oracle', 'ivorysql', 'pg', 'kingbase', 'yashandb')
 JDBC_TEST_TIMEOUT = 50  # 秒；需覆盖 JVM 冷启动(3~10s) + JDBC 登录超时(10~15s)；
 # Oracle 走 thin(16s 上限) → thick(12s 上限) 两段尝试（见 oracle_conn_test._THIN_TOTAL_S），
 # 加上杀软对新版未签名 exe 每次子进程 spawn 的实时扫描，30s 在部分用户环境不够。
@@ -3153,7 +3147,7 @@ JDBC_TEST_TIMEOUT = 50  # 秒；需覆盖 JVM 冷启动(3~10s) + JDBC 登录超�
 # 需要整条巡检任务隔离到子进程的数据库类型（均依赖进程内 JVM/JPype）。
 # 与 driver_registry.JDBC_PLUGIN_TO_CATALOG 对齐：JDBC 插件 + 核心内置 dm/gbase/ivorysql，
 # 任何新增 JDBC 类型必须同步加入，否则主进程内启 JVM 会钉死 gevent hub。
-JVM_INSPECTION_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'dm', 'gbase', 'clickhouse', 'uxdb', 'ivorysql', 'halodb', 'pg', 'kingbase', 'yashandb', 'mysql', 'mariadb', 'tidb', 'oceanbase', 'vastbase')
+JVM_INSPECTION_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'dm', 'gbase', 'clickhouse', 'uxdb', 'ivorysql', 'halodb', 'pg', 'kingbase', 'yashandb', 'vastbase')
 JDBC_INSPECTION_TIMEOUT = 3600  # 巡检任务整体硬超时（秒）
 
 

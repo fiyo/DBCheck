@@ -39,7 +39,7 @@ class MySQLInspector(BaseInspectionEngine):
         :param database: 要连接的数据库名（可选）
         :param ssh_info: SSH 连接信息字典（可选）
         :param template_id: 巡检模板 ID（可选，指定后使用对应模板的 SQL）
-        :param driver_version: JDBC 驱动版本（可选，驱动管理登记；空=激活版本）
+        :param driver_version: 兼容旧调用签名，已不使用（MySQL 系全链路 pymysql）
         """
         super().__init__(host, port, user, password, database, ssh_info, template_id)
         self.db_type = 'mysql'
@@ -47,36 +47,10 @@ class MySQLInspector(BaseInspectionEngine):
 
     def connect(self):
         """
-        连接 MySQL 数据库（统一 JDBC 优先，回退 pymysql）。
+        连接 MySQL 数据库（pymysql，与测试连接/15s 实时监控/大屏完全同口径）。
 
         返回:
             (ok, version) - ok 为 True 时 version 是版本号，否则是错误信息
-        """
-        try:
-            import os as _os
-            from modules.jdbc_connector import open_jdbc_connection
-            from modules.core.paths import PROJECT_ROOT
-            _conn, _meta = open_jdbc_connection(
-                'mysql', self.host, int(self.port),
-                user=self.user, password=self.password,
-                database=self.database or 'mysql',
-                driver_version=self.driver_version,
-                fallback_dirs=[_os.path.join(str(PROJECT_ROOT), 'drivers', 'mysql')],
-            )
-            if _conn is None:
-                return self._connect_native((_meta or {}).get('error') or 'JDBC 连接失败')
-            self.conn = _conn
-            self.cursor = self.conn.cursor()
-            self.cursor.execute("SELECT VERSION()")
-            ver = self.cursor.fetchone()[0]
-            return True, ver
-        except Exception as e:
-            return self._connect_native(str(e))
-
-    def _connect_native(self, reason=''):
-        """回退：pymysql 原生连接（JDBC 驱动缺失/JVM 异常时）。
-
-        巡检子进程未 gevent monkey-patch，pymysql 原生调用安全。
         """
         try:
             import pymysql
@@ -93,10 +67,9 @@ class MySQLInspector(BaseInspectionEngine):
             self.cursor = self.conn.cursor()
             self.cursor.execute("SELECT VERSION()")
             ver = self.cursor.fetchone()[0]
-            print(f"[MySQL] pymysql 回退连接成功（JDBC: {reason[:80]}...）" if reason else "[MySQL] pymysql 连接成功")
             return True, ver
-        except Exception as e2:
-            return False, (f'{reason}；pymysql 回退也失败: {e2}' if reason else str(e2))
+        except Exception as e:
+            return False, str(e)
 
     def _resolve_innodb_table(self, modern, legacy):
         """解析 MySQL information_schema 的 InnoDB 表名。

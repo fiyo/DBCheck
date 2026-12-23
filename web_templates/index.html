@@ -8946,10 +8946,8 @@ function formatBytes(bytes) {
         'pg':              'postgresql',  // PostgreSQL 标准 JDBC
         'kingbase':        'kingbase',    // KingbaseES 官方 JDBC
         'yashandb':        'yashandb',    // YashanDB 官方 JDBC
-        'mysql':           'mysql',       // MySQL Connector/J
-        'mariadb':         'mariadb',     // MariaDB Connector/J
-        'tidb':            'mysql',       // TiDB 兼容 MySQL 协议，复用 MySQL 驱动
-        'oceanbase':       'oceanbase',   // OceanBase 官方 JDBC
+        // MySQL 系（mysql/mariadb/tidb/oceanbase）全链路 pymysql：
+        // 测试连接 / 巡检 / 15s 实时监控 / 大屏统一驱动口径，不显示 JDBC 驱动版本下拉。
         'vastbase':        'vastbase'     // Vastbase G100 基于 openGauss 内核，复用 openGauss JDBC
       };
       var _JDBC_TYPES = Object.keys(_JDBC_CATALOG);     // 所有走 JDBC 的 plugin/核心 db_type

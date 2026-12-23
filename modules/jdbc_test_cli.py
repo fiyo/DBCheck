@@ -80,10 +80,9 @@ from modules.driver_registry import resolve_jdbc_driver_jars
 RESULT_PREFIX = "__DBCHECK_JDBC_TEST_RESULT__"
 
 # 本 CLI 支持隔离执行的数据库类型（均为进程内 JVM/JPype 实现，或纯 Java JDBC）。
-# 与巡检子进程 JVM_INSPECTION_DB_TYPES / driver_registry.JDBC_PLUGIN_TO_CATALOG
-# 对齐为 8 类型（6 个 JDBC 插件 + 核心内置 dm/gbase）：
-#   hgdb / db2 / sqlserver_jdbc / oracle_jdbc / clickhouse / uxdb / dm / gbase
-SUPPORTED_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'clickhouse', 'uxdb', 'vastbase', 'dm', 'gbase', 'ivorysql', 'halodb', 'pg', 'kingbase', 'yashandb', 'mysql', 'mariadb', 'tidb', 'oceanbase')
+# 与巡检子进程 JVM_INSPECTION_DB_TYPES / driver_registry.JDBC_PLUGIN_TO_CATALOG 对齐。
+# MySQL 系（mysql/mariadb/tidb/oceanbase）全链路 pymysql，不在此列。
+SUPPORTED_DB_TYPES = ('hgdb', 'db2', 'sqlserver_jdbc', 'oracle_jdbc', 'clickhouse', 'uxdb', 'vastbase', 'dm', 'gbase', 'ivorysql', 'halodb', 'pg', 'kingbase', 'yashandb')
 
 
 def _test_gbase_jdbc(payload):
@@ -587,34 +586,6 @@ def _yashandb_fallback(host, port, user, password, database, reason):
         return False, f'YashanDB JDBC 失败: {reason}；yasdb 回退也失败: {e2}'
 
 
-def _mysql_fallback(kind, host, port, user, password, database, reason):
-    """MySQL 系原生回退（pymysql）：JDBC 不可用时的兜底路径。
-
-    运行在本隔离子进程（未 gevent monkey-patch），pymysql 原生调用安全。
-    返回 (ok, msg)，msg 合并 JDBC 失败原因便于排查。
-    """
-    try:
-        import pymysql
-        _kw = dict(host=host, port=int(port), user=user, password=password,
-                   connect_timeout=10, charset='utf8mb4')
-        if database:
-            _kw['database'] = database
-        _c = pymysql.connect(**_kw)
-        _cur = _c.cursor()
-        try:
-            _cur.execute('SELECT VERSION()')
-            _ver = _cur.fetchone()[0]
-            return True, f'{kind} 连接成功（pymysql 回退）：{_ver}'
-        finally:
-            _cur.close()
-            _c.close()
-    except ImportError:
-        return False, (f'{reason}；且未安装 pymysql（pip install pymysql），'
-                       f'无法原生回退。请到「数据库驱动管理」上传 {kind} JDBC 驱动 jar。')
-    except Exception as e2:  # noqa: BLE001
-        return False, f'{kind} JDBC 失败: {reason}；pymysql 回退也失败: {e2}'
-
-
 def _oceanbase_native_fallback(host, port, user, password, database, reason):
     """OceanBase 原生回退（pymysql）：JDBC 不可用时的兜底，并针对 OB 给出明确诊断。
 
@@ -688,162 +659,6 @@ def _oceanbase_native_fallback(host, port, user, password, database, reason):
         return False, f'{reason}；pymysql 回退也失败: {e}'
     except Exception as e2:  # noqa: BLE001
         return False, f'{reason}；pymysql 回退也失败: {e2}'
-
-
-def _test_mysql_jdbc(payload):
-    """MySQL JDBC 连接测试——统一连接层优先，回退 pymysql。"""
-    _host = payload.get('host')
-    try:
-        _port = int(payload.get('port') or 3306)
-    except (TypeError, ValueError):
-        _port = 3306
-    _user = payload.get('user') or ''
-    _pw = payload.get('password') or ''
-    _kw = payload.get('kwargs') or {}
-    _dv = _kw.get('driver_version') or ''
-    _db = _kw.get('database') or 'mysql'
-
-    _err = _tcp_preflight(_host, _port)
-    if _err:
-        return False, _err
-
-    try:
-        from modules.jdbc_connector import open_jdbc_connection
-        _conn, _meta = open_jdbc_connection(
-            'mysql', _host, _port, _user, _pw,
-            database=_db, driver_version=_dv,
-            fallback_dirs=[os.path.join(str(PROJECT_ROOT), 'drivers', 'mysql')],
-        )
-        if _conn is None:
-            return _mysql_fallback('MySQL', _host, _port, _user, _pw, _db,
-                                   (_meta or {}).get('error') or 'JDBC 连接失败')
-        _cur = _conn.cursor()
-        try:
-            _cur.execute('SELECT 1')
-            _cur.fetchall()
-        finally:
-            _cur.close()
-            _conn.close()
-        return True, f'MySQL 连接成功（JDBC 驱动：{(_meta or {}).get("driver")}）'
-    except Exception as e:  # noqa: BLE001
-        return _mysql_fallback('MySQL', _host, _port, _user, _pw, _db, str(e))
-
-
-def _test_mariadb_jdbc(payload):
-    """MariaDB JDBC 连接测试——统一连接层优先，回退 pymysql。"""
-    _host = payload.get('host')
-    try:
-        _port = int(payload.get('port') or 3306)
-    except (TypeError, ValueError):
-        _port = 3306
-    _user = payload.get('user') or ''
-    _pw = payload.get('password') or ''
-    _kw = payload.get('kwargs') or {}
-    _dv = _kw.get('driver_version') or ''
-    _db = _kw.get('database') or 'mysql'
-
-    _err = _tcp_preflight(_host, _port)
-    if _err:
-        return False, _err
-
-    try:
-        from modules.jdbc_connector import open_jdbc_connection
-        _conn, _meta = open_jdbc_connection(
-            'mariadb', _host, _port, _user, _pw,
-            database=_db, driver_version=_dv,
-            fallback_dirs=[os.path.join(str(PROJECT_ROOT), 'drivers', 'mariadb')],
-        )
-        if _conn is None:
-            return _mysql_fallback('MariaDB', _host, _port, _user, _pw, _db,
-                                   (_meta or {}).get('error') or 'JDBC 连接失败')
-        _cur = _conn.cursor()
-        try:
-            _cur.execute('SELECT 1')
-            _cur.fetchall()
-        finally:
-            _cur.close()
-            _conn.close()
-        return True, f'MariaDB 连接成功（JDBC 驱动：{(_meta or {}).get("driver")}）'
-    except Exception as e:  # noqa: BLE001
-        return _mysql_fallback('MariaDB', _host, _port, _user, _pw, _db, str(e))
-
-
-def _test_tidb_jdbc(payload):
-    """TiDB JDBC 连接测试——兼容 MySQL 协议，统一连接层优先，回退 pymysql。"""
-    _host = payload.get('host')
-    try:
-        _port = int(payload.get('port') or 4000)
-    except (TypeError, ValueError):
-        _port = 4000
-    _user = payload.get('user') or ''
-    _pw = payload.get('password') or ''
-    _kw = payload.get('kwargs') or {}
-    _dv = _kw.get('driver_version') or ''
-    _db = _kw.get('database') or 'mysql'
-
-    _err = _tcp_preflight(_host, _port)
-    if _err:
-        return False, _err
-
-    try:
-        from modules.jdbc_connector import open_jdbc_connection
-        _conn, _meta = open_jdbc_connection(
-            'tidb', _host, _port, _user, _pw,
-            database=_db, driver_version=_dv,
-            fallback_dirs=[os.path.join(str(PROJECT_ROOT), 'drivers', 'mysql')],
-        )
-        if _conn is None:
-            return _mysql_fallback('TiDB', _host, _port, _user, _pw, _db,
-                                   (_meta or {}).get('error') or 'JDBC 连接失败')
-        _cur = _conn.cursor()
-        try:
-            _cur.execute('SELECT 1')
-            _cur.fetchall()
-        finally:
-            _cur.close()
-            _conn.close()
-        return True, f'TiDB 连接成功（JDBC 驱动：{(_meta or {}).get("driver")}）'
-    except Exception as e:  # noqa: BLE001
-        return _mysql_fallback('TiDB', _host, _port, _user, _pw, _db, str(e))
-
-
-def _test_oceanbase_jdbc(payload):
-    """OceanBase JDBC 连接测试——统一连接层优先，回退 pymysql。"""
-    _host = payload.get('host')
-    try:
-        _port = int(payload.get('port') or 2881)
-    except (TypeError, ValueError):
-        _port = 2881
-    _user = payload.get('user') or ''
-    _pw = payload.get('password') or ''
-    _kw = payload.get('kwargs') or {}
-    _dv = _kw.get('driver_version') or ''
-    _db = _kw.get('database') or ''
-
-    _err = _tcp_preflight(_host, _port)
-    if _err:
-        return False, _err
-
-    try:
-        from modules.jdbc_connector import open_jdbc_connection
-        _conn, _meta = open_jdbc_connection(
-            'oceanbase', _host, _port, _user, _pw,
-            database=_db or None, driver_version=_dv,
-            fallback_dirs=[os.path.join(str(PROJECT_ROOT), 'drivers', 'oceanbase')],
-        )
-        if _conn is None:
-            return _oceanbase_native_fallback(_host, _port, _user, _pw, _db,
-                                             (_meta or {}).get('error') or 'JDBC 连接失败')
-        _cur = _conn.cursor()
-        try:
-            _cur.execute('SELECT 1')
-            _cur.fetchall()
-        finally:
-            _cur.close()
-            _conn.close()
-        return True, f'OceanBase 连接成功（JDBC 驱动：{(_meta or {}).get("driver")}）'
-    except Exception as e:  # noqa: BLE001
-        return _oceanbase_native_fallback(_host, _port, _user, _pw, _db, str(e))
 
 
 def _test_dm_dmpython(payload, jdbc_reason=None):
@@ -956,17 +771,6 @@ def run_test(payload):
         return _test_kingbase_jdbc(payload)
     if db_type == 'yashandb':
         return _test_yashandb_jdbc(payload)
-
-    # MySQL 系（mysql/mariadb/tidb/oceanbase）：统一 JDBC 连接层，
-    # JDBC 不可用时回退 pymysql
-    if db_type == 'mysql':
-        return _test_mysql_jdbc(payload)
-    if db_type == 'mariadb':
-        return _test_mariadb_jdbc(payload)
-    if db_type == 'tidb':
-        return _test_tidb_jdbc(payload)
-    if db_type == 'oceanbase':
-        return _test_oceanbase_jdbc(payload)
 
     # 自定义 jdbc_url 可能指向别的地址（含多主机/故障转移），此时不做预检
     _kw = payload.get('kwargs') or {}
