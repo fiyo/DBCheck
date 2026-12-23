@@ -100,7 +100,8 @@ menus_data = [
     ('donate',           'menu.donate',          0, 68),
     ('disaster-recovery','menu.disaster-recovery',0, 65),
     ('user-management',  'menu.user-management', 0, 69),
-    ('subscription',     'menu.subscription',     0, 70),
+    # 订阅与绑定菜单入口暂不开放（页面与 API 保留；新库不再注册该菜单项）
+    # ('subscription',   'menu.subscription',     0, 70),
     # 在线更新：admin 走 ALL 自动可见；operator/viewer 不在 role_menu_map 中，
     # 保持升级入口仅管理员可见（升级会覆盖程序文件，属高危操作）。
     ('online-update',    'webui.nav_online_update', 0, 71),

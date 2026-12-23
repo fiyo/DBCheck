@@ -9922,7 +9922,7 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('shares')" id="nav-shares" data-page-node-id="Px3726GOxyVCfjBfWAfsvk">
       <span class="icon" data-page-node-id="MclWyqKqLGuxXU1N6295yu"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xIwT1ykqxwgkPYxPkDNfEO"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" data-page-node-id="yn71KpZYGY2EC4Acc8BZPF"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" data-page-node-id="LqnylOxn1E8flMUZypbDSz"/></svg></span> <span data-i18n="webui.nav_shares" data-page-node-id="7OrFgQlS6iEjA2rol5hwJX">分享管理</span>
     </div>
-    <div class="nav-item" onclick="showPage('subscription')" id="nav-subscription" data-page-node-id="sUbScRiPtIoN1nav">
+    <div class="nav-item" onclick="showPage('subscription')" id="nav-subscription" style="display:none;" data-page-node-id="sUbScRiPtIoN1nav">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span> <span data-i18n="menu.subscription">订阅绑定</span><span class="nav-dev-badge" data-i18n="menu.dev">开发中</span>
     </div>
     <!-- 在线更新（自「备份与容灾」分组移入，2026-12-16 企业级导航分类调整） -->
@@ -33744,7 +33744,7 @@ function mkdirRemote() {
         { code: 'user-management', labelKey: 'webui.nav_user_management', page: 'um-admin', enabled: true },
         { code: 'apikey', labelKey: 'webui.nav_apikey', page: 'apikey', enabled: true },
         { code: 'shares', labelKey: 'webui.nav_shares', page: 'shares', enabled: true },
-        { code: 'subscription', labelKey: 'menu.subscription', page: 'subscription', enabled: true },
+        { code: 'subscription', labelKey: 'menu.subscription', page: 'subscription', enabled: '隐藏（订阅绑定菜单入口暂不开放，页面与 API 保留）' },
         { code: 'online-update', labelKey: 'webui.nav_online_update', page: 'online-update', enabled: true },
         { code: 'donate', labelKey: 'webui.nav_donate', page: 'donate', enabled: true },
         { code: 'license', labelKey: 'webui.nav_license', page: 'license', enabled: '默认隐藏（专业版条件显示）' },
@@ -34465,6 +34465,10 @@ function mkdirRemote() {
         var id = el.id;       // nav-home / nav-wizard / ...
         if (!id) return;
         var code = id.replace('nav-', '');  // home / wizard / ...
+        // 订阅与绑定菜单入口隐藏：RBAC 返回该菜单时也强制不显示，
+        // 避免 loadVisibleMenus() 把 HTML 的 display:none 覆盖回可见。
+        // 页面与后端 API 保留，后续开放入口时移除此守卫即可恢复。
+        if (code === 'subscription') { el.style.display = 'none'; return; }
         if (MERGE_HIDDEN[code]) { el.style.display = 'none'; return; }
         var leadGroup = MERGE_LEADS[code];
         // 别名入口（如系统管理里的「巡检模板配置」）跟随目标菜单的 RBAC 可见性
