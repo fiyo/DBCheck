@@ -8,7 +8,7 @@
 >
 > Formerly known as **DBCheck**.
 
-[![Version](https://img.shields.io/badge/Version-v26.12.23.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v26.12.24.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -299,7 +299,7 @@ networks:
 
 </details>
 
-> To pin a version: replace `latest` in `image:` with a `v`-prefixed tag (e.g. `v26.12.23.0`) in **both** services. Pinning means the sidecar keeps using that version and stops following `latest` — keep `latest` if you want web UI "Auto Upgrade" to keep working.
+> To pin a version: replace `latest` in `image:` with a `v`-prefixed tag (e.g. `v26.12.24.0`) in **both** services. Pinning means the sidecar keeps using that version and stops following `latest` — keep `latest` if you want web UI "Auto Upgrade" to keep working.
 
 > **No need to run `docker pull` first**: `docker compose pull` automatically fetches both the main image and the `dbcheck-upgrader` sidecar. The standalone `docker pull jackge12345/dbcheck:latest` (or `docker pull ghcr.io/fiyo/dbcheck:latest`) shown in the release notes is redundant — the ghcr pull in particular has no effect, since compose uses the Docker Hub image `jackge12345/dbcheck:latest`. Just run the compose command above.
 
@@ -312,7 +312,7 @@ This single command replaces all the parameters you used to pass manually — **
 | `-e LD_LIBRARY_PATH=...` | ✅ set automatically by the image entrypoint (both dmPython and dmssl dirs; DM8 works out of the box) |
 | stop/swap image by hand | ✅ a `dbcheck-upgrader` sidecar is started; click "Auto Upgrade" in the UI to back up, pull the new image and rebuild with the original config — data is preserved |
 
-> Image tags carry a `v` prefix (e.g. `v26.12.23.0`). The `latest` tag below is updated automatically by release CI when a tag is pushed — no manual edit needed.
+> Image tags carry a `v` prefix (e.g. `v26.12.24.0`). The `latest` tag below is updated automatically by release CI when a tag is pushed — no manual edit needed.
 
 Open:
 
@@ -336,15 +336,15 @@ Please change the password after the first login.
 If you must use a standalone `docker run` (**no online auto-upgrade** in this mode — only the manual steps in the UI), mount all three data volumes and use a `v`-prefixed image tag:
 
 ```bash
-docker pull jackge12345/dbcheck:v26.12.23.0
+docker pull jackge12345/dbcheck:v26.12.24.0
 docker run -d -p 5003:5003 --name dbcheck \
   -v dbcheck_data:/app/data \
   -v dbcheck_pro_data:/app/data/pro_data \
   -v dbcheck_reports:/app/data/reports \
-  jackge12345/dbcheck:v26.12.23.0
+  jackge12345/dbcheck:v26.12.24.0
 ```
 
-> Tags without the `v` prefix (e.g. `26.12.23.0`) do not exist and will fail to pull. The GHCR image `ghcr.io/fiyo/dbcheck:v26.12.23.0` works too. DM8's `LD_LIBRARY_PATH` is baked into the image — no need to pass `-e`.
+> Tags without the `v` prefix (e.g. `26.12.24.0`) do not exist and will fail to pull. The GHCR image `ghcr.io/fiyo/dbcheck:v26.12.24.0` works too. DM8's `LD_LIBRARY_PATH` is baked into the image — no need to pass `-e`.
 
 > **GBase 8s**
 >
@@ -364,10 +364,10 @@ uname -m                                      # expect aarch64
 cd deploy && docker compose pull && docker compose up -d   # recommended: multi-arch auto-selects arm64, supports auto-upgrade
 ```
 
-To pin a version (tag **with a `v` prefix**; see the Releases page), edit `deploy/docker-compose.yml` and replace `latest` in `image:` with `v26.12.23.0`, then `docker compose up -d`. Or pull the image directly:
+To pin a version (tag **with a `v` prefix**; see the Releases page), edit `deploy/docker-compose.yml` and replace `latest` in `image:` with `v26.12.24.0`, then `docker compose up -d`. Or pull the image directly:
 
 ```bash
-docker pull jackge12345/dbcheck:v26.12.23.0
+docker pull jackge12345/dbcheck:v26.12.24.0
 ```
 
 > **Pin a `v`-prefixed version tag**

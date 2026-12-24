@@ -8,7 +8,7 @@
 >
 > 项目**原名 DBCheck**。
 
-[![Version](https://img.shields.io/badge/Version-v26.12.23.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
+[![Version](https://img.shields.io/badge/Version-v26.12.24.0-blue.svg)](https://github.com/fiyo/DBCheck/releases/latest)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![AI](https://img.shields.io/badge/AI-Ollama%20%7C%20OpenAI-orange.svg)]()
@@ -299,7 +299,7 @@ networks:
 
 </details>
 
-> 想固定版本：把上面 `image:` 里的 `latest` 换成带 `v` 的版本号（如 `v26.12.23.0`），两个服务都要改（`upgrader` 的 tag 同理）。固定版本后 sidecar 会一直用该版本，不再随 `latest` 升级——想持续用页面「自动升级」就保持 `latest`。
+> 想固定版本：把上面 `image:` 里的 `latest` 换成带 `v` 的版本号（如 `v26.12.24.0`），两个服务都要改（`upgrader` 的 tag 同理）。固定版本后 sidecar 会一直用该版本，不再随 `latest` 升级——想持续用页面「自动升级」就保持 `latest`。
 
 > **无需先手动 `docker pull`**：`docker compose pull` 会自动拉取主镜像和 `dbcheck-upgrader` 边车镜像。发版记录里那条单独的 `docker pull jackge12345/dbcheck:latest`（或 `docker pull ghcr.io/fiyo/dbcheck:latest`）是多余的——尤其 ghcr 那条，compose 用的是 Docker Hub 镜像 `jackge12345/dbcheck:latest`，拉 ghcr 对 compose 启动无效。直接执行上面的 compose 命令即可。
 
@@ -312,7 +312,7 @@ networks:
 | `-e LD_LIBRARY_PATH=...` | ✅ 镜像 entrypoint 自动设置（含 dmPython 与 dmssl 两个目录，达梦 DM8 开箱即用） |
 | 手动停容器换镜像 | ✅ 额外拉起 `dbcheck-upgrader` 边车，页面点「自动升级」即可备份、拉新镜像、复用原配置重建，数据不丢 |
 
-> 镜像 tag 带 `v` 前缀（如 `v26.12.23.0`）；下文的 `latest` 由发版 CI 在打 tag 时自动更新，无需手改。
+> 镜像 tag 带 `v` 前缀（如 `v26.12.24.0`）；下文的 `latest` 由发版 CI 在打 tag 时自动更新，无需手改。
 
 打开：
 
@@ -327,15 +327,15 @@ http://localhost:5003
 如果确实要用单独的 `docker run`（**这种方式用不了在线自动升级**，只能按页面里的手动指引操作），请务必挂载全部三个数据卷，且镜像 tag 带 `v` 前缀：
 
 ```bash
-docker pull jackge12345/dbcheck:v26.12.23.0
+docker pull jackge12345/dbcheck:v26.12.24.0
 docker run -d -p 5003:5003 --name dbcheck \
   -v dbcheck_data:/app/data \
   -v dbcheck_pro_data:/app/data/pro_data \
   -v dbcheck_reports:/app/data/reports \
-  jackge12345/dbcheck:v26.12.23.0
+  jackge12345/dbcheck:v26.12.24.0
 ```
 
-> 不带 `v` 的 tag（如 `26.12.23.0`）不存在，会导致 `docker pull` 失败；GHCR 地址 `ghcr.io/fiyo/dbcheck:v26.12.23.0` 同样可用。达梦 DM8 的 `LD_LIBRARY_PATH` 已由镜像内置，无需手动传 `-e`。
+> 不带 `v` 的 tag（如 `26.12.24.0`）不存在，会导致 `docker pull` 失败；GHCR 地址 `ghcr.io/fiyo/dbcheck:v26.12.24.0` 同样可用。达梦 DM8 的 `LD_LIBRARY_PATH` 已由镜像内置，无需手动传 `-e`。
 
 > **GBase 8s**
 >
@@ -354,10 +354,10 @@ uname -m                                      # 期望 aarch64
 cd deploy && docker compose pull && docker compose up -d   # 推荐，多架构自动选 arm64，且支持在线自动升级
 ```
 
-如需固定版本（tag **带 `v` 前缀**，版本号见 Releases 页），编辑 `deploy/docker-compose.yml` 把 `image:` 的 `latest` 换成 `v26.12.23.0` 再 `docker compose up -d`；或单独拉镜像：
+如需固定版本（tag **带 `v` 前缀**，版本号见 Releases 页），编辑 `deploy/docker-compose.yml` 把 `image:` 的 `latest` 换成 `v26.12.24.0` 再 `docker compose up -d`；或单独拉镜像：
 
 ```bash
-docker pull jackge12345/dbcheck:v26.12.23.0
+docker pull jackge12345/dbcheck:v26.12.24.0
 ```
 
 > **请使用带 `v` 的固定版本号 tag**

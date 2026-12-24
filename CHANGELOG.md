@@ -1,5 +1,17 @@
 # Changelog
 
+## v26.12.24.0 (2026-12-24)
+
+### 新增：StarRocks 兼容与数据库版本全链路补采
+
+- 内置 StarRocks 类型（FE MySQL 协议端口 9030，默认库留空不误填 mysql），测试连接、原生连接与大屏采集统一适配；进程列表改用 SHOW PROCESSLIST，并补充 2003 连接超时诊断提示。
+- 大屏弹窗与详情概览补数据库版本：8 类家族按各自版本 SQL 采集，一次采到即按「实例 + 类型 + 地址」缓存；版本 SQL 纳入 JDBC 批量白名单，oracle_jdbc / sqlserver_jdbc / pg / db2 / gbase 等均不再 N/A，隔离类型 uxdb_jdbc 保持独立模板不变。
+
+### 修复：数字孪生详情面板串实例与表空间余量口径
+
+- 将 numOrNull 提升为全局函数，修复无 free_pct 的实例（MySQL / SQLServer / HaloDB 等）在「已用最大(MB)」回落分支抛 ReferenceError、详情面板停留在上一次实例的问题。
+- SQL Server 仅当文件组全部文件都设 max_size 上限时计算剩余可扩展 MB / 百分比；无上限时前端回落显示「已用最大(MB)」，全空 free_mb / free_pct 列隐藏，不硬造百分比；九语言补充对应文案。
+
 ## v26.12.23.0 (2026-12-23)
 
 ### 修复：MySQL 连接错误累积触发 1129 封禁
