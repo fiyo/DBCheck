@@ -4812,6 +4812,7 @@ server {
 
 from modules.user_management.utils.auth_decorator import (
     login_required as _ctx_login_required, require_admin as _ctx_require_admin,
+    require_permission as _ctx_require_permission,
 )
 
 
@@ -8437,6 +8438,142 @@ def api_monitor_privilege_guide():
         if guide is None:
             return jsonify({'ok': False, 'error': 'unsupported db_type: %s' % db_type})
         return jsonify({'ok': True, 'guide': guide})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+# ═══════════════════════════════════════════════════════════
+#  监控规则管理 API（统一规则归集：只读查询/筛选/详情/导出）
+# ═══════════════════════════════════════════════════════════
+
+def _attachment_header(filename):
+    """构造支持中文文件名的 Content-Disposition 头（RFC 5987）。"""
+    from urllib.parse import quote
+    ascii_name = filename.encode('ascii', 'ignore').decode() or 'export'
+    return "attachment; filename=\"%s\"; filename*=UTF-8''%s" % (ascii_name, quote(filename))
+
+
+@app.route('/api/monitor/rules', methods=['GET'])
+@_ctx_require_permission('monitor-rules')
+def api_monitor_rules():
+    """监控规则清单：按数据库类型/分类/风险/状态/关键字组合筛选 + 分页。
+
+    只读接口：不触发数据库采集任务，不连接被监控数据库。
+    """
+    try:
+        from modules.monitor.rules_catalog import (
+            get_rules_catalog, query_rules, get_db_type_options, RULE_CATEGORIES,
+            EFFECT_STATES, EFFECT_LABELS, effect_state_counts)
+        rules = get_rules_catalog()
+        result = query_rules(
+            rules,
+            db_type=request.args.get('db_type', ''),
+            category=request.args.get('category', ''),
+            risk=request.args.get('risk', ''),
+            enabled_state=request.args.get('enabled_state', ''),
+            effect_state=request.args.get('effect_state', ''),
+            q=request.args.get('q', ''),
+            sort=request.args.get('sort', ''),
+            desc=request.args.get('desc', '') in ('1', 'true', 'yes'),
+            page=request.args.get('page', 1, type=int),
+            page_size=request.args.get('page_size', 20, type=int))
+        result['ok'] = True
+        result['db_types'] = get_db_type_options()
+        result['categories'] = [{'key': k, 'label': v} for k, v in RULE_CATEGORIES]
+        # 生效状态：统计（全量，供页面顶部统计条）+ 筛选项元数据
+        result['effect_counts'] = effect_state_counts(rules)
+        result['effect_states'] = [{'key': k, 'label': EFFECT_LABELS.get(k, k)}
+                                   for k in EFFECT_STATES]
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/monitor/rules/<path:uid>', methods=['GET'])
+@_ctx_require_permission('monitor-rules')
+def api_monitor_rule_detail(uid):
+    """单条监控规则详情（含执行信息与规则说明）。"""
+    try:
+        from modules.monitor.rules_catalog import get_rule
+        r = get_rule(uid)
+        if r is None:
+            return jsonify({'ok': False, 'error': 'rule not found: %s' % uid}), 404
+        return jsonify({'ok': True, 'rule': r})
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)})
+
+
+@app.route('/api/monitor/rules/export', methods=['GET'])
+@_ctx_require_permission('monitor-rules')
+def api_monitor_rules_export():
+    """监控规则导出：Excel(.xlsx) / JSON(.json)。
+
+    scope: all（全部数据库）| db（当前数据库类型）| filtered（当前筛选结果）
+           | category（当前规则分类）| selected（已勾选规则，ids 逗号分隔）
+    导出跨分页取完整数据，与页面筛选口径一致。
+    """
+    try:
+        from modules.monitor.rules_catalog import (
+            get_rules_catalog, filter_rules, build_export_workbook,
+            build_export_json, norm_db_type)
+        fmt = (request.args.get('fmt') or 'xlsx').lower()
+        scope = (request.args.get('scope') or 'filtered').lower()
+        db_type = norm_db_type(request.args.get('db_type', '') or '')
+        category = request.args.get('category', '') or ''
+        risk = request.args.get('risk', '') or ''
+        enabled_state = request.args.get('enabled_state', '') or ''
+        effect_state = request.args.get('effect_state', '') or ''
+        q = request.args.get('q', '') or ''
+        all_rules = get_rules_catalog()
+
+        if scope == 'selected':
+            ids = [x.strip() for x in (request.args.get('ids') or '').split(',') if x.strip()]
+            idset = set(ids)
+            selected = [r for r in all_rules if r['uid'] in idset]
+            if not selected:
+                return jsonify({'ok': False, 'error': '未勾选任何规则'}), 400
+            rules_out = selected
+            scope_label = 'selected'
+        elif scope == 'all':
+            rules_out = all_rules
+            scope_label = 'all'
+        elif scope == 'db':
+            if not db_type:
+                return jsonify({'ok': False, 'error': 'scope=db 需要指定 db_type'}), 400
+            rules_out = filter_rules(all_rules, db_type=db_type)
+            scope_label = 'db'
+        elif scope == 'category':
+            if not category:
+                return jsonify({'ok': False, 'error': 'scope=category 需要指定 category'}), 400
+            rules_out = filter_rules(all_rules, category=category, db_type=db_type)
+            scope_label = 'category'
+        else:  # filtered
+            rules_out = filter_rules(all_rules, db_type=db_type, category=category,
+                                     risk=risk, enabled_state=enabled_state,
+                                     effect_state=effect_state, q=q)
+            scope_label = 'filtered'
+        if not rules_out:
+            return jsonify({'ok': False, 'error': '当前范围内没有可导出的规则'}), 400
+
+        date_str = time.strftime('%Y%m%d')
+        from flask import make_response
+        if fmt == 'json':
+            payload = build_export_json(rules_out, scope=scope_label,
+                                        db_type=db_type, category=category)
+            fname = ('RaccoonX_数据库监控规则清单_%s.json' % date_str) if scope_label == 'all' \
+                else ('RaccoonX_%s监控规则清单_%s.json' % (db_type or 'Filtered', date_str))
+            r = make_response(json.dumps(payload, ensure_ascii=False, indent=1), 200)
+            r.headers['Content-Type'] = 'application/json; charset=utf-8'
+            r.headers['Content-Disposition'] = _attachment_header(fname)
+            return r
+
+        bio = build_export_workbook(rules_out, all_databases=(scope_label == 'all'))
+        fname = ('RaccoonX_数据库监控规则清单_%s.xlsx' % date_str) if scope_label == 'all' \
+            else ('RaccoonX_%s监控规则清单_%s.xlsx' % (db_type or 'Filtered', date_str))
+        from flask import send_file
+        return send_file(bio, mimetype='application/vnd.openxmlformats-'
+                         'officedocument.spreadsheetml.sheet',
+                         as_attachment=True, download_name=fname)
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)})
 

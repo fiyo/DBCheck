@@ -9780,6 +9780,9 @@ function wfCloseRunDrawer() {
     <div class="nav-item" onclick="showPage('monitor-slow')" id="nav-monitor-slow" data-page-node-id="Z7T5SIHe5OQVpFjhmtaOT5">
       <span class="icon" data-page-node-id="qosmieVwYLryo8PvkoEaPQ"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="2ecA69gvLtY2DbM2Pn0Nib"><path d="M22 12h-4l-3 9L9 3l-3 9H2" data-page-node-id="IVh5dGymAzWFbpDLDkGcjz"/></svg></span> <span data-i18n="webui.nav_monitor_slow" data-page-node-id="spBUB7JTxGiCXlEpxJCCzv">实时慢查询</span>
     </div>
+    <div class="nav-item" onclick="showPage('monitor-rules')" id="nav-monitor-rules">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h.01M7 13h.01M7 17h.01M11 9h6M11 13h6M11 17h4"/></svg></span> <span data-i18n="menu.monitor-rules">监控规则管理</span>
+    </div>
     <div class="nav-item" onclick="showPage('monitor-conn')" id="nav-monitor-conn" data-page-node-id="WdCbp1T6zypdwAbqufdcxA">
       <span class="icon" data-page-node-id="OWE9CHM7Ha7i8e9MGiWHSS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="IpFrMmsMEARB6OOH7FBaBJ"><path d="M12 22v-5" data-page-node-id="N9xTPRHHlDu3x3MIFuFhf1"/><path d="M9 8V2" data-page-node-id="JPEWgLzTML3VSnB8Blirnf"/><path d="M15 8V2" data-page-node-id="GT9A8a9sN4QwgMP5CNZFfD"/><path d="M18 8v5a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V8Z" data-page-node-id="3VASqfWubRzXV8vg2F5Eny"/></svg></span> <span data-i18n="webui.nav_monitor_conn" data-page-node-id="qlZIOMxoEt51YyEOYc3oZd">活跃连接监控</span>
     </div>
@@ -13475,6 +13478,133 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
       </div>
 
+      <!-- ═══ 监控与告警：监控规则管理（统一规则归集，只读查询/筛选/详情/导出） ═══ -->
+      <div class="page" id="page-monitor-rules" style="display:none;">
+        <div class="page-header">
+          <h2>📋 <span data-i18n="rules.title">监控规则管理</span></h2>
+          <p class="page-sub" style="color:var(--text-muted);margin:4px 0 0" data-i18n="rules.desc">统一查看各类数据库的监控指标、告警阈值、巡检规则及参数基线。</p>
+        </div>
+        <div class="page-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <select id="mr-db-type" onchange="onMrFilterChange()" style="min-width:170px" aria-label="数据库类型">
+            <option value="" data-i18n="rules.db_all">全部数据库</option>
+          </select>
+          <select id="mr-risk" onchange="onMrFilterChange()" aria-label="风险等级">
+            <option value="" data-i18n="rules.filter.risk">风险等级</option>
+            <option value="critical" data-i18n="rules.risk.critical">严重</option>
+            <option value="high" data-i18n="rules.risk.high">高风险</option>
+            <option value="medium" data-i18n="rules.risk.medium">中风险</option>
+            <option value="low" data-i18n="rules.risk.low">低风险</option>
+            <option value="info" data-i18n="rules.risk.info">信息/建议</option>
+            <option value="graded" data-i18n="rules.risk.graded">分级(预警/严重)</option>
+            <option value="dynamic" data-i18n="rules.risk.dynamic">动态分级</option>
+            <option value="n_a" data-i18n="rules.risk.n_a">不适用</option>
+          </select>
+          <select id="mr-status" onchange="onMrFilterChange()" aria-label="启用状态">
+            <option value="" data-i18n="rules.filter.status">启用状态</option>
+            <option value="enabled" data-i18n="rules.status.enabled">启用</option>
+            <option value="disabled" data-i18n="rules.status.disabled">停用</option>
+            <option value="pending" data-i18n="rules.status.pending">待核实</option>
+          </select>
+          <select id="mr-effect" onchange="onMrFilterChange()" aria-label="生效状态">
+            <option value="" data-i18n="rules.filter.effect">生效状态</option>
+            <option value="active" data-i18n="rules.effect.active">已生效</option>
+            <option value="defined" data-i18n="rules.effect.defined">已定义</option>
+            <option value="conditional" data-i18n="rules.effect.conditional">条件生效</option>
+            <option value="not_connected" data-i18n="rules.effect.not_connected">未接入</option>
+            <option value="placeholder" data-i18n="rules.effect.placeholder">占位规则</option>
+            <option value="pending" data-i18n="rules.effect.pending">待核实</option>
+          </select>
+          <input type="search" id="mr-search" placeholder="搜索规则名称、条件、ID 或来源" data-i18n="rules.search_ph" data-i18n-placeholder="rules.search_ph"
+                 style="min-width:220px;flex:1;max-width:340px" onkeydown="if(event.key==='Enter')onMrFilterChange()">
+          <button class="btn btn-sm" onclick="onMrFilterChange()" data-i18n="rules.reset">重置</button>
+          <button class="btn btn-primary btn-sm" onclick="mrOpenExport()" data-i18n="rules.export">导出清单</button>
+        </div>
+        <!-- 页面顶部统计条：口径=按规则唯一标识去重；加载后由 JS 填充 -->
+        <div id="mr-stats-bar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 2px;font-size:13px" aria-label="规则统计"></div>
+        <nav id="mr-cat-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0" aria-label="规则分类"></nav>
+        <div class="table-wrap" style="margin-top:4px;max-height:calc(100vh - 340px);overflow:auto">
+          <table class="data-table" id="mr-table">
+            <thead>
+              <tr>
+                <th style="width:34px;text-align:center"><input type="checkbox" id="mr-check-all" onchange="mrToggleAll(this)" aria-label="全选"></th>
+                <th style="width:52px;cursor:pointer" onclick="mrSortBy('seq')" title="排序" data-i18n="rules.col.seq">序号</th>
+                <th style="min-width:110px;cursor:pointer" onclick="mrSortBy('db_type')" title="排序" data-i18n="rules.col.db_type">数据库类型</th>
+                <th style="min-width:90px;cursor:pointer" onclick="mrSortBy('category')" title="排序" data-i18n="rules.col.category">规则分类</th>
+                <th style="min-width:180px;cursor:pointer" onclick="mrSortBy('name')" title="排序" data-i18n="rules.col.name">监控指标 / 规则名称</th>
+                <th style="min-width:220px" data-i18n="rules.col.condition">判定条件 / 期望值</th>
+                <th style="min-width:100px;cursor:pointer" onclick="mrSortBy('risk')" title="排序" data-i18n="rules.col.risk">风险等级</th>
+                <th style="min-width:80px" data-i18n="rules.col.status">启用状态</th>
+                <th style="min-width:90px" data-i18n="rules.col.effect">生效状态</th>
+                <th style="min-width:130px" data-i18n="rules.col.source">规则来源</th>
+                <th style="min-width:64px;text-align:center" data-i18n="rules.col.actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="mr-tbody">
+              <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px" data-i18n="rules.loading">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 4px;flex-wrap:wrap">
+          <span id="mr-count" style="font-size:13px;color:var(--text-muted)">—</span>
+          <span style="display:flex;gap:8px;align-items:center">
+            <select id="mr-page-size" onchange="onMrPageSizeChange()" style="min-width:90px" aria-label="每页条数">
+              <option value="20">20 条/页</option>
+              <option value="50">50 条/页</option>
+              <option value="100">100 条/页</option>
+            </select>
+            <button class="btn btn-sm" id="mr-prev" onclick="mrGoPage(-1)" disabled data-i18n="rules.prev">上一页</button>
+            <span id="mr-page-info" style="font-size:13px;color:var(--text-muted)">–</span>
+            <button class="btn btn-sm" id="mr-next" onclick="mrGoPage(1)" disabled data-i18n="rules.next">下一页</button>
+          </span>
+        </div>
+
+        <!-- 规则详情弹窗 -->
+        <div class="modal-overlay" id="mr-detail-modal" style="display:none" onclick="if(event.target===this)mrCloseDetail()">
+          <div class="modal-box" style="max-width:760px;width:94vw;max-height:88vh;display:flex;flex-direction:column">
+            <div class="modal-header">
+              <b id="mr-detail-title" data-i18n="rules.detail">详情</b>
+              <button class="modal-close" onclick="mrCloseDetail()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body" id="mr-detail-body" style="overflow:auto"></div>
+            <div class="modal-footer">
+              <button class="btn btn-sm" onclick="mrCloseDetail()" data-i18n="rules.close">关闭</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 导出弹窗 -->
+        <div class="modal-overlay" id="mr-export-modal" style="display:none" onclick="if(event.target===this)mrCloseExport()">
+          <div class="modal-box" style="max-width:460px;width:92vw">
+            <div class="modal-header">
+              <b data-i18n="rules.export.title">导出监控规则清单</b>
+              <button class="modal-close" onclick="mrCloseExport()" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+              <div>
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px" data-i18n="rules.export.format">导出格式</div>
+                <label style="margin-right:16px"><input type="radio" name="mr-fmt" value="xlsx" checked> Excel (.xlsx)</label>
+                <label><input type="radio" name="mr-fmt" value="json"> JSON (.json)</label>
+              </div>
+              <div>
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px" data-i18n="rules.export.scope">导出范围</div>
+                <select id="mr-export-scope" style="width:100%">
+                  <option value="filtered" data-i18n="rules.export.scope.filtered">当前筛选结果</option>
+                  <option value="all" data-i18n="rules.export.scope.all">全部数据库规则</option>
+                  <option value="db" data-i18n="rules.export.scope.db">当前数据库类型规则</option>
+                  <option value="category" data-i18n="rules.export.scope.category">当前规则分类</option>
+                  <option value="selected" data-i18n="rules.export.scope.selected">已勾选规则</option>
+                </select>
+              </div>
+              <div id="mr-export-hint" style="font-size:12px;color:var(--text-muted)"></div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-sm" onclick="mrCloseExport()" data-i18n="rules.export.cancel">取消</button>
+              <button class="btn btn-primary btn-sm" onclick="mrDoExport()" data-i18n="rules.export.confirm">开始导出</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ═══ 实时监控：活跃连接监控 ═══ -->
       <div class="page" id="page-monitor-conn" style="display:none;" data-page-node-id="lj6PQjtfiCAN4CPrLCy5tp">
         <div class="page-header mon-page-header" data-page-node-id="6vZV5TnDqelsEsET7mZACv">
@@ -16248,6 +16378,7 @@ function showPage(name) {
     'server-thresholds': [i18n('server_thresholds.title') || '服务器阈值配置', i18n('server_thresholds.desc') || '配置服务器健康评分阈值'],
     shares: [i18n('webui.shares_title') || '🔗 分享管理', i18n('webui.shares_desc') || '管理已生成的巡检报告分享链接'],
     'monitor-slow': [i18n('monitor.slow_title') || '实时慢查询', i18n('monitor.slow_desc') || '定时拉取各数据源 Top SQL'],
+    'monitor-rules': [i18n('rules.title') || '监控规则管理', i18n('rules.desc') || '统一查看各类数据库的监控指标、告警阈值、巡检规则及参数基线。'],
     'monitor-conn': [i18n('monitor.conn_title') || '活跃连接监控', i18n('monitor.conn_desc') || '实时查看各数据源连接数'],
     'sla': [i18n('webui.sla_title') || '在线率报表（SLA）', i18n('webui.sla_desc') || '按时间范围统计各实例与整体可用性，支持宕机追溯和报表导出'],
     'data-management': [i18n('webui.data_management_title') || '数据管理', i18n('webui.data_management_desc') || '管理 {{ product_name }} 自身数据文件'],
@@ -16288,6 +16419,7 @@ function showPage(name) {
   if (RULES_AVAILABLE && name === 'rules') loadRules();
   
   if (name === 'notifier') loadNotifierConfig();
+  if (name === 'monitor-rules') loadMonitorRules();
   if (name === 'ai') loadAIConfig();
   if (name === 'rag') showRagPage();
   if (name === 'doc-kb') loadDocKb();
@@ -33693,6 +33825,7 @@ function mkdirRemote() {
         { code: 'monitor-screen', labelKey: 'webui.nav_monitor_screen', page: '/monitor-screen', enabled: true },
         { code: 'sla', labelKey: 'menu.sla', page: 'sla', enabled: true },
         { code: 'monitor-slow', labelKey: 'webui.nav_monitor_slow', page: 'monitor-slow', enabled: true },
+        { code: 'monitor-rules', labelKey: 'menu.monitor-rules', page: 'monitor-rules', enabled: true },
         { code: 'monitor-conn', labelKey: 'webui.nav_monitor_conn', page: 'monitor-conn', enabled: true },
         { code: 'notifier', labelKey: 'webui.nav_notifier', page: 'notifier', enabled: true },
       ]},
@@ -35537,6 +35670,349 @@ document.addEventListener('keydown', function(e) {
   spawnDataSourceIcons();
   loadBadgeExtras();
 })();
+</script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   监控规则管理（monitor-rules）：统一规则归集只读页面
+   数据来自 /api/monitor/rules*（只读，不触发采集任务）
+   ═══════════════════════════════════════════════════════════ */
+var MR_STATE = {
+  db_type: '', category: '', risk: '', status: '', effect: '', q: '',
+  sort: '', desc: false, page: 1, page_size: 20,
+  selected: {}, lastData: null
+};
+
+function mrI18n(key, fallback) {
+  try { if (typeof i18n === 'function') { var v = i18n(key); if (v) return v; } } catch (e) {}
+  return fallback || key;
+}
+function mrEsc(s) {
+  return String(s == null ? '' : s)
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+function mrRiskBadge(risk, label) {
+  var colors = {
+    critical: 'background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.4)',
+    high:     'background:rgba(239,68,68,.12);color:#e05252;border:1px solid rgba(239,68,68,.35)',
+    medium:   'background:rgba(249,115,22,.13);color:#f97316;border:1px solid rgba(249,115,22,.4)',
+    low:      'background:rgba(59,130,246,.13);color:#3b82f6;border:1px solid rgba(59,130,246,.4)',
+    info:     'background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)',
+    graded:   'background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)',
+    dynamic:  'background:rgba(168,85,247,.13);color:#a855f7;border:1px solid rgba(168,85,247,.4)',
+    n_a:      'background:rgba(148,163,184,.1);color:var(--text-muted);border:1px solid rgba(148,163,184,.3)'
+  };
+  var st = colors[risk] || colors.info;
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + st + '">' + mrEsc(mrI18n('rules.risk.' + risk, label || risk)) + '</span>';
+}
+
+function mrStatusBadge(state) {
+  var m = {
+    enabled: ['background:rgba(34,197,94,.13);color:#22c55e;border:1px solid rgba(34,197,94,.4)', mrI18n('rules.status.enabled', '启用')],
+    disabled: ['background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)', mrI18n('rules.status.disabled', '停用')],
+    pending: ['background:rgba(234,179,8,.13);color:#ca8a04;border:1px solid rgba(234,179,8,.4)', mrI18n('rules.status.pending', '待核实')]
+  };
+  var it = m[state] || m.enabled;
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + it[0] + '">' + mrEsc(it[1]) + '</span>';
+}
+
+/* 生效状态徽章（六态：active/defined/conditional/not_connected/placeholder/pending） */
+function mrEffectBadge(state, label) {
+  var m = {
+    active:        ['background:rgba(34,197,94,.13);color:#22c55e;border:1px solid rgba(34,197,94,.4)', mrI18n('rules.effect.active', '已生效')],
+    defined:       ['background:rgba(59,130,246,.13);color:#3b82f6;border:1px solid rgba(59,130,246,.4)', mrI18n('rules.effect.defined', '已定义')],
+    conditional:   ['background:rgba(168,85,247,.13);color:#a855f7;border:1px solid rgba(168,85,247,.4)', mrI18n('rules.effect.conditional', '条件生效')],
+    not_connected: ['background:rgba(239,68,68,.12);color:#e05252;border:1px solid rgba(239,68,68,.35)', mrI18n('rules.effect.not_connected', '未接入')],
+    placeholder:   ['background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)', mrI18n('rules.effect.placeholder', '占位规则')],
+    pending:       ['background:rgba(234,179,8,.13);color:#ca8a04;border:1px solid rgba(234,179,8,.4)', mrI18n('rules.effect.pending', '待核实')]
+  };
+  var it = m[state] || m.active;
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + it[0] + '">' + mrEsc(it[1] || label || state) + '</span>';
+}
+
+/* 页面顶部统计条：总数/实时监控/巡检规则/参数基线/待核实规则/未接入规则（口径去重） */
+function mrRenderStats(d) {
+  var bar = document.getElementById('mr-stats-bar');
+  if (!bar) return;
+  var c = d.counts || {};
+  var ec = d.effect_counts || {};
+  var chip = function (label, n, color) {
+    return '<span style="display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card-bg,rgba(148,163,184,.06))">'
+      + '<span style="color:var(--text-muted)">' + mrEsc(label) + '</span>'
+      + '<b style="color:' + (color || 'var(--text)') + '">' + (n || 0) + '</b></span>';
+  };
+  bar.innerHTML =
+      chip(mrI18n('rules.stats.total', '规则总数'), c.all)
+    + chip(mrI18n('rules.cat.realtime', '实时监控'), c.realtime, '#22c55e')
+    + chip(mrI18n('rules.cat.inspection', '巡检规则'), c.inspection, '#3b82f6')
+    + chip(mrI18n('rules.cat.param_baseline', '参数基线'), c.param_baseline, '#a855f7')
+    + chip(mrI18n('rules.stats.pending', '待核实规则'), ec.pending, '#ca8a04')
+    + chip(mrI18n('rules.stats.not_connected', '未接入规则'), ec.not_connected, '#e05252')
+    + '<small style="color:var(--text-muted);margin-left:4px" data-i18n="rules.stats.note">'
+    + mrEsc(mrI18n('rules.stats.note', '统计按规则唯一标识去重；「待核实规则/未接入规则」按规则生效状态统计。')) + '</small>';
+}
+
+function loadMonitorRules() {
+  var tbody = document.getElementById('mr-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">' + mrEsc(mrI18n('rules.loading', '加载中…')) + '</td></tr>';
+  var params = new URLSearchParams({
+    db_type: MR_STATE.db_type, category: MR_STATE.category,
+    risk: MR_STATE.risk, enabled_state: MR_STATE.status,
+    effect_state: MR_STATE.effect, q: MR_STATE.q,
+    sort: MR_STATE.sort, desc: MR_STATE.desc ? '1' : '',
+    page: MR_STATE.page, page_size: MR_STATE.page_size
+  });
+  fetch('{{ ctx }}/api/monitor/rules?' + params.toString(), { headers: { 'Accept': 'application/json' } })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      if (!d || d.ok === false) throw new Error((d && d.error) || 'load failed');
+      MR_STATE.lastData = d;
+      mrFillDbTypes(d.db_types || []);
+      mrRenderStats(d);
+      mrRenderTabs(d.categories || [], d.counts || {});
+      mrRenderTable(d);
+    })
+    .catch(function (e) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">'
+        + mrEsc(mrI18n('rules.error', '加载失败')) + ': ' + mrEsc(e.message) + '</td></tr>';
+    });
+}
+
+function mrFillDbTypes(types) {
+  var sel = document.getElementById('mr-db-type');
+  if (!sel || sel.dataset.filled === '1') return;
+  var cur = MR_STATE.db_type;
+  types.forEach(function (t) {
+    var o = document.createElement('option');
+    o.value = t.db_type;
+    o.textContent = (t.label || t.db_type) + (t.compat_tag ? '（' + t.compat_tag + '）' : '');
+    if (t.db_type === cur) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.dataset.filled = '1';
+}
+
+function mrRenderTabs(cats, counts) {
+  var nav = document.getElementById('mr-cat-tabs');
+  if (!nav) return;
+  nav.innerHTML = '';
+  cats.forEach(function (c) {
+    var b = document.createElement('button');
+    var n = counts[c.key] || 0;
+    b.textContent = mrI18n('rules.cat.' + c.key, c.label || c.key) + '（' + n + '）';
+    b.className = 'btn btn-sm' + (MR_STATE.category === (c.key === 'all' ? '' : c.key) ? ' btn-primary' : '');
+    b.style.cursor = 'pointer';
+    b.onclick = function () { MR_STATE.category = (c.key === 'all' ? '' : c.key); MR_STATE.page = 1; loadMonitorRules(); };
+    nav.appendChild(b);
+  });
+}
+
+function mrRenderTable(d) {
+  var tbody = document.getElementById('mr-tbody');
+  if (!tbody) return;
+  var items = d.items || [];
+  if (!items.length) {
+    var emptyMsg = MR_STATE.db_type ? mrI18n('rules.no_rules_db', '暂无已识别规则') : mrI18n('rules.empty', '没有匹配的规则');
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">' + mrEsc(emptyMsg) + '</td></tr>';
+  } else {
+    var start = (d.page - 1) * d.page_size;
+    tbody.innerHTML = items.map(function (r, i) {
+      var seq = start + i + 1;
+      var checked = MR_STATE.selected[r.uid] ? 'checked' : '';
+      var cond = mrEsc(r.condition_text || '—');
+      if (r.warn_threshold || r.crit_threshold) {
+        cond += ' <small style="color:var(--text-muted)">（预警 ' + mrEsc(r.warn_threshold || '—') + ' / 严重 ' + mrEsc(r.crit_threshold || '—') + '）</small>';
+      }
+      return '<tr>'
+        + '<td style="text-align:center"><input type="checkbox" ' + checked + ' onchange="mrToggleOne(\'' + mrEsc(r.uid) + '\', this)" aria-label="选择规则"></td>'
+        + '<td style="color:var(--text-muted)">' + seq + '</td>'
+        + '<td>' + mrEsc((r.db_types || []).join('、') || '—') + '</td>'
+        + '<td>' + mrEsc(mrI18n('rules.cat.' + r.category, r.category_label || r.category)) + '</td>'
+        + '<td><b>' + mrEsc(r.name) + '</b>' + (r.rule_id && r.rule_id !== r.name ? '<br><small style="color:var(--text-muted)">' + mrEsc(r.rule_id) + '</small>' : '') + '</td>'
+        + '<td>' + cond + '</td>'
+        + '<td>' + mrRiskBadge(r.risk, r.risk_label) + '</td>'
+        + '<td>' + mrStatusBadge(r.enabled_state) + '</td>'
+        + '<td>' + mrEffectBadge(r.effect_state, r.effect_state_label) + '</td>'
+        + '<td><small>' + mrEsc(r.source_label || r.source || '—') + '</small></td>'
+        + '<td style="text-align:center"><button class="btn btn-sm" onclick="mrShowDetail(\'' + mrEsc(r.uid) + '\')">' + mrEsc(mrI18n('rules.detail', '详情')) + '</button></td>'
+        + '</tr>';
+    }).join('');
+  }
+  // 分页信息
+  var total = d.total || 0;
+  var cnt = document.getElementById('mr-count');
+  if (cnt) cnt.textContent = mrI18n('rules.total', '共 {n} 条规则').replace('{n}', total)
+    + (Object.keys(MR_STATE.selected).length ? ' · ' + mrI18n('rules.selected_n', '已选 {n} 条').replace('{n}', Object.keys(MR_STATE.selected).length) : '');
+  var info = document.getElementById('mr-page-info');
+  if (info) info.textContent = (d.page || 1) + ' / ' + (d.pages || 1);
+  var prev = document.getElementById('mr-prev'), next = document.getElementById('mr-next');
+  if (prev) prev.disabled = (d.page || 1) <= 1;
+  if (next) next.disabled = (d.page || 1) >= (d.pages || 1);
+  var allCb = document.getElementById('mr-check-all');
+  if (allCb) allCb.checked = items.length > 0 && items.every(function (r) { return MR_STATE.selected[r.uid]; });
+}
+
+function onMrFilterChange() {
+  MR_STATE.db_type = (document.getElementById('mr-db-type') || {}).value || '';
+  MR_STATE.risk = (document.getElementById('mr-risk') || {}).value || '';
+  MR_STATE.status = (document.getElementById('mr-status') || {}).value || '';
+  MR_STATE.effect = (document.getElementById('mr-effect') || {}).value || '';
+  MR_STATE.q = ((document.getElementById('mr-search') || {}).value || '').trim();
+  MR_STATE.page = 1;
+  loadMonitorRules();
+}
+
+function onMrPageSizeChange() {
+  MR_STATE.page_size = parseInt((document.getElementById('mr-page-size') || {}).value || '20', 10);
+  MR_STATE.page = 1;
+  loadMonitorRules();
+}
+
+function mrGoPage(delta) {
+  MR_STATE.page = Math.max(1, MR_STATE.page + delta);
+  loadMonitorRules();
+}
+
+function mrSortBy(field) {
+  if (MR_STATE.sort === field) { MR_STATE.desc = !MR_STATE.desc; }
+  else { MR_STATE.sort = field; MR_STATE.desc = false; }
+  MR_STATE.page = 1;
+  loadMonitorRules();
+}
+
+function mrToggleAll(cb) {
+  var items = (MR_STATE.lastData || {}).items || [];
+  items.forEach(function (r) {
+    if (cb.checked) MR_STATE.selected[r.uid] = true; else delete MR_STATE.selected[r.uid];
+  });
+  loadMonitorRules();
+}
+
+function mrToggleOne(uid, cb) {
+  if (cb.checked) MR_STATE.selected[uid] = true; else delete MR_STATE.selected[uid];
+  var d = MR_STATE.lastData;
+  if (d) {
+    var cnt = document.getElementById('mr-count');
+    if (cnt) cnt.textContent = mrI18n('rules.total', '共 {n} 条规则').replace('{n}', d.total || 0)
+      + (Object.keys(MR_STATE.selected).length ? ' · ' + mrI18n('rules.selected_n', '已选 {n} 条').replace('{n}', Object.keys(MR_STATE.selected).length) : '');
+    var items = d.items || [];
+    var allCb = document.getElementById('mr-check-all');
+    if (allCb) allCb.checked = items.length > 0 && items.every(function (r) { return MR_STATE.selected[r.uid]; });
+  }
+}
+
+function mrDetailRow(label, value) {
+  return '<tr><td style="padding:6px 10px;color:var(--text-muted);white-space:nowrap;vertical-align:top;width:170px">' + mrEsc(label)
+    + '</td><td style="padding:6px 10px;vertical-align:top;overflow-wrap:anywhere">' + (value || '—') + '</td></tr>';
+}
+
+function mrShowDetail(uid) {
+  fetch('{{ ctx }}/api/monitor/rules/' + encodeURIComponent(uid), { headers: { 'Accept': 'application/json' } })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      if (!d || d.ok === false || !d.rule) throw new Error((d && d.error) || 'not found');
+      var r = d.rule;
+      var modal = document.getElementById('mr-detail-modal');
+      var title = document.getElementById('mr-detail-title');
+      var body = document.getElementById('mr-detail-body');
+      if (!modal || !body) return;
+      if (title) title.textContent = mrI18n('rules.detail', '详情') + ' · ' + (r.name || r.rule_id);
+      var sec = function (t) { return '<tr><td colspan="2" style="font-weight:600;color:var(--text);padding:14px 10px 6px;border-bottom:1px solid var(--border)">' + mrEsc(t) + '</td></tr>'; };
+      var yesNo = function (v) { return v ? mrEsc(mrI18n('rules.yes', '是')) : mrEsc(mrI18n('rules.no', '否')); };
+      var hc = r.has_collect === true ? mrEsc(mrI18n('rules.yes', '是'))
+             : r.has_collect === false ? mrEsc(mrI18n('rules.no', '否'))
+             : mrEsc(mrI18n('rules.status.pending', '待核实'));
+      body.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:13px">'
+        + sec(mrI18n('rules.detail.basic', '基本信息'))
+        + mrDetailRow(mrI18n('rules.detail.db_type', '数据库类型'), mrEsc((r.db_types || []).join('、')))
+        + mrDetailRow(mrI18n('rules.detail.rule_name', '规则名称'), '<b>' + mrEsc(r.name) + '</b>' + (r.name_en ? '（' + mrEsc(r.name_en) + '）' : ''))
+        + mrDetailRow(mrI18n('rules.detail.rule_id', '规则编号'), '<code style="font-size:12px">' + mrEsc(r.rule_id || '—') + '</code>'
+            + '<br><small style="color:var(--text-muted)">' + mrEsc(r.uid) + '</small>')
+        + mrDetailRow(mrI18n('rules.detail.category', '规则分类'), mrEsc(mrI18n('rules.cat.' + r.category, r.category_label || r.category)))
+        + mrDetailRow(mrI18n('rules.detail.source', '规则来源'), mrEsc(r.source_label || r.source || '—') + (r.source ? '<br><small style="color:var(--text-muted)">源码定位：' + mrEsc(r.source) + (r.source_line ? '（L' + mrEsc(r.source_line) + '）' : '') + '</small>' : ''))
+        + mrDetailRow(mrI18n('rules.detail.status', '启用状态'), mrStatusBadge(r.enabled_state))
+        + mrDetailRow(mrI18n('rules.detail.effect_state', '生效状态'), mrEffectBadge(r.effect_state, r.effect_state_label))
+        + mrDetailRow(mrI18n('rules.detail.effect_conditions', '适用条件'), mrEsc(r.effect_conditions || '—'))
+        + sec(mrI18n('rules.detail.judge', '判断规则'))
+        + mrDetailRow(mrI18n('rules.detail.metric', '监控指标'), mrEsc(r.metric || '—'))
+        + mrDetailRow(mrI18n('rules.detail.unit', '指标单位'), mrEsc(r.unit || '—'))
+        + mrDetailRow(mrI18n('rules.detail.expected', '正常期望值'), mrEsc(r.expected || '—'))
+        + mrDetailRow(mrI18n('rules.detail.operator', '判断运算符'), mrEsc(r.operator || '—'))
+        + mrDetailRow(mrI18n('rules.detail.warn', '预警阈值'), mrEsc(r.warn_threshold || '—'))
+        + mrDetailRow(mrI18n('rules.detail.crit', '严重阈值'), mrEsc(r.crit_threshold || '—'))
+        + mrDetailRow(mrI18n('rules.detail.current', '当前生效阈值'), mrEsc(r.current_threshold || '—'))
+        + mrDetailRow(mrI18n('rules.detail.risk', '风险等级'), mrRiskBadge(r.risk, r.risk_label))
+        + mrDetailRow(mrI18n('rules.detail.condition', '判定条件'), '<code style="font-size:12px">' + mrEsc(r.condition_text || '—') + '</code>')
+        + sec(mrI18n('rules.detail.exec', '执行信息'))
+        + mrDetailRow(mrI18n('rules.detail.collect_method', '采集方式'), mrEsc(r.collect_method || '—'))
+        + mrDetailRow(mrI18n('rules.detail.collect_cycle', '采集周期'), mrEsc(r.collect_cycle || '—'))
+        + mrDetailRow(mrI18n('rules.detail.in_realtime', '参与实时监控'), yesNo(r.in_realtime))
+        + mrDetailRow(mrI18n('rules.detail.in_inspection', '参与数据库巡检'), yesNo(r.in_inspection))
+        + mrDetailRow(mrI18n('rules.detail.in_alert', '参与外部告警通知'), yesNo(r.in_alert))
+        + mrDetailRow(mrI18n('rules.detail.alert_capable', '是否支持实时告警'), yesNo(r.alert_capable))
+        + mrDetailRow(mrI18n('rules.detail.has_collect', '具备实际采集能力'), hc)
+        + mrDetailRow(mrI18n('rules.detail.ui_configurable', '支持现有界面配置'), yesNo(r.ui_configurable))
+        + mrDetailRow(mrI18n('rules.detail.config_method', '当前配置方式'), mrEsc(r.config_method || '—'))
+        + mrDetailRow(mrI18n('rules.detail.scope', '实际适用范围'), mrEsc((r.db_types || []).join('、')))
+        + sec(mrI18n('rules.detail.desc', '规则说明'))
+        + mrDetailRow(mrI18n('rules.detail.meaning', '规则业务含义'), mrEsc(r.description || '—'))
+        + mrDetailRow(mrI18n('rules.detail.remark', '其他相关说明'), mrEsc(r.remark || '—'))
+        + '</table>';
+      modal.style.display = 'flex';
+    })
+    .catch(function (e) { alert(mrI18n('rules.error', '加载失败') + ': ' + e.message); });
+}
+
+function mrCloseDetail() {
+  var m = document.getElementById('mr-detail-modal');
+  if (m) m.style.display = 'none';
+}
+
+function mrOpenExport() {
+  var m = document.getElementById('mr-export-modal');
+  if (!m) return;
+  var d = MR_STATE.lastData || {};
+  var hint = document.getElementById('mr-export-hint');
+  if (hint) {
+    var parts = [];
+    if (MR_STATE.db_type) parts.push(mrI18n('rules.detail.db_type', '数据库类型') + ': ' + MR_STATE.db_type);
+    if (MR_STATE.category) parts.push(mrI18n('rules.col.category', '分类') + ': ' + MR_STATE.category);
+    parts.push(mrI18n('rules.total', '共 {n} 条规则').replace('{n}', d.total || 0));
+    if (Object.keys(MR_STATE.selected).length) parts.push(mrI18n('rules.selected_n', '已选 {n} 条').replace('{n}', Object.keys(MR_STATE.selected).length));
+    hint.textContent = parts.join(' · ');
+  }
+  m.style.display = 'flex';
+}
+
+function mrCloseExport() {
+  var m = document.getElementById('mr-export-modal');
+  if (m) m.style.display = 'none';
+}
+
+function mrDoExport() {
+  var m = document.getElementById('mr-export-modal');
+  var fmtEl = m ? m.querySelector('input[name="mr-fmt"]:checked') : null;
+  var fmt = fmtEl ? fmtEl.value : 'xlsx';
+  var scopeEl = document.getElementById('mr-export-scope');
+  var scope = scopeEl ? scopeEl.value : 'filtered';
+  var params = new URLSearchParams({ fmt: fmt, scope: scope });
+  if (MR_STATE.db_type) params.set('db_type', MR_STATE.db_type);
+  if (MR_STATE.category) params.set('category', MR_STATE.category);
+  if (MR_STATE.risk) params.set('risk', MR_STATE.risk);
+  if (MR_STATE.status) params.set('enabled_state', MR_STATE.status);
+  if (MR_STATE.effect) params.set('effect_state', MR_STATE.effect);
+  if (MR_STATE.q) params.set('q', MR_STATE.q);
+  if (scope === 'selected') {
+    var ids = Object.keys(MR_STATE.selected);
+    if (!ids.length) { alert(mrI18n('rules.export.scope.selected', '已勾选规则') + ': 0'); return; }
+    params.set('ids', ids.join(','));
+  }
+  window.location.href = '{{ ctx }}/api/monitor/rules/export?' + params.toString();
+  mrCloseExport();
+}
 </script>
 
 <script src="/static/js/qrcode.min.js"></script>
