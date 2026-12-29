@@ -1458,6 +1458,9 @@ select option { background: var(--surface2); }
 #page-monitor-rules #mr-page-size { min-width: 96px; }
 /* 操作列「详情」按钮禁止换行 */
 #page-monitor-rules .btn { white-space: nowrap; }
+/* 页面标题：与常规页面标题（18px/600）对齐，避免 UA 默认 h2 偏大 */
+#page-monitor-rules .page-header h2 { font-size: 18px; font-weight: 600; line-height: 1.4; margin: 0; }
+#page-monitor-rules .page-header h2 .mr-title-icon { font-size: 16px; vertical-align: -1px; margin-right: 2px; }
 #page-monitor-rules #mr-table th:last-child,
 #page-monitor-rules #mr-table td:last-child { padding-left: 6px; padding-right: 6px; }
 
@@ -13657,7 +13660,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
       <!-- ═══ 监控与告警：监控规则管理（统一规则归集，只读查询/筛选/详情/导出） ═══ -->
       <div class="page" id="page-monitor-rules" style="display:none;">
         <div class="page-header">
-          <h2>📋 <span data-i18n="rules.title">监控规则管理</span></h2>
+          <h2><span class="mr-title-icon">📋</span> <span data-i18n="rules.title">监控规则管理</span></h2>
           <p class="page-sub" style="color:var(--text-muted);margin:4px 0 0" data-i18n="rules.desc">统一查看各类数据库的监控指标、告警阈值、巡检规则及参数基线。</p>
         </div>
         <div class="page-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
