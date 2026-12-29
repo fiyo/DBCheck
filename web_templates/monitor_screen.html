@@ -673,20 +673,56 @@
     #vr-present-hint { max-width:calc(100% - 24px); white-space:normal; text-align:center; }
     #vr-present-exit { right:8px; top:8px; }
   }
-  /* 游戏式悬停卡：颜色随主题切换，浅色主题下浅底深字
-     数据源身份（类型/名称/IP/端口）置顶、字号加大，实时指标分组在下方 */
+  /* 数字孪生悬停卡：Liquid Glass 风格（毛玻璃背板 + 双层高光描边 + 柔和入场）
+     视觉方案参考 rdev/liquid-glass-react（MIT，Copyright 2025 MAX ROVENSKY）；
+     仅美化悬浮卡片，文字层保持清晰，深浅主题经 --vr-* 自动换肤。 */
   #vr-tip { position: absolute; display: none; pointer-events: none; z-index: 30; min-width: 270px;
             max-width: 350px; padding: 0; font-size: 12.5px; line-height: 1.6; color: var(--vr-tx,#D7E1F0);
-            background: linear-gradient(155deg, var(--vr-tip-bg1,rgba(10,24,44,.98)),
-                                         var(--vr-tip-bg2,rgba(5,12,25,.97)));
-            border: 1px solid var(--vr-accent,#00C8A0); border-radius: 5px; overflow: hidden;
-            box-shadow: 0 0 0 1px var(--vr-accent-soft,rgba(0,200,160,.1)),
-                        0 10px 34px var(--vr-shadow,rgba(0,0,0,.65)),
-                        inset 0 0 22px var(--vr-accent-glow,rgba(0,200,160,.05)); backdrop-filter: blur(7px); }
-  #vr-tip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
-                    background: linear-gradient(90deg, transparent, var(--vr-accent,#00E5BC), transparent); }
-  #vr-tip::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+            background: transparent;
+            border: 1px solid var(--vr-border, var(--vr-accent,#00C8A0));
+            border-radius: 14px; overflow: hidden; isolation: isolate;
+            box-shadow: 0 18px 46px var(--vr-shadow,rgba(0,0,0,.65)),
+                        inset 0 1px 0 rgba(255,255,255,.14);
+            animation: vrGlassIn .22s ease-out both; }
+  @keyframes vrGlassIn { from { opacity:.55; transform:translateY(4px) scale(.985); } to { opacity:1; transform:none; } }
+  /* 毛玻璃背板：backdrop-filter 采样背后 3D 园区，半透明底色保证文字对比度，
+     内高光模拟 Liquid Glass 边缘吃光（不使用 SVG feDisplacementMap，避免 canvas 合成黑块） */
+  #vr-tip .vr-glass-warp { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+                           background: linear-gradient(155deg,
+                             var(--vr-glass-bg1, rgba(10,24,44,.74)),
+                             var(--vr-glass-bg2, rgba(5,12,25,.72)));
+                           backdrop-filter: blur(14px) saturate(160%);
+                           box-shadow: inset 0 0 0 1px rgba(255,255,255,.10),
+                                       inset 0 1px 1px rgba(255,255,255,.18); }
+  /* 双层高光描边：1.5px 渐变 + screen/overlay 混合，模拟 Apple 边缘吃光 */
+  #vr-tip .vr-glass-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+                           padding: 1.5px; border-radius: 14px; box-sizing: border-box;
+                           -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+                           -webkit-mask-composite: xor; mask-composite: exclude;
+                           background: linear-gradient(135deg,
+                             rgba(255,255,255,0) 0%, rgba(255,255,255,.16) 32%,
+                             rgba(255,255,255,.46) 64%, rgba(255,255,255,0) 100%);
+                           mix-blend-mode: screen; }
+  #vr-tip .vr-glass-edge::after { content: ''; position: absolute; inset: 0; border-radius: inherit;
+                                  background: linear-gradient(135deg,
+                                    rgba(255,255,255,0) 0%, rgba(255,255,255,.34) 32%,
+                                    rgba(255,255,255,.62) 64%, rgba(255,255,255,0) 100%);
+                                  mix-blend-mode: overlay; }
+  #vr-tip .vr-glass-content { position: relative; z-index: 3; }
+  #vr-tip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; z-index: 4;
+                    background: linear-gradient(90deg, transparent, var(--vr-accent,#00E5BC), transparent);
+                    opacity: .75; }
+  #vr-tip::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; z-index: 4;
                    background: var(--vr-tip-accent, var(--vr-accent,#00C8A0)); box-shadow: 0 0 10px currentColor; }
+  /* 不支持 backdrop-filter（如旧版 Firefox）时退化为不透明渐变底 + 高光边框 */
+  @supports not (backdrop-filter: blur(1px)) {
+    #vr-tip { background: linear-gradient(155deg, var(--vr-tip-bg1,rgba(10,24,44,.98)), var(--vr-tip-bg2,rgba(5,12,25,.97))); }
+    #vr-tip .vr-glass-warp { display: none; }
+  }
+  :is([data-theme="light"],[data-theme="dawn"],[data-theme="celadon"],
+      [data-theme="pearl"],[data-theme="violet"],[data-theme="orchid"],[data-theme="avocado"],
+      [data-theme="hermes"],[data-theme="sky"],[data-theme="rose"]) #vr-tip .vr-glass-edge { opacity: .55; }
+  @media (prefers-reduced-motion: reduce) { #vr-tip { animation: none; } }
   #vr-tip .vh { padding: 10px 12px 8px 15px; border-bottom: 1px solid var(--vr-divider,rgba(255,255,255,.09)); }
   #vr-tip .vh b { display: block; font-size: 15px; font-weight: 700; letter-spacing: .4px;
                   color: var(--vr-tx,#EAF6FF); }
@@ -4625,6 +4661,8 @@ var VR = (function(){
       '--vr-label-bg1': labelBg1, '--vr-label-bg2': labelBg2,
       '--vr-core-bg1': labelBg1, '--vr-core-bg2': labelBg2,
       '--vr-tip-bg1': labelBg1, '--vr-tip-bg2': labelBg2,
+      '--vr-glass-bg1': light ? rgba(0xffffff, 0.82) : rgba(mixNum(panel, 0x000000, 0.28), 0.74),
+      '--vr-glass-bg2': light ? rgba(mixNum(bg, 0xffffff, 0.6), 0.80) : rgba(mixNum(bg, 0x000000, 0.55), 0.72),
       '--vr-btn-bg': light ? rgba(0xffffff, 0.9) : rgba(mixNum(panel, 0x000000, 0.35), 0.85),
       '--vr-shadow': light ? 'rgba(15,23,42,.2)' : 'rgba(0,0,0,.6)',
       '--vr-divider': light ? 'rgba(15,23,42,.14)' : 'rgba(255,255,255,.09)',
@@ -5157,7 +5195,8 @@ var VR = (function(){
     var lastTs = numOrNull(n.ts) != null
       ? new Date(numOrNull(n.ts) * 1000).toLocaleTimeString() : 'N/A';
     tip.style.setProperty('--vr-tip-accent', col);
-    tip.innerHTML = '<div class="vh"><b>' + esc(n.name || n.id) + '</b>' +
+    tip.innerHTML = '<span class="vr-glass-warp"></span><span class="vr-glass-edge"></span><div class="vr-glass-content">'
+      + '<div class="vh"><b>' + esc(n.name || n.id) + '</b>' +
       '<div class="sub"><span class="badge">' + esc(fam.short) + '</span>' +
         esc(fam.label) + ' · ' + esc(groupLabelText(n.group)) + '</div></div>' +
       '<div class="vb">' + sec(S.vr_sec_source || 'DATA SOURCE') +
@@ -5191,7 +5230,8 @@ var VR = (function(){
       '</div>' +
       (n.err ? '<div class="vb" style="border-top:1px solid var(--vr-divider,rgba(255,255,255,.09))">' +
         sec(S.vr_tip_err || '异常原因') + row('', n.err) + '</div>' : '') +
-      '<div class="vf">' + esc(S.vr_tip_click || '点击建筑查看详情') + ' ▸</div>';
+      '<div class="vf">' + esc(S.vr_tip_click || '点击建筑查看详情') + ' ▸</div>'
+      + '</div>';
     tip.style.display = 'block';
     var r = byId('vr-canvas').getBoundingClientRect();
     var w = tip.offsetWidth || 260, h = tip.offsetHeight || 200;
