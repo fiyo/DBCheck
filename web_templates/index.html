@@ -598,13 +598,14 @@ async function executeFixSql(taskId, sql) {
 .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
-/* 父级菜单（分类头）：恢复紧凑字号（10.5px），仅加淡色底与父级强调色区分层级 */
+/* 父级菜单（分类头）：紧凑字号（10.5px）+ 更清晰的文字亮度，与子菜单 muted 拉开层次 */
 .nav-section {
   margin: 8px 8px 2px;
   padding: 6px 14px;
   font-size: 10.5px; font-weight: 600;
   text-transform: uppercase; letter-spacing: .8px;
-  color: var(--text-muted);
+  color: #CBD5E1; /* 兜底：不支持 color-mix 的浏览器 */
+  color: color-mix(in srgb, var(--text) 78%, var(--text-muted));
   background: rgba(148,163,184,.07);
   border-radius: 7px;
   transition: background var(--trans), color var(--trans);
@@ -852,17 +853,17 @@ async function executeFixSql(taskId, sql) {
 }
 /* 父级菜单悬停：淡色底略微加深（中性半透明，深浅主题自适配） */
 .sidebar-nav .nav-section:hover { background: rgba(148,163,184,.15); }
-/* 当前选中子菜单所属父级分类：主题强调色文字 + 极淡绿底，
+/* 当前选中子菜单所属父级分类：主题强调色文字 + 中性淡底（自适配所有主题），
    弱于子菜单选中态，不与子菜单视觉混淆 */
 .sidebar-nav .nav-section.nav-parent-active {
   color: var(--accent);
-  background: rgba(46,160,67,.08);
+  background: rgba(148,163,184,.13);
 }
 .sidebar-nav .nav-section.nav-parent-active::after { color: var(--accent); }
 .sidebar-nav .nav-section::after {
   content: '▾';
   font-size: 9px; letter-spacing: 0; text-transform: none;
-  color: var(--text-muted);
+  color: inherit;
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }
