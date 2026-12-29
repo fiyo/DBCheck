@@ -13528,7 +13528,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
       <div class="page" id="page-monitor-slow" style="display:none;" data-page-node-id="xhNKhPR6AkfUQquJbCHuw9">
         <div class="page-header mon-page-header" data-page-node-id="KHZd33b3l6wFnLhxmmLVwC">
           <div class="mon-page-title-row" data-page-node-id="JnJjgMmlLSRZjngThCwEaE">
-            <h2 data-page-node-id="QWaPWBARTMZsoMMBpNCdLR">📊 <span data-i18n="monitor.slow_title" data-page-node-id="aIuwGjofAGvxwn5TqDMxde">实时慢查询</span></h2>
+            <h2 data-page-node-id="QWaPWBARTMZsoMMBpNCdLR"><span class="mon-title-icon">📊</span> <span data-i18n="monitor.slow_title" data-page-node-id="aIuwGjofAGvxwn5TqDMxde">实时慢查询</span></h2>
             <div class="mon-ctrl-group" data-page-node-id="djEaluMRFCNFOJU4kXp8z0">
               <button class="mon-ctrl-btn mon-ctrl-start" onclick="startMonitor()" id="monitor-start-btn" style="display:none" title="启动监控" data-i18n-title="monitor.btn_start" data-page-node-id="p7q6xUnqN9LsLmUhWNQbcp" >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" data-page-node-id="ArDj30DgXPZmJxId8gxkFx"><polygon points="6,4 20,12 6,20" data-page-node-id="s9FMoB9PhzBMAbBqAAtJhH"/></svg>
@@ -13791,7 +13791,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
       <div class="page" id="page-monitor-conn" style="display:none;" data-page-node-id="lj6PQjtfiCAN4CPrLCy5tp">
         <div class="page-header mon-page-header" data-page-node-id="6vZV5TnDqelsEsET7mZACv">
           <div class="mon-page-title-row" data-page-node-id="fXa1vQgHchDaiZiM8uB3dz">
-            <h2 data-page-node-id="0Bu2r3qvCk8LJd0JLecGoX">🔥 <span data-i18n="monitor.conn_title" data-page-node-id="hjN6kacJzW3HQqaRwBNiux">活跃连接监控</span></h2>
+            <h2 data-page-node-id="0Bu2r3qvCk8LJd0JLecGoX"><span class="mon-title-icon">🔥</span> <span data-i18n="monitor.conn_title" data-page-node-id="hjN6kacJzW3HQqaRwBNiux">活跃连接监控</span></h2>
             <div class="mon-ctrl-group" data-page-node-id="HnAamzyeJ8FpAUEO71PpGj">
               <button class="mon-ctrl-btn mon-ctrl-start" onclick="startMonitor()" id="monitor-start-btn-conn" style="display:none" title="启动监控" data-i18n-title="monitor.btn_start" data-page-node-id="UIfGl2ef4V5DPfltZcanko" >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" data-page-node-id="LLAqHZq36kBxX0sCPFCznd"><polygon points="6,4 20,12 6,20" data-page-node-id="49Zx5kgZZOP1BSI27YpHti"/></svg>
@@ -26275,7 +26275,8 @@ async function executeFixSql(taskId, sql) {
   .mon-page-title-row {
     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
   }
-  .mon-page-title-row h2 { margin:0; }
+  .mon-page-title-row h2 { margin:0; font-size:18px; font-weight:600; line-height:1.4; }
+  .mon-page-title-row h2 .mon-title-icon { font-size:16px; vertical-align:-1px; margin-right:2px; }
   .mon-ctrl-group {
     display:flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;
   }
