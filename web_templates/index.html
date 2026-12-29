@@ -598,29 +598,27 @@ async function executeFixSql(taskId, sql) {
 .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
-/* 父级菜单（分类头）：统一 16px/600、主题主文字色、36px 点击区，
-   明显大于子级菜单 .nav-item（14px），形成两级字号层级（侧栏视觉层级优化 2026-12-29） */
+/* 父级菜单（分类头）：恢复紧凑字号（10.5px），仅加淡色底与父级强调色区分层级 */
 .nav-section {
-  margin: 10px 8px 2px;
-  padding: 0 8px;
-  min-height: 36px;
-  font-size: 16px; font-weight: 600;
-  letter-spacing: .2px;
-  color: var(--text);
+  margin: 8px 8px 2px;
+  padding: 6px 14px;
+  font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .8px;
+  color: var(--text-muted);
+  background: rgba(148,163,184,.07);
+  border-radius: 7px;
+  transition: background var(--trans), color var(--trans);
 }
 
-/* 子级菜单（功能项）：统一 14px/400、32px 行高、18px 图标间距 9px，
-   同级菜单图标与文字起始位置一致（侧栏视觉层级优化 2026-12-29） */
+/* 子级菜单（功能项）：恢复原有 13px 字号与紧凑行高 */
 .nav-item {
-  display: flex; align-items: center; gap: 9px;
-  padding: 0 14px;
-  margin: 1px 8px;
-  min-height: 32px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 3px 14px;
+  margin: 0.5px 8px;
   border-radius: 7px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.3;
   color: var(--text-muted);
   transition: all var(--trans);
   user-select: none;
@@ -635,7 +633,7 @@ async function executeFixSql(taskId, sql) {
 .nav-item.active {
   background: rgba(46,160,67,.15);
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 .nav-item .icon {
   width: 18px; height: 18px;
@@ -725,7 +723,7 @@ async function executeFixSql(taskId, sql) {
 /* 折叠态 tooltip - 用原生 title 属性 */
 .sidebar.collapsed .nav-item {
   justify-content: center;
-  padding: 7px 0;
+  padding: 8px 0;
   margin: 1px 4px;
 }
 .sidebar.collapsed .nav-item .icon {
@@ -852,15 +850,18 @@ async function executeFixSql(taskId, sql) {
   border-radius: 7px;
   transition: color var(--trans), background var(--trans);
 }
-/* 父级菜单悬停：轻微背景反馈（surface2 变量随全部深浅主题自适配） */
-.sidebar-nav .nav-section:hover { background: var(--surface2); }
-/* 当前选中子菜单所属父级分类：主题强调色突出，不用大面积背景，
-   避免与子菜单选中态视觉混淆（侧栏视觉层级优化 2026-12-29） */
-.sidebar-nav .nav-section.nav-parent-active { color: var(--accent); }
+/* 父级菜单悬停：淡色底略微加深（中性半透明，深浅主题自适配） */
+.sidebar-nav .nav-section:hover { background: rgba(148,163,184,.15); }
+/* 当前选中子菜单所属父级分类：主题强调色文字 + 极淡绿底，
+   弱于子菜单选中态，不与子菜单视觉混淆 */
+.sidebar-nav .nav-section.nav-parent-active {
+  color: var(--accent);
+  background: rgba(46,160,67,.08);
+}
 .sidebar-nav .nav-section.nav-parent-active::after { color: var(--accent); }
 .sidebar-nav .nav-section::after {
   content: '▾';
-  font-size: 10px; letter-spacing: 0; text-transform: none;
+  font-size: 9px; letter-spacing: 0; text-transform: none;
   color: var(--text-muted);
   flex-shrink: 0;
   transition: transform 0.2s ease;
@@ -1434,11 +1435,163 @@ select option { background: var(--surface2); }
   transition: all var(--trans);
   display: inline-flex; align-items: center; gap: 7px;
 }
+.btn-sm { padding: 5px 12px; font-size: 12.5px; border-radius: 6px; }
 .btn-ghost {
   background: transparent; color: var(--text-muted);
   border: 1px solid var(--border);
 }
 .btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-ghost:disabled:hover { border-color: var(--border); color: var(--text-muted); }
+/* 监控规则管理：工具栏/分页控件不继承全局 select{width:100%}，保持紧凑横排 */
+#page-monitor-rules .page-toolbar select,
+#page-monitor-rules .page-toolbar input[type="search"],
+#page-monitor-rules #mr-page-size {
+  width: auto;
+  min-width: 118px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+#page-monitor-rules .page-toolbar input[type="search"] { min-width: 220px; flex: 1 1 220px; }
+#page-monitor-rules #mr-page-size { min-width: 96px; }
+/* 操作列「详情」按钮禁止换行 */
+#page-monitor-rules .btn { white-space: nowrap; }
+#page-monitor-rules #mr-table th:last-child,
+#page-monitor-rules #mr-table td:last-child { padding-left: 6px; padding-right: 6px; }
+
+/* ─── 监控规则管理：细圆角滚动条（详情弹窗 + 表格区） ─── */
+#page-monitor-rules .modal-body,
+#page-monitor-rules .table-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#page-monitor-rules .modal-body::-webkit-scrollbar,
+#page-monitor-rules .table-wrap::-webkit-scrollbar { width: 7px; height: 7px; }
+#page-monitor-rules .modal-body::-webkit-scrollbar-track,
+#page-monitor-rules .table-wrap::-webkit-scrollbar-track { background: transparent; }
+#page-monitor-rules .modal-body::-webkit-scrollbar-thumb,
+#page-monitor-rules .table-wrap::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+#page-monitor-rules .modal-body::-webkit-scrollbar-thumb:hover,
+#page-monitor-rules .table-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+#page-monitor-rules .modal-body::-webkit-scrollbar-corner,
+#page-monitor-rules .table-wrap::-webkit-scrollbar-corner { background: transparent; }
+
+/* ─── 监控规则管理：详情弹窗精致化 ─── */
+#page-monitor-rules .mr-modal .modal-box {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,.42), 0 0 0 1px rgba(148,163,184,.06);
+  animation: mrModalIn .2s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes mrModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+#page-monitor-rules .mr-modal .modal-header {
+  gap: 12px;
+  padding: 15px 20px;
+  background: linear-gradient(180deg, var(--surface2), var(--surface));
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+#page-monitor-rules .mr-modal .modal-title-wrap {
+  display: flex; align-items: center; gap: 9px; min-width: 0;
+}
+#page-monitor-rules .mr-modal .modal-title-icon {
+  width: 28px; height: 28px; flex: none; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(0,200,160,.12); color: var(--accent); font-size: 14px;
+}
+#page-monitor-rules .mr-modal .modal-title-text {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#page-monitor-rules .mr-modal .modal-close {
+  width: 28px; height: 28px; flex: none; border-radius: 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid transparent;
+  font-size: 14px; line-height: 1; transition: all var(--trans);
+}
+#page-monitor-rules .mr-modal .modal-close:hover {
+  background: var(--surface2); border-color: var(--border); color: var(--danger);
+}
+#page-monitor-rules .mr-modal .modal-body {
+  padding: 18px 20px 20px;
+  overscroll-behavior: contain;
+}
+#page-monitor-rules .mr-modal .modal-footer { padding: 12px 20px; }
+
+#page-monitor-rules .mr-detail-hero {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--surface2), var(--surface));
+  padding: 15px 17px;
+  margin-bottom: 14px;
+}
+#page-monitor-rules .mr-detail-hero-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+#page-monitor-rules .mr-detail-hero-name {
+  font-size: 15.5px; font-weight: 700; color: var(--text); line-height: 1.45;
+}
+#page-monitor-rules .mr-detail-hero-name small {
+  display: block; margin-top: 3px; font-size: 12px;
+  font-weight: 400; color: var(--text-muted);
+}
+#page-monitor-rules .mr-detail-hero-badges {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+#page-monitor-rules .mr-detail-hero-meta {
+  display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center;
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px; color: var(--text-muted);
+}
+#page-monitor-rules .mr-detail-hero-meta code,
+#page-monitor-rules .mr-detail-table code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  word-break: break-all;
+}
+#page-monitor-rules .mr-detail-table {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+}
+#page-monitor-rules .mr-detail-table .mr-sec td {
+  padding: 16px 0 8px 10px;
+  border-left: 3px solid var(--accent);
+  font-weight: 700; font-size: 12.5px; color: var(--text);
+  letter-spacing: .3px;
+}
+#page-monitor-rules .mr-detail-table .mr-row {
+  border-bottom: 1px solid var(--border);
+  transition: background .15s ease;
+}
+#page-monitor-rules .mr-detail-table .mr-row:hover { background: var(--surface2); }
+#page-monitor-rules .mr-detail-table .mr-k {
+  width: 150px; padding: 9px 12px;
+  color: var(--text-muted); vertical-align: top; white-space: nowrap;
+}
+#page-monitor-rules .mr-detail-table .mr-v {
+  padding: 9px 12px; color: var(--text);
+  vertical-align: top; line-height: 1.65; overflow-wrap: anywhere;
+}
+#page-monitor-rules .mr-detail-table .mr-v small { color: var(--text-muted); font-size: 11.5px; }
+#page-monitor-rules .mr-detail-yes { color: var(--success); font-weight: 600; }
+#page-monitor-rules .mr-detail-no { color: var(--text-muted); }
 .theme-toggle {
   background: transparent; color: var(--text-muted);
   border: 1px solid var(--border);
@@ -13538,7 +13691,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           </select>
           <input type="search" id="mr-search" placeholder="搜索规则名称、条件、ID 或来源" data-i18n="rules.search_ph" data-i18n-placeholder="rules.search_ph"
                  style="min-width:220px;flex:1;max-width:340px" onkeydown="if(event.key==='Enter')onMrFilterChange()">
-          <button class="btn btn-sm" onclick="onMrFilterChange()" data-i18n="rules.reset">重置</button>
+          <button class="btn btn-ghost btn-sm" onclick="onMrFilterChange()" data-i18n="rules.reset">重置</button>
           <button class="btn btn-primary btn-sm" onclick="mrOpenExport()" data-i18n="rules.export">导出清单</button>
         </div>
         <!-- 页面顶部统计条：口径=按规则唯一标识去重；加载后由 JS 填充 -->
@@ -13558,7 +13711,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                 <th style="min-width:80px" data-i18n="rules.col.status">启用状态</th>
                 <th style="min-width:90px" data-i18n="rules.col.effect">生效状态</th>
                 <th style="min-width:130px" data-i18n="rules.col.source">规则来源</th>
-                <th style="min-width:64px;text-align:center" data-i18n="rules.col.actions">操作</th>
+                <th style="min-width:86px;text-align:center;white-space:nowrap" data-i18n="rules.col.actions">操作</th>
               </tr>
             </thead>
             <tbody id="mr-tbody">
@@ -13574,28 +13727,31 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <option value="50">50 条/页</option>
               <option value="100">100 条/页</option>
             </select>
-            <button class="btn btn-sm" id="mr-prev" onclick="mrGoPage(-1)" disabled data-i18n="rules.prev">上一页</button>
+            <button class="btn btn-ghost btn-sm" id="mr-prev" onclick="mrGoPage(-1)" disabled data-i18n="rules.prev">上一页</button>
             <span id="mr-page-info" style="font-size:13px;color:var(--text-muted)">–</span>
-            <button class="btn btn-sm" id="mr-next" onclick="mrGoPage(1)" disabled data-i18n="rules.next">下一页</button>
+            <button class="btn btn-ghost btn-sm" id="mr-next" onclick="mrGoPage(1)" disabled data-i18n="rules.next">下一页</button>
           </span>
         </div>
 
         <!-- 规则详情弹窗 -->
-        <div class="modal-overlay" id="mr-detail-modal" style="display:none" onclick="if(event.target===this)mrCloseDetail()">
-          <div class="modal-box" style="max-width:760px;width:94vw;max-height:88vh;display:flex;flex-direction:column">
+        <div class="modal-overlay mr-modal" id="mr-detail-modal" style="display:none" onclick="if(event.target===this)mrCloseDetail()">
+          <div class="modal-box" style="max-width:820px;width:94vw;max-height:88vh;display:flex;flex-direction:column">
             <div class="modal-header">
-              <b id="mr-detail-title" data-i18n="rules.detail">详情</b>
+              <div class="modal-title-wrap">
+                <span class="modal-title-icon" aria-hidden="true">◈</span>
+                <b class="modal-title-text" id="mr-detail-title" data-i18n="rules.detail">详情</b>
+              </div>
               <button class="modal-close" onclick="mrCloseDetail()" aria-label="关闭">✕</button>
             </div>
             <div class="modal-body" id="mr-detail-body" style="overflow:auto"></div>
             <div class="modal-footer">
-              <button class="btn btn-sm" onclick="mrCloseDetail()" data-i18n="rules.close">关闭</button>
+              <button class="btn btn-ghost btn-sm" onclick="mrCloseDetail()" data-i18n="rules.close">关闭</button>
             </div>
           </div>
         </div>
 
         <!-- 导出弹窗 -->
-        <div class="modal-overlay" id="mr-export-modal" style="display:none" onclick="if(event.target===this)mrCloseExport()">
+        <div class="modal-overlay mr-modal" id="mr-export-modal" style="display:none" onclick="if(event.target===this)mrCloseExport()">
           <div class="modal-box" style="max-width:460px;width:92vw">
             <div class="modal-header">
               <b data-i18n="rules.export.title">导出监控规则清单</b>
@@ -13620,7 +13776,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <div id="mr-export-hint" style="font-size:12px;color:var(--text-muted)"></div>
             </div>
             <div class="modal-footer">
-              <button class="btn btn-sm" onclick="mrCloseExport()" data-i18n="rules.export.cancel">取消</button>
+              <button class="btn btn-ghost btn-sm" onclick="mrCloseExport()" data-i18n="rules.export.cancel">取消</button>
               <button class="btn btn-primary btn-sm" onclick="mrDoExport()" data-i18n="rules.export.confirm">开始导出</button>
             </div>
           </div>
@@ -35839,7 +35995,7 @@ function mrRenderTabs(cats, counts) {
     var b = document.createElement('button');
     var n = counts[c.key] || 0;
     b.textContent = mrI18n('rules.cat.' + c.key, c.label || c.key) + '（' + n + '）';
-    b.className = 'btn btn-sm' + (MR_STATE.category === (c.key === 'all' ? '' : c.key) ? ' btn-primary' : '');
+    b.className = 'btn btn-ghost btn-sm' + (MR_STATE.category === (c.key === 'all' ? '' : c.key) ? ' btn-primary' : '');
     b.style.cursor = 'pointer';
     b.onclick = function () { MR_STATE.category = (c.key === 'all' ? '' : c.key); MR_STATE.page = 1; loadMonitorRules(); };
     nav.appendChild(b);
@@ -35873,7 +36029,7 @@ function mrRenderTable(d) {
         + '<td>' + mrStatusBadge(r.enabled_state) + '</td>'
         + '<td>' + mrEffectBadge(r.effect_state, r.effect_state_label) + '</td>'
         + '<td><small>' + mrEsc(r.source_label || r.source || '—') + '</small></td>'
-        + '<td style="text-align:center"><button class="btn btn-sm" onclick="mrShowDetail(\'' + mrEsc(r.uid) + '\')">' + mrEsc(mrI18n('rules.detail', '详情')) + '</button></td>'
+        + '<td style="text-align:center"><button class="btn btn-ghost btn-sm" onclick="mrShowDetail(\'' + mrEsc(r.uid) + '\')">' + mrEsc(mrI18n('rules.detail', '详情')) + '</button></td>'
         + '</tr>';
     }).join('');
   }
@@ -35941,8 +36097,8 @@ function mrToggleOne(uid, cb) {
 }
 
 function mrDetailRow(label, value) {
-  return '<tr><td style="padding:6px 10px;color:var(--text-muted);white-space:nowrap;vertical-align:top;width:170px">' + mrEsc(label)
-    + '</td><td style="padding:6px 10px;vertical-align:top;overflow-wrap:anywhere">' + (value || '—') + '</td></tr>';
+  return '<tr class="mr-row"><td class="mr-k">' + mrEsc(label)
+    + '</td><td class="mr-v">' + (value || '—') + '</td></tr>';
 }
 
 function mrShowDetail(uid) {
@@ -35956,21 +36112,33 @@ function mrShowDetail(uid) {
       var body = document.getElementById('mr-detail-body');
       if (!modal || !body) return;
       if (title) title.textContent = mrI18n('rules.detail', '详情') + ' · ' + (r.name || r.rule_id);
-      var sec = function (t) { return '<tr><td colspan="2" style="font-weight:600;color:var(--text);padding:14px 10px 6px;border-bottom:1px solid var(--border)">' + mrEsc(t) + '</td></tr>'; };
-      var yesNo = function (v) { return v ? mrEsc(mrI18n('rules.yes', '是')) : mrEsc(mrI18n('rules.no', '否')); };
-      var hc = r.has_collect === true ? mrEsc(mrI18n('rules.yes', '是'))
-             : r.has_collect === false ? mrEsc(mrI18n('rules.no', '否'))
+      var sec = function (t) { return '<tr class="mr-sec"><td colspan="2">' + mrEsc(t) + '</td></tr>'; };
+      var yesNo = function (v) { return v
+        ? '<span class="mr-detail-yes">' + mrEsc(mrI18n('rules.yes', '是')) + '</span>'
+        : '<span class="mr-detail-no">' + mrEsc(mrI18n('rules.no', '否')) + '</span>'; };
+      var hc = r.has_collect === true ? yesNo(true)
+             : r.has_collect === false ? yesNo(false)
              : mrEsc(mrI18n('rules.status.pending', '待核实'));
-      body.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:13px">'
+      var dbTypes = (r.db_types || []).join('、') || '—';
+      var hero = '<div class="mr-detail-hero">'
+        + '<div class="mr-detail-hero-top">'
+        + '<div class="mr-detail-hero-name">' + mrEsc(r.name || '—')
+        + (r.name_en ? '<small>' + mrEsc(r.name_en) + '</small>' : '') + '</div>'
+        + '<div class="mr-detail-hero-badges">'
+        + mrRiskBadge(r.risk, r.risk_label)
+        + mrStatusBadge(r.enabled_state)
+        + mrEffectBadge(r.effect_state, r.effect_state_label)
+        + '</div></div>'
+        + '<div class="mr-detail-hero-meta">'
+        + '<span>' + mrEsc(mrI18n('rules.detail.db_type', '数据库类型')) + '：' + mrEsc(dbTypes) + '</span>'
+        + '<span>' + mrEsc(mrI18n('rules.detail.rule_id', '规则编号')) + '：<code>' + mrEsc(r.rule_id || '—') + '</code></span>'
+        + '<span>UID：<code>' + mrEsc(r.uid || '—') + '</code></span>'
+        + '</div></div>';
+      body.innerHTML = hero
+        + '<table class="mr-detail-table">'
         + sec(mrI18n('rules.detail.basic', '基本信息'))
-        + mrDetailRow(mrI18n('rules.detail.db_type', '数据库类型'), mrEsc((r.db_types || []).join('、')))
-        + mrDetailRow(mrI18n('rules.detail.rule_name', '规则名称'), '<b>' + mrEsc(r.name) + '</b>' + (r.name_en ? '（' + mrEsc(r.name_en) + '）' : ''))
-        + mrDetailRow(mrI18n('rules.detail.rule_id', '规则编号'), '<code style="font-size:12px">' + mrEsc(r.rule_id || '—') + '</code>'
-            + '<br><small style="color:var(--text-muted)">' + mrEsc(r.uid) + '</small>')
         + mrDetailRow(mrI18n('rules.detail.category', '规则分类'), mrEsc(mrI18n('rules.cat.' + r.category, r.category_label || r.category)))
-        + mrDetailRow(mrI18n('rules.detail.source', '规则来源'), mrEsc(r.source_label || r.source || '—') + (r.source ? '<br><small style="color:var(--text-muted)">源码定位：' + mrEsc(r.source) + (r.source_line ? '（L' + mrEsc(r.source_line) + '）' : '') + '</small>' : ''))
-        + mrDetailRow(mrI18n('rules.detail.status', '启用状态'), mrStatusBadge(r.enabled_state))
-        + mrDetailRow(mrI18n('rules.detail.effect_state', '生效状态'), mrEffectBadge(r.effect_state, r.effect_state_label))
+        + mrDetailRow(mrI18n('rules.detail.source', '规则来源'), mrEsc(r.source_label || r.source || '—') + (r.source ? '<br><small>源码定位：' + mrEsc(r.source) + (r.source_line ? '（L' + mrEsc(r.source_line) + '）' : '') + '</small>' : ''))
         + mrDetailRow(mrI18n('rules.detail.effect_conditions', '适用条件'), mrEsc(r.effect_conditions || '—'))
         + sec(mrI18n('rules.detail.judge', '判断规则'))
         + mrDetailRow(mrI18n('rules.detail.metric', '监控指标'), mrEsc(r.metric || '—'))
@@ -35981,7 +36149,7 @@ function mrShowDetail(uid) {
         + mrDetailRow(mrI18n('rules.detail.crit', '严重阈值'), mrEsc(r.crit_threshold || '—'))
         + mrDetailRow(mrI18n('rules.detail.current', '当前生效阈值'), mrEsc(r.current_threshold || '—'))
         + mrDetailRow(mrI18n('rules.detail.risk', '风险等级'), mrRiskBadge(r.risk, r.risk_label))
-        + mrDetailRow(mrI18n('rules.detail.condition', '判定条件'), '<code style="font-size:12px">' + mrEsc(r.condition_text || '—') + '</code>')
+        + mrDetailRow(mrI18n('rules.detail.condition', '判定条件'), '<code>' + mrEsc(r.condition_text || '—') + '</code>')
         + sec(mrI18n('rules.detail.exec', '执行信息'))
         + mrDetailRow(mrI18n('rules.detail.collect_method', '采集方式'), mrEsc(r.collect_method || '—'))
         + mrDetailRow(mrI18n('rules.detail.collect_cycle', '采集周期'), mrEsc(r.collect_cycle || '—'))
@@ -35992,14 +36160,15 @@ function mrShowDetail(uid) {
         + mrDetailRow(mrI18n('rules.detail.has_collect', '具备实际采集能力'), hc)
         + mrDetailRow(mrI18n('rules.detail.ui_configurable', '支持现有界面配置'), yesNo(r.ui_configurable))
         + mrDetailRow(mrI18n('rules.detail.config_method', '当前配置方式'), mrEsc(r.config_method || '—'))
-        + mrDetailRow(mrI18n('rules.detail.scope', '实际适用范围'), mrEsc((r.db_types || []).join('、')))
+        + mrDetailRow(mrI18n('rules.detail.scope', '实际适用范围'), mrEsc(dbTypes))
         + sec(mrI18n('rules.detail.desc', '规则说明'))
         + mrDetailRow(mrI18n('rules.detail.meaning', '规则业务含义'), mrEsc(r.description || '—'))
         + mrDetailRow(mrI18n('rules.detail.remark', '其他相关说明'), mrEsc(r.remark || '—'))
         + '</table>';
       modal.style.display = 'flex';
+      body.scrollTop = 0;
     })
-    .catch(function (e) { alert(mrI18n('rules.error', '加载失败') + ': ' + e.message); });
+    .catch(function (e) { toastError(mrI18n('rules.error', '加载失败') + ': ' + e.message); });
 }
 
 function mrCloseDetail() {
