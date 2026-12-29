@@ -74,6 +74,7 @@ menus_data = [
     ('sql-editor',       'menu.sql-editor',      0, 42),
     ('remote-shell',     'menu.remote-shell',    0, 43),
     ('monitor-slow',     'menu.monitor-slow',    0, 51),
+    ('monitor-rules',    'menu.monitor-rules',   0, 52),
     ('monitor-conn',     'menu.monitor-conn',    0, 52),
     ('monitor-screen',   'menu.monitor-screen',  0, 53),
     ('sla',              'menu.sla',             0, 54),
@@ -175,7 +176,7 @@ def init_seed_data():
     # 5. 给 viewer 角色分配只读菜单（首页、报告、慢查询监控、AI助手）
     viewer_role = db.query_one("SELECT id FROM um_role WHERE role_code='viewer'")
     if viewer_role and access_perm:
-        viewer_menus = ['home', 'reports', 'monitor-slow', 'ai']
+        viewer_menus = ['home', 'reports', 'monitor-slow', 'monitor-rules', 'ai']
         cnt = 0
         for menu in menus:
             if menu['menu_code'] in viewer_menus:
@@ -189,7 +190,7 @@ def init_seed_data():
     # 6. 给 operator 角色分配运维菜单
     operator_role = db.query_one("SELECT id FROM um_role WHERE role_code='operator'")
     if operator_role and access_perm:
-        operator_menus = ['home', 'wizard', 'monitor-slow', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery']
+        operator_menus = ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery']
         cnt = 0
         for menu in menus:
             if menu['menu_code'] in operator_menus:
@@ -303,8 +304,8 @@ def sync_menus():
 
         role_menu_map = {
             'admin': 'ALL',
-            'operator': ['home', 'wizard', 'monitor-slow', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery', 'donate'],
-            'viewer': ['home', 'reports', 'monitor-slow', 'ai', 'donate'],
+            'operator': ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery', 'donate'],
+            'viewer': ['home', 'reports', 'monitor-slow', 'monitor-rules', 'ai', 'donate'],
         }
         access_perm = db.query_one("SELECT id FROM um_permission WHERE perm_level=1")
         if not access_perm:
