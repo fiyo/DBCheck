@@ -15055,9 +15055,12 @@ def main():
         print("[开发模式] 调试已启用（gevent 下热重载由 dev.py 监督器负责）")
     _use_reloader = debug_mode and _socketio_async_mode == 'threading'
     try:
+        # 监听地址可用环境变量 DBCHECK_HOST 覆盖（默认 0.0.0.0，保持原有行为不变）；
+        # 隔离测试场景可设为 127.0.0.1，避免测试实例占用对外网卡地址
+        _bind_host = os.environ.get('DBCHECK_HOST', '').strip() or '0.0.0.0'
         socketio.run(
             app,
-            host='0.0.0.0',
+            host=_bind_host,
             port=port,
             debug=debug_mode,
             use_reloader=_use_reloader,

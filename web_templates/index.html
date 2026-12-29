@@ -598,30 +598,44 @@ async function executeFixSql(taskId, sql) {
 .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
+/* 父级菜单（分类头）：统一 16px/600、主题主文字色、36px 点击区，
+   明显大于子级菜单 .nav-item（14px），形成两级字号层级（侧栏视觉层级优化 2026-12-29） */
 .nav-section {
-  padding: 12px 14px 5px;
-  font-size: 10.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: .8px;
-  color: var(--text-muted);
+  margin: 10px 8px 2px;
+  padding: 0 8px;
+  min-height: 36px;
+  font-size: 16px; font-weight: 600;
+  letter-spacing: .2px;
+  color: var(--text);
 }
 
+/* 子级菜单（功能项）：统一 14px/400、32px 行高、18px 图标间距 9px，
+   同级菜单图标与文字起始位置一致（侧栏视觉层级优化 2026-12-29） */
 .nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 3px 14px;
-  margin: 0.5px 8px;
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 14px;
+  margin: 1px 8px;
+  min-height: 32px;
   border-radius: 7px;
   cursor: pointer;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
   color: var(--text-muted);
   transition: all var(--trans);
   user-select: none;
+}
+/* 子级菜单文字过长时省略号截断，不挤压图标、不撑破行高（完整名称经悬停 title 提示） */
+.nav-item > span:not(.icon):not(.nav-dev-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nav-item:hover { background: var(--surface2); color: var(--text); }
 .nav-item.active {
   background: rgba(46,160,67,.15);
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 600;
 }
 .nav-item .icon {
   width: 18px; height: 18px;
@@ -711,7 +725,7 @@ async function executeFixSql(taskId, sql) {
 /* 折叠态 tooltip - 用原生 title 属性 */
 .sidebar.collapsed .nav-item {
   justify-content: center;
-  padding: 8px 0;
+  padding: 7px 0;
   margin: 1px 4px;
 }
 .sidebar.collapsed .nav-item .icon {
@@ -833,14 +847,22 @@ async function executeFixSql(taskId, sql) {
    ::after 呈现（不被 applyI18N 的 textContent 替换影响）。二级为功能项 .nav-item */
 .sidebar-nav .nav-section {
   display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
   cursor: pointer; user-select: none;
-  transition: color var(--trans);
+  border-radius: 7px;
+  transition: color var(--trans), background var(--trans);
 }
-.sidebar-nav .nav-section:hover { color: var(--text); }
+/* 父级菜单悬停：轻微背景反馈（surface2 变量随全部深浅主题自适配） */
+.sidebar-nav .nav-section:hover { background: var(--surface2); }
+/* 当前选中子菜单所属父级分类：主题强调色突出，不用大面积背景，
+   避免与子菜单选中态视觉混淆（侧栏视觉层级优化 2026-12-29） */
+.sidebar-nav .nav-section.nav-parent-active { color: var(--accent); }
+.sidebar-nav .nav-section.nav-parent-active::after { color: var(--accent); }
 .sidebar-nav .nav-section::after {
   content: '▾';
-  font-size: 9px; letter-spacing: 0; text-transform: none;
+  font-size: 10px; letter-spacing: 0; text-transform: none;
   color: var(--text-muted);
+  flex-shrink: 0;
   transition: transform 0.2s ease;
 }
 .sidebar-nav .nav-section.nav-group-collapsed::after { content: '▸'; }
@@ -16223,7 +16245,7 @@ function showPage(name) {
   renderMergedTabs(name);
   // 企业级导航优化（2026-12-16）：自动展开当前功能所属的菜单分类（一级菜单），
   // 兼容合并菜单 lead 与 data-rbac-follow 别名入口的高亮归属
-  try { navExpandGroupOfActiveItem(); } catch (e) {}
+  try { navExpandGroupOfActiveItem(); navMarkActiveParentGroup(); } catch (e) {}
   const titles = {
     home:    [i18n('webui.home_title') || '首页',                      i18n('webui.home_subtitle') || '欢迎使用 {{ product_name }} 数据库巡检工具'],
     wizard:  [i18n('webui.nav_wizard') || '数据库巡检',                    i18n('webui.wizard_desc') || ''],
@@ -33822,6 +33844,19 @@ function mkdirRemote() {
       });
     }
 
+    // 侧栏视觉层级优化（2026-12-29）：标记当前选中子菜单所属的父级分类，
+    // CSS（.nav-parent-active）以主题强调色突出，不用大面积背景，
+    // 避免与子菜单选中态视觉混淆
+    function navMarkActiveParentGroup() {
+      document.querySelectorAll('.sidebar-nav .nav-section').forEach(function(sec) {
+        sec.classList.remove('nav-parent-active');
+      });
+      document.querySelectorAll('.nav-item.active').forEach(function(el) {
+        var sec = navSectionOfItem(el);
+        if (sec) sec.classList.add('nav-parent-active');
+      });
+    }
+
     // 菜单快速搜索：按当前语言标签 / 菜单码 / 页面码 / i18n 键模糊匹配（大小写不敏感）。
     // RBAC 隐藏的菜单项不参与匹配，确保搜索结果不展示无权访问的功能；
     // 有匹配的分类自动展开并展示所属分类，无匹配的分类隐藏分类头。
@@ -33958,6 +33993,7 @@ function mkdirRemote() {
       validateNavMenuConfig();
       initNavGroups();
       navExpandGroupOfActiveItem();
+      navMarkActiveParentGroup();
     }
 
     // 页面加载时恢复折叠状态
