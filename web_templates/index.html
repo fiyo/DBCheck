@@ -13664,7 +13664,7 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <p class="page-sub" style="color:var(--text-muted);margin:4px 0 0" data-i18n="rules.desc">统一查看各类数据库的监控指标、告警阈值、巡检规则及参数基线。</p>
         </div>
         <div class="page-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-          <select id="mr-db-type" onchange="onMrFilterChange()" style="min-width:170px" aria-label="数据库类型">
+          <select id="mr-db-type" onchange="onMrDbTypeChange()" style="min-width:170px" aria-label="数据库类型">
             <option value="" data-i18n="rules.db_all">全部数据库</option>
           </select>
           <select id="mr-risk" onchange="onMrFilterChange()" aria-label="风险等级">
@@ -13693,9 +13693,9 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <option value="placeholder" data-i18n="rules.effect.placeholder">占位规则</option>
             <option value="pending" data-i18n="rules.effect.pending">待核实</option>
           </select>
-          <input type="search" id="mr-search" placeholder="搜索规则名称、条件、ID 或来源" data-i18n="rules.search_ph" data-i18n-placeholder="rules.search_ph"
-                 style="min-width:220px;flex:1;max-width:340px" onkeydown="if(event.key==='Enter')onMrFilterChange()">
-          <button class="btn btn-ghost btn-sm" onclick="onMrFilterChange()" data-i18n="rules.reset">重置</button>
+          <input type="search" id="mr-search" placeholder="搜索名称、指标、条件、ID、类型或来源" data-i18n="rules.search_ph" data-i18n-placeholder="rules.search_ph"
+                 style="min-width:220px;flex:1;max-width:340px" onkeydown="if(event.key==='Enter'){clearTimeout(mrSearchTimer);onMrFilterChange();}">
+          <button class="btn btn-ghost btn-sm" onclick="mrResetFilters()" data-i18n="rules.reset">重置</button>
           <button class="btn btn-primary btn-sm" onclick="mrOpenExport()" data-i18n="rules.export">导出清单</button>
         </div>
         <!-- 页面顶部统计条：口径=按规则唯一标识去重；加载后由 JS 填充 -->
@@ -13728,8 +13728,9 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
           <span style="display:flex;gap:8px;align-items:center">
             <select id="mr-page-size" onchange="onMrPageSizeChange()" style="min-width:90px" aria-label="每页条数">
               <option value="20">20 条/页</option>
-              <option value="50">50 条/页</option>
+              <option value="50" selected>50 条/页</option>
               <option value="100">100 条/页</option>
+              <option value="200">200 条/页</option>
             </select>
             <button class="btn btn-ghost btn-sm" id="mr-prev" onclick="mrGoPage(-1)" disabled data-i18n="rules.prev">上一页</button>
             <span id="mr-page-info" style="font-size:13px;color:var(--text-muted)">–</span>
@@ -16601,7 +16602,14 @@ function showPage(name) {
   if (RULES_AVAILABLE && name === 'rules') loadRules();
   
   if (name === 'notifier') loadNotifierConfig();
-  if (name === 'monitor-rules') loadMonitorRules();
+  if (name === 'monitor-rules') {
+    var mrSearchEl = document.getElementById('mr-search');
+    if (mrSearchEl && !mrSearchEl.dataset.mrBound) {
+      mrSearchEl.addEventListener('input', onMrSearchInput);
+      mrSearchEl.dataset.mrBound = '1';
+    }
+    loadMonitorRules();
+  }
   if (name === 'ai') loadAIConfig();
   if (name === 'rag') showRagPage();
   if (name === 'doc-kb') loadDocKb();
@@ -35876,9 +35884,13 @@ document.addEventListener('keydown', function(e) {
    ═══════════════════════════════════════════════════════════ */
 var MR_STATE = {
   db_type: '', category: '', risk: '', status: '', effect: '', q: '',
-  sort: '', desc: false, page: 1, page_size: 20,
+  sort: '', desc: false, page: 1, page_size: 50,
   selected: {}, lastData: null
 };
+/* 请求序号：防止快速切换数据库/搜索时旧请求覆盖新结果 */
+var MR_REQ_SEQ = 0;
+/* 搜索防抖定时器（约 300ms） */
+var mrSearchTimer = null;
 
 function mrI18n(key, fallback) {
   try { if (typeof i18n === 'function') { var v = i18n(key); if (v) return v; } } catch (e) {}
@@ -35955,6 +35967,7 @@ function loadMonitorRules() {
   var tbody = document.getElementById('mr-tbody');
   if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">' + mrEsc(mrI18n('rules.loading', '加载中…')) + '</td></tr>';
+  var seq = ++MR_REQ_SEQ;
   var params = new URLSearchParams({
     db_type: MR_STATE.db_type, category: MR_STATE.category,
     risk: MR_STATE.risk, enabled_state: MR_STATE.status,
@@ -35965,6 +35978,7 @@ function loadMonitorRules() {
   fetch('{{ ctx }}/api/monitor/rules?' + params.toString(), { headers: { 'Accept': 'application/json' } })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (d) {
+      if (seq !== MR_REQ_SEQ) return;  /* 旧请求结果丢弃，避免覆盖新筛选 */
       if (!d || d.ok === false) throw new Error((d && d.error) || 'load failed');
       MR_STATE.lastData = d;
       mrFillDbTypes(d.db_types || []);
@@ -35973,6 +35987,7 @@ function loadMonitorRules() {
       mrRenderTable(d);
     })
     .catch(function (e) {
+      if (seq !== MR_REQ_SEQ) return;
       tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">'
         + mrEsc(mrI18n('rules.error', '加载失败')) + ': ' + mrEsc(e.message) + '</td></tr>';
     });
@@ -36059,6 +36074,56 @@ function onMrFilterChange() {
   MR_STATE.effect = (document.getElementById('mr-effect') || {}).value || '';
   MR_STATE.q = ((document.getElementById('mr-search') || {}).value || '').trim();
   MR_STATE.page = 1;
+  loadMonitorRules();
+}
+
+/* 搜索输入即查询：约 300ms 防抖；type=search 原生清空按钮经 input 事件同样生效。
+   清空关键词只清 q，不影响其他主动设置的筛选条件。 */
+function onMrSearchInput() {
+  if (mrSearchTimer) clearTimeout(mrSearchTimer);
+  mrSearchTimer = setTimeout(function () {
+    MR_STATE.q = ((document.getElementById('mr-search') || {}).value || '').trim();
+    MR_STATE.page = 1;
+    loadMonitorRules();
+  }, 300);
+}
+
+/* 选择数据库类型：自动加载该类型全部适用规则——
+   分类回到「全部规则」、风险/启用/生效恢复全部、清空搜索与勾选、回到第一页。 */
+function onMrDbTypeChange() {
+  MR_STATE.db_type = (document.getElementById('mr-db-type') || {}).value || '';
+  MR_STATE.category = '';
+  MR_STATE.risk = '';
+  MR_STATE.status = '';
+  MR_STATE.effect = '';
+  MR_STATE.q = '';
+  MR_STATE.sort = '';
+  MR_STATE.desc = false;
+  MR_STATE.page = 1;
+  MR_STATE.selected = {};
+  var ids = ['mr-risk', 'mr-status', 'mr-effect', 'mr-search'];
+  ids.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  loadMonitorRules();
+}
+
+/* 重置：保留当前数据库类型，清空其余全部查询条件，恢复该类型全部规则。 */
+function mrResetFilters() {
+  MR_STATE.category = '';
+  MR_STATE.risk = '';
+  MR_STATE.status = '';
+  MR_STATE.effect = '';
+  MR_STATE.q = '';
+  MR_STATE.sort = '';
+  MR_STATE.desc = false;
+  MR_STATE.page = 1;
+  var ids = ['mr-risk', 'mr-status', 'mr-effect', 'mr-search'];
+  ids.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
   loadMonitorRules();
 }
 

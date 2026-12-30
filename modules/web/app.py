@@ -8476,7 +8476,7 @@ def api_monitor_rules():
             sort=request.args.get('sort', ''),
             desc=request.args.get('desc', '') in ('1', 'true', 'yes'),
             page=request.args.get('page', 1, type=int),
-            page_size=request.args.get('page_size', 20, type=int))
+            page_size=request.args.get('page_size', 50, type=int))
         result['ok'] = True
         result['db_types'] = get_db_type_options()
         result['categories'] = [{'key': k, 'label': v} for k, v in RULE_CATEGORIES]
