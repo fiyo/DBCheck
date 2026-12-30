@@ -17,6 +17,8 @@ data_dirs = [
     'web_templates', 'i18n',
     'assets',           # 静态资源(web/品牌logo/db_logos)随包复制，static_folder 依赖
     'modules/rag', 'modules/pro', 'data/pro_data',
+    'modules/monitor',  # builtin_logic_rules.json / monitor_thresholds.json 等规则元数据需随包复制
+
     'drivers',
     'plugins',          # oracle_jdbc 等插件由 plugin_loader 动态加载，需随包复制
     'modules/user_management',  # RBAC 蓝图模板(html)与初始化库(schema)需随包复制

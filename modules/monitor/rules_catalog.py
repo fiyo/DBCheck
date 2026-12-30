@@ -23,6 +23,7 @@
 import json
 import os
 import re
+import sys
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -537,8 +538,27 @@ def _collect_inspection_yaml() -> List[Dict]:
 #  3. 内置判定（analyzer.py smart_analyze_* 结构化元数据）
 # ═══════════════════════════════════════════════════════════
 
-_BUILTIN_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             'builtin_logic_rules.json')
+def _resolve_data_file(*rel_parts: str) -> str:
+    """解析随包数据文件路径，兼容源码运行与 PyInstaller 冻结打包两种形态。
+
+    候选顺序：
+    1. 本文件同目录（源码运行 / one-folder 下模块资源随包复制的场景）；
+    2. ``paths.PROJECT_ROOT/<rel>``（frozen one-folder 的资源根 _internal）；
+    3. ``sys._MEIPASS/<rel>``（one-file 模式解压目录）。
+    返回第一个存在的路径；都不存在时返回候选 1（保持原行为，由调用方容错）。
+    """
+    cands = [os.path.join(os.path.dirname(os.path.abspath(__file__)), *rel_parts),
+             os.path.join(str(paths.PROJECT_ROOT), *rel_parts)]
+    meipass = getattr(sys, '_MEIPASS', None)
+    if meipass:
+        cands.append(os.path.join(str(meipass), *rel_parts))
+    for p in cands:
+        if os.path.isfile(p):
+            return p
+    return cands[0]
+
+
+_BUILTIN_JSON = _resolve_data_file('builtin_logic_rules.json')
 
 # 内置判定复用关系（源码事实：smart_analyze_* 直接转调）
 _BUILTIN_REUSE = {
@@ -974,7 +994,7 @@ def effect_state_counts(rules: List[Dict], db_type: str = '') -> Dict[str, int]:
 def query_rules(rules: List[Dict], *, db_type: str = '', category: str = '',
                 risk: str = '', enabled_state: str = '', effect_state: str = '',
                 q: str = '', sort: str = '', desc: bool = False,
-                page: int = 1, page_size: int = 20) -> Dict[str, Any]:
+                page: int = 1, page_size: int = 50) -> Dict[str, Any]:
     """组合筛选 + 排序 + 分页。返回 {items, total, page, page_size, counts}。"""
     matched = filter_rules(rules, db_type=db_type, category=category,
                            risk=risk, enabled_state=enabled_state,
@@ -998,9 +1018,9 @@ def query_rules(rules: List[Dict], *, db_type: str = '', category: str = '',
             matched = sorted(matched, key=lambda r: r['name'], reverse=reverse)
     total = len(matched)
     page = max(1, int(page or 1))
-    page_size = int(page_size or 20)
-    if page_size not in (20, 50, 100):
-        page_size = 20
+    page_size = int(page_size or 50)
+    if page_size not in (20, 50, 100, 200):
+        page_size = 50
     start = (page - 1) * page_size
     return {
         'items': matched[start:start + page_size],
@@ -1033,7 +1053,14 @@ def filter_rules(rules: List[Dict], *, db_type: str = '', category: str = '',
         for r in out:
             hay = ' '.join([
                 r['name'], r.get('name_en') or '', r['rule_id'],
+                r.get('metric') or '', r.get('unit') or '',
+                r.get('operator') or '', r.get('expected') or '',
+                r.get('warn_threshold') or '', r.get('crit_threshold') or '',
+                r.get('current_threshold') or '',
                 r['condition_text'], r.get('description') or '',
+                r.get('category_label') or '', r.get('risk_label') or '',
+                r.get('effect_state_label') or '',
+                r.get('effect_conditions') or '', r.get('remark') or '',
                 r.get('source_label') or '', r.get('source') or '',
                 ' '.join(r['db_types']),
             ]).lower()
