@@ -598,49 +598,53 @@ async function executeFixSql(taskId, sql) {
 .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
-/* ─── 侧边栏视觉规范变量（2026-12-30 视觉层级优化）───
+/* ─── 侧边栏视觉规范变量（紧凑层级：父 14px / 子 13px，父级无背景）───
    父/子菜单字号、字重、高度、缩进、图标尺寸、圆角、间距、动画集中管理；
    颜色均派生自主题变量（--text/--text-muted/--accent），
    浅色、深色及全部已有主题自动适配，不硬编码主题色。 */
 :root {
   --sb-side-inset: 8px;          /* 菜单 pill 左右外边距（搜索框/菜单/按钮统一对齐） */
-  --sb-parent-font-size: 16px;   /* 父菜单字号 */
+  --sb-parent-font-size: 14px;   /* 父菜单字号（略大于子菜单） */
   --sb-parent-font-weight: 600;  /* 父菜单字重 */
-  --sb-parent-height: 42px;      /* 父菜单高度 */
-  --sb-parent-pad-x: 16px;       /* 父菜单左右内边距 */
-  --sb-child-font-size: 14px;    /* 子菜单字号（必须小于父菜单） */
+  --sb-parent-height: 32px;      /* 父菜单高度 */
+  --sb-parent-pad-x: 14px;       /* 父菜单左右内边距 */
+  --sb-parent-bg: transparent;   /* 父级分类无背景 */
+  --sb-parent-hover-bg: transparent; /* 父级悬停无背景 */
+  --sb-child-font-size: 13px;    /* 子菜单字号 */
   --sb-child-font-weight: 400;   /* 子菜单默认字重 */
   --sb-child-selected-weight: 500; /* 子菜单选中字重 */
-  --sb-child-height: 36px;       /* 子菜单高度 */
-  --sb-child-pad-left: 28px;     /* 子菜单左内边距（缩进） */
-  --sb-child-pad-right: 16px;    /* 子菜单右内边距 */
-  --sb-radius: 6px;              /* 统一圆角 */
-  --sb-group-gap: 4px;           /* 分组间距 */
-  --sb-item-gap: 2px;            /* 子菜单间距 */
-  --sb-icon-size: 17px;          /* 子菜单图标尺寸 */
-  --sb-icon-box: 20px;           /* 图标容器宽度 */
+  --sb-child-height: 28px;       /* 子菜单高度 */
+  --sb-child-pad-left: 14px;     /* 子菜单左内边距（缩进） */
+  --sb-child-pad-right: 14px;    /* 子菜单右内边距 */
+  --sb-radius: 7px;              /* 统一圆角 */
+  --sb-group-gap: 8px;           /* 分组间距 */
+  --sb-item-gap: 0.5px;          /* 子菜单间距 */
+  --sb-icon-size: 18px;          /* 子菜单图标尺寸 */
+  --sb-icon-box: 18px;           /* 图标容器宽度 */
   --sb-icon-text-gap: 10px;      /* 图标与文字间距 */
-  --sb-arrow-size: 14px;         /* 展开/收起箭头尺寸 */
+  --sb-arrow-size: 12px;         /* 展开/收起箭头尺寸 */
   --sb-trans: 0.18s;             /* 交互动画时长（150~200ms） */
-  --sb-hover-bg: color-mix(in srgb, var(--text) 6%, transparent);        /* 悬停轻量反馈 */
-  --sb-parent-active-bg: color-mix(in srgb, var(--accent) 10%, transparent); /* 父级关联高亮 */
-  --sb-selected-bg: color-mix(in srgb, var(--accent) 14%, transparent);  /* 子菜单选中浅主题色 */
+  --sb-hover-bg: transparent;                                      /* 父级悬停无背景，仅文字提亮 */
+  --sb-parent-active-bg: transparent;                              /* 当前父级无背景，仅强调色文字 */
+  --sb-selected-bg: color-mix(in srgb, var(--accent) 15%, transparent); /* 子菜单选中浅主题色 */
 }
 
-/* 父级菜单（分类头）：16px 半粗体、透明背景、统一左右起始位置，视觉权重高于子菜单 */
+/* 父级菜单（分类头）：14px 半粗体 + 大写字距 + 提亮文字 + 无背景，字号略大于子菜单 */
 .nav-section {
   margin: var(--sb-group-gap) var(--sb-side-inset) 2px;
   padding: 0 var(--sb-parent-pad-x);
   height: var(--sb-parent-height);
   font-size: var(--sb-parent-font-size);
   font-weight: var(--sb-parent-font-weight);
-  color: var(--text);
-  background: transparent;
+  text-transform: uppercase; letter-spacing: .8px;
+  color: #CBD5E1; /* 兜底：不支持 color-mix 的浏览器 */
+  color: color-mix(in srgb, var(--text) 78%, var(--text-muted));
+  background: var(--sb-parent-bg);
   border-radius: var(--sb-radius);
   transition: background var(--sb-trans) ease, color var(--sb-trans) ease;
 }
 
-/* 子级菜单（功能项）：14px 常规字重、统一缩进与间距，字号小于父菜单 */
+/* 子级菜单（功能项）：13px 常规字重、紧凑行高与缩进 */
 .nav-item {
   display: flex; align-items: center; gap: var(--sb-icon-text-gap);
   height: var(--sb-child-height);
@@ -650,7 +654,7 @@ async function executeFixSql(taskId, sql) {
   cursor: pointer;
   font-size: var(--sb-child-font-size);
   font-weight: var(--sb-child-font-weight);
-  line-height: 1.4;
+  line-height: 1.3;
   color: var(--text-muted);
   transition: background var(--sb-trans) ease, color var(--sb-trans) ease;
   user-select: none;
@@ -666,8 +670,6 @@ async function executeFixSql(taskId, sql) {
   background: var(--sb-selected-bg);
   color: var(--accent);
   font-weight: var(--sb-child-selected-weight);
-  /* 3px 左侧主题强调线：inset 阴影实现，不占布局空间，文字位置不偏移 */
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 .nav-item .icon {
   width: var(--sb-icon-box); height: var(--sb-icon-box);
@@ -885,10 +887,9 @@ async function executeFixSql(taskId, sql) {
   border-radius: var(--sb-radius);
   transition: color var(--sb-trans) ease, background var(--sb-trans) ease;
 }
-/* 父级菜单悬停：轻量主题背景反馈（深浅主题自适配） */
-.sidebar-nav .nav-section:hover { background: var(--sb-hover-bg); }
-/* 当前选中子菜单所属父级分类：主题强调色文字 + 浅强调底，
-   弱于子菜单选中态，不与子菜单视觉混淆 */
+/* 父级菜单悬停：无背景，仅文字提亮 */
+.sidebar-nav .nav-section:hover { background: var(--sb-hover-bg); color: var(--text); }
+/* 当前选中子菜单所属父级分类：仅主题强调色文字，无背景，不与子菜单视觉混淆 */
 .sidebar-nav .nav-section.nav-parent-active {
   color: var(--accent);
   background: var(--sb-parent-active-bg);
