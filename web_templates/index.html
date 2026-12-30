@@ -594,34 +594,65 @@ async function executeFixSql(taskId, sql) {
   overflow-y: auto;
   padding-bottom: 8px;
 }
-.sidebar-nav::-webkit-scrollbar { width: 4px; }
-.sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.sidebar-nav::-webkit-scrollbar { width: 6px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
-/* 父级菜单（分类头）：紧凑字号（10.5px）+ 更清晰的文字亮度，与子菜单 muted 拉开层次 */
-.nav-section {
-  margin: 8px 8px 2px;
-  padding: 6px 14px;
-  font-size: 10.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: .8px;
-  color: #CBD5E1; /* 兜底：不支持 color-mix 的浏览器 */
-  color: color-mix(in srgb, var(--text) 78%, var(--text-muted));
-  background: rgba(148,163,184,.07);
-  border-radius: 7px;
-  transition: background var(--trans), color var(--trans);
+/* ─── 侧边栏视觉规范变量（2026-12-30 视觉层级优化）───
+   父/子菜单字号、字重、高度、缩进、图标尺寸、圆角、间距、动画集中管理；
+   颜色均派生自主题变量（--text/--text-muted/--accent），
+   浅色、深色及全部已有主题自动适配，不硬编码主题色。 */
+:root {
+  --sb-side-inset: 8px;          /* 菜单 pill 左右外边距（搜索框/菜单/按钮统一对齐） */
+  --sb-parent-font-size: 16px;   /* 父菜单字号 */
+  --sb-parent-font-weight: 600;  /* 父菜单字重 */
+  --sb-parent-height: 42px;      /* 父菜单高度 */
+  --sb-parent-pad-x: 16px;       /* 父菜单左右内边距 */
+  --sb-child-font-size: 14px;    /* 子菜单字号（必须小于父菜单） */
+  --sb-child-font-weight: 400;   /* 子菜单默认字重 */
+  --sb-child-selected-weight: 500; /* 子菜单选中字重 */
+  --sb-child-height: 36px;       /* 子菜单高度 */
+  --sb-child-pad-left: 28px;     /* 子菜单左内边距（缩进） */
+  --sb-child-pad-right: 16px;    /* 子菜单右内边距 */
+  --sb-radius: 6px;              /* 统一圆角 */
+  --sb-group-gap: 4px;           /* 分组间距 */
+  --sb-item-gap: 2px;            /* 子菜单间距 */
+  --sb-icon-size: 17px;          /* 子菜单图标尺寸 */
+  --sb-icon-box: 20px;           /* 图标容器宽度 */
+  --sb-icon-text-gap: 10px;      /* 图标与文字间距 */
+  --sb-arrow-size: 14px;         /* 展开/收起箭头尺寸 */
+  --sb-trans: 0.18s;             /* 交互动画时长（150~200ms） */
+  --sb-hover-bg: color-mix(in srgb, var(--text) 6%, transparent);        /* 悬停轻量反馈 */
+  --sb-parent-active-bg: color-mix(in srgb, var(--accent) 10%, transparent); /* 父级关联高亮 */
+  --sb-selected-bg: color-mix(in srgb, var(--accent) 14%, transparent);  /* 子菜单选中浅主题色 */
 }
 
-/* 子级菜单（功能项）：恢复原有 13px 字号与紧凑行高 */
+/* 父级菜单（分类头）：16px 半粗体、透明背景、统一左右起始位置，视觉权重高于子菜单 */
+.nav-section {
+  margin: var(--sb-group-gap) var(--sb-side-inset) 2px;
+  padding: 0 var(--sb-parent-pad-x);
+  height: var(--sb-parent-height);
+  font-size: var(--sb-parent-font-size);
+  font-weight: var(--sb-parent-font-weight);
+  color: var(--text);
+  background: transparent;
+  border-radius: var(--sb-radius);
+  transition: background var(--sb-trans) ease, color var(--sb-trans) ease;
+}
+
+/* 子级菜单（功能项）：14px 常规字重、统一缩进与间距，字号小于父菜单 */
 .nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 3px 14px;
-  margin: 0.5px 8px;
-  border-radius: 7px;
+  display: flex; align-items: center; gap: var(--sb-icon-text-gap);
+  height: var(--sb-child-height);
+  padding: 0 var(--sb-child-pad-right) 0 var(--sb-child-pad-left);
+  margin: 0 var(--sb-side-inset) var(--sb-item-gap);
+  border-radius: var(--sb-radius);
   cursor: pointer;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: var(--sb-child-font-size);
+  font-weight: var(--sb-child-font-weight);
+  line-height: 1.4;
   color: var(--text-muted);
-  transition: all var(--trans);
+  transition: background var(--sb-trans) ease, color var(--sb-trans) ease;
   user-select: none;
 }
 /* 子级菜单文字过长时省略号截断，不挤压图标、不撑破行高（完整名称经悬停 title 提示） */
@@ -632,17 +663,19 @@ async function executeFixSql(taskId, sql) {
 }
 .nav-item:hover { background: var(--surface2); color: var(--text); }
 .nav-item.active {
-  background: rgba(46,160,67,.15);
+  background: var(--sb-selected-bg);
   color: var(--accent);
-  font-weight: 500;
+  font-weight: var(--sb-child-selected-weight);
+  /* 3px 左侧主题强调线：inset 阴影实现，不占布局空间，文字位置不偏移 */
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .nav-item .icon {
-  width: 18px; height: 18px;
+  width: var(--sb-icon-box); height: var(--sb-icon-box);
   flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .nav-item .icon svg {
-  width: 18px; height: 18px;
+  width: var(--sb-icon-size); height: var(--sb-icon-size);
   display: block;
   stroke: currentColor;
   fill: none;
@@ -731,7 +764,7 @@ async function executeFixSql(taskId, sql) {
   margin-right: 0;
 }
 .sidebar.collapsed .nav-item .icon svg {
-  width: 18px; height: 18px;
+  width: var(--sb-icon-size); height: var(--sb-icon-size);
 }
 .sidebar.collapsed .nav-item span:not(.icon) {
   display: none;
@@ -817,7 +850,8 @@ async function executeFixSql(taskId, sql) {
 /* 菜单快速搜索框（模糊匹配功能名称/菜单码/i18n 键） */
 .nav-search {
   display: flex; align-items: center; gap: 6px;
-  margin: 10px 12px 4px; padding: 0 8px;
+  /* 与菜单统一左右对齐（--sb-side-inset），并优化与首个菜单的间距 */
+  margin: var(--sb-group-gap) var(--sb-side-inset) 6px; padding: 0 8px;
   border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface2);
   transition: border-color 0.15s ease;
@@ -846,28 +880,36 @@ async function executeFixSql(taskId, sql) {
    ::after 呈现（不被 applyI18N 的 textContent 替换影响）。二级为功能项 .nav-item */
 .sidebar-nav .nav-section {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 8px;
+  gap: var(--sb-icon-text-gap);
   cursor: pointer; user-select: none;
-  border-radius: 7px;
-  transition: color var(--trans), background var(--trans);
+  border-radius: var(--sb-radius);
+  transition: color var(--sb-trans) ease, background var(--sb-trans) ease;
 }
-/* 父级菜单悬停：淡色底略微加深（中性半透明，深浅主题自适配） */
-.sidebar-nav .nav-section:hover { background: rgba(148,163,184,.15); }
-/* 当前选中子菜单所属父级分类：主题强调色文字 + 中性淡底（自适配所有主题），
+/* 父级菜单悬停：轻量主题背景反馈（深浅主题自适配） */
+.sidebar-nav .nav-section:hover { background: var(--sb-hover-bg); }
+/* 当前选中子菜单所属父级分类：主题强调色文字 + 浅强调底，
    弱于子菜单选中态，不与子菜单视觉混淆 */
 .sidebar-nav .nav-section.nav-parent-active {
   color: var(--accent);
-  background: rgba(148,163,184,.13);
+  background: var(--sb-parent-active-bg);
 }
-.sidebar-nav .nav-section.nav-parent-active::after { color: var(--accent); }
-.sidebar-nav .nav-section::after {
-  content: '▾';
-  font-size: 9px; letter-spacing: 0; text-transform: none;
-  color: inherit;
+/* 父菜单文字过长省略截断，不挤压箭头 */
+.sidebar-nav .nav-section .nav-section-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 展开/收起箭头：14px 线性 chevron（与项目 SVG 线性图标风格一致），
+   收起向右、展开向下，平滑旋转过渡；整行均可点击 */
+.sidebar-nav .nav-section .nav-chevron {
+  width: var(--sb-arrow-size); height: var(--sb-arrow-size);
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  fill: none; stroke: currentColor;
+  stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  transform: rotate(90deg); /* 展开态：向下 */
+  transition: transform var(--sb-trans) ease;
 }
-.sidebar-nav .nav-section.nav-group-collapsed::after { content: '▸'; }
+.sidebar-nav .nav-section.nav-group-collapsed .nav-chevron {
+  transform: rotate(0deg); /* 收起态：向右 */
+}
 /* 分类折叠时隐藏二级功能项；折叠侧边栏（仅图标模式）不受分类折叠影响 */
 .nav-item.nav-sub-hidden { display: none; }
 .sidebar.collapsed .nav-item.nav-sub-hidden { display: flex; }
@@ -9931,13 +9973,13 @@ function wfCloseRunDrawer() {
     <div class="nav-search-noresult" id="nav-search-noresult" data-i18n="webui.nav_search_noresult" role="status" aria-live="polite">未找到匹配的菜单</div>
 
     <!-- ══ 1. 工作台（企业级导航分类，2026-12-16）══ -->
-    <div class="nav-section" data-navgroup="workspace" data-i18n="webui.nav_group_workspace" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpWorkspace0001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">工作台</div>
+    <div class="nav-section" data-navgroup="workspace" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpWorkspace0001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_workspace">工作台</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item active" onclick="showPage('home')" id="nav-home" data-page-node-id="nm2tRs0IXyHb0pb4iozP8t">
       <span class="icon" data-page-node-id="D9WFjCkwVrMbXr3POrU0VK"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="Tg2J4xerNNb6UxixaML2sv"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" data-page-node-id="sfenDWBJJHd7LVaSV90fbD"/></svg></span> <span data-i18n="webui.nav_home" data-page-node-id="hbN3Rx7qpLtd3syyDMMlG2">首页</span>
     </div>
 
     <!-- ══ 2. 资产管理 ══ -->
-    <div class="nav-section" data-navgroup="assets" data-i18n="webui.nav_group_assets" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpAssets000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">资产管理</div>
+    <div class="nav-section" data-navgroup="assets" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpAssets000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_assets">资产管理</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('datasources')" id="nav-datasources" data-page-node-id="tAtRFETveOoEHCBV3K9YVv">
       <span class="icon" data-page-node-id="x3EBDGw0mIFRaFX8XLIkKi"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="oXXsxykQdKK1Ev56gTXU4F"><ellipse cx="12" cy="5" rx="8" ry="3" data-page-node-id="eoFeAN2YInEeTnYtL20RPW"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" data-page-node-id="8rMng2X2yF77s6J83IyEpz"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" data-page-node-id="AVh3nZn6u5FBq0y23G19aO"/></svg></span> <span data-i18n="webui.nav_datasources" data-page-node-id="3GeboddpVNJDCsqvA4hBkF">数据源管理</span>
     </div>
@@ -9949,7 +9991,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 3. 监控与告警 ══ -->
-    <div class="nav-section" data-navgroup="monitor_alert" data-i18n="webui.nav_group_monitor_alert" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpMonitorAlert1" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">监控与告警</div>
+    <div class="nav-section" data-navgroup="monitor_alert" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpMonitorAlert1" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_monitor_alert">监控与告警</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="window.open('/monitor-screen', '_blank')" id="nav-monitor-screen" data-page-node-id="scrNavMenu1">
       <span class="icon" data-page-node-id="scrNavMenu2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="scrNavMenu3"><rect x="2" y="4" width="20" height="13" rx="2" data-page-node-id="scrNavMenu4"/><path d="M8 21h8M12 17v4" data-page-node-id="scrNavMenu5"/></svg></span> <span data-i18n="webui.nav_monitor_screen">监控大屏</span>
     </div>
@@ -9971,7 +10013,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 4. 巡检与诊断 ══ -->
-    <div class="nav-section" data-navgroup="inspection_diag" data-i18n="webui.nav_group_inspection_diag" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpInspDiag000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">巡检与诊断</div>
+    <div class="nav-section" data-navgroup="inspection_diag" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpInspDiag000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_inspection_diag">巡检与诊断</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('wizard')" id="nav-wizard" data-page-node-id="0s1i4XoV7mrkCmSGMRQehZ">
       <span class="icon" data-page-node-id="DrHFLEAWRT13ACQ2y5z4RM"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="0Rj183jDr51JEgBNZ5DV8R"><circle cx="11" cy="11" r="7" data-page-node-id="mYU8PSGHATBBkGD4RoOoxg"/><path d="m21 21-4.3-4.3" data-page-node-id="fFJTOU0AsDrMAfm7ziBADM"/></svg></span> <span data-i18n="webui.nav_wizard" data-page-node-id="McPTsi1YWML2DN1bPBHD3T">数据库巡检</span>
     </div>
@@ -10007,7 +10049,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 5. 变更与安全（沿用原「变更与安全」分组，企业级导航重排 2026-12-16）══ -->
-    <div class="nav-section" data-navgroup="change" data-i18n="webui.nav_group_change" data-i18n-title="webui.nav_group_toggle" data-page-node-id="Fy9fByftKI6O4F7vQSKAHr" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">变更与安全</div>
+    <div class="nav-section" data-navgroup="change" data-i18n-title="webui.nav_group_toggle" data-page-node-id="Fy9fByftKI6O4F7vQSKAHr" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_change">变更与安全</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('sql-audit')" id="nav-sql-audit" data-page-node-id="ChEDGS7ngFZCaJ1baX82Jg">
       <span class="icon" data-page-node-id="K58MscJOaq8HgfYKHj7pTS"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="z6U0EXVLzFidMYU6s2f5Dk"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3z" data-page-node-id="fYcIpg0oNQainihHFSHjUz"/><path d="M9 12l2 2 4-4" data-page-node-id="SCwsWPEPOcwnE45IdBYeMx"/></svg></span> <span data-page-node-id="yFYKcgSrdaqkz7nCVLvTYf" data-i18n="webui.nav_sql_audit">SQL 审核</span>
     </div>
@@ -10025,7 +10067,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 6. 备份与容灾 ══ -->
-    <div class="nav-section" data-navgroup="backup_dr" data-i18n="webui.nav_group_backup_dr" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpBackupDr0001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">备份与容灾</div>
+    <div class="nav-section" data-navgroup="backup_dr" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpBackupDr0001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_backup_dr">备份与容灾</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('disaster-recovery')" id="nav-disaster-recovery" data-page-node-id="EjYEUQelzAAFI3dzFg7MnS">
       <span class="icon" data-page-node-id="tV0sAReKY66zoa8JBiMlg2"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="L506z40Xu9GuDRbOXL0kC6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" data-page-node-id="gPp3BzHa18uyEpV7THOrwf"/><path d="M12 8v4" data-page-node-id="e9cYArdj1SBabKUcSEfLq0"/><path d="m10 10 2-2 2 2" data-page-node-id="K3Q5cptPIpdWLSinqx9hf1"/></svg></span> <span data-i18n="webui.nav_disaster_recovery" data-page-node-id="fuhEegebRRrJ4uHrnSDSIB">容灾备份</span>
     </div>
@@ -10034,7 +10076,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 7. AI 智能运维 ══ -->
-    <div class="nav-section" data-navgroup="ai_ops" data-i18n="webui.nav_group_ai_ops" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpAiOps000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">AI 智能运维</div>
+    <div class="nav-section" data-navgroup="ai_ops" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpAiOps000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_ai_ops">AI 智能运维</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <!-- 智能诊断中心（自「智能巡检」分组移入，2026-12-16 企业级导航分类调整） -->
     <div class="nav-item" onclick="showPage('intelligence')" id="nav-intelligence" data-page-node-id="Pei5vUyERS4ilMxgshv3FL">
       <span class="icon" data-page-node-id="EF6W16iTlpwu0smlKAoZUV"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="pDkI4sw5kBnJWbyMRnWM4V"><circle cx="6" cy="6" r="2.5" data-page-node-id="XzVoWicgp6Pesg9dzyClnD"/><circle cx="18" cy="6" r="2.5" data-page-node-id="zVPWuuzyUMCDlIhs9uaQGL"/><circle cx="12" cy="18" r="2.5" data-page-node-id="1uqM8MxbolGvabd6PYSu4l"/><path d="M7.6 7.6 11 16M16.4 7.6 13 16M8 6h8" data-page-node-id="HFrh6zcV9MHKPuCu5sDfCd"/></svg></span> <span data-i18n="webui.nav_intelligence" data-page-node-id="GBjTMOMkjtYBHwYXNVtAw7">智能诊断中心</span>
@@ -10056,7 +10098,7 @@ function wfCloseRunDrawer() {
     </div>
 
     <!-- ══ 8. 自动化运维（沿用原「自动化工作流」分组）══ -->
-    <div class="nav-section" data-navgroup="automation" data-i18n="webui.nav_group_automation" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpAutomationWf01" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">自动化运维</div>
+    <div class="nav-section" data-navgroup="automation" data-i18n-title="webui.nav_group_automation" data-page-node-id="NavGrpAutomationWf01" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_automation">自动化运维</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('workflow'); loadWorkflowPage()" id="nav-workflow" data-page-node-id="lRYSpwfXIiRwD9wk7jWXLc">
       <span class="icon" data-page-node-id="TVLByGecnHsrv4HwEdCiBd"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="jTiDZ9H8tgPgjGsBqB5IhA"><rect x="3" y="3" width="7" height="7" rx="1.5" data-page-node-id="wfHAkgWcTZgpHEW4dk4x6a"/><rect x="14" y="14" width="7" height="7" rx="1.5" data-page-node-id="AEugzkcy05RyFBH4FW85Ey"/><path d="M10 6.5h4a3 3 0 0 1 3 3v4.5" data-page-node-id="DCofAALriWUM7uokQEyfGz"/></svg></span> <span data-i18n="menu.workflow" data-page-node-id="RYulMmgqoznUv3g7bZzlZI">工作流编排</span>
     </div>
@@ -10070,7 +10112,7 @@ function wfCloseRunDrawer() {
     {% endif %}
 
     <!-- ══ 9. 报告与模板 ══ -->
-    <div class="nav-section" data-navgroup="reports_templates" data-i18n="webui.nav_group_reports_templates" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpRptTpl000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">报告与模板</div>
+    <div class="nav-section" data-navgroup="reports_templates" data-i18n-title="webui.nav_group_toggle" data-page-node-id="NavGrpRptTpl000001" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_group_reports_templates">报告与模板</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('inspection-config')" id="nav-inspection-template">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg></span> <span data-i18n="webui.nav_inspection_template">巡检模板配置</span>
     </div>
@@ -10095,7 +10137,7 @@ function wfCloseRunDrawer() {
     {% endif %}
 
     <!-- ══ 10. 系统管理（沿用原「系统管理」分组）══ -->
-    <div class="nav-section" data-navgroup="system" data-i18n="webui.nav_section_system" data-i18n-title="webui.nav_group_toggle" data-page-node-id="4muZmA4E9HbsQah8QpXkHq" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)">系统管理</div>
+    <div class="nav-section" data-navgroup="system" data-i18n-title="webui.nav_group_toggle" data-page-node-id="4muZmA4E9HbsQah8QpXkHq" title="展开或折叠分类" role="button" tabindex="0" aria-expanded="true" onclick="toggleNavGroup(this)" onkeydown="navGroupKey(event, this)"><span class="nav-section-label" data-i18n="webui.nav_section_system">系统管理</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
     <div class="nav-item" onclick="showPage('um-admin')" id="nav-user-management" data-page-node-id="NavUsrMgmt01">
       <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> <span data-i18n="webui.nav_user_management">系统设置</span>
     </div>
