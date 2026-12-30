@@ -4870,6 +4870,32 @@ async function executeFixSql(taskId, sql) {
   display: block; object-fit: contain;
   filter: drop-shadow(0 2px 5px rgba(0,176,147,.45));
 }
+/* 节日祝福胶囊：与库标雨同区域上飘，仅元旦/春节/元宵窗口出现，不遮挡交互 */
+@keyframes festFloat {
+  0%   { transform: translate3d(0,0,0) rotate(-1deg); opacity: 0; }
+  12%  { opacity: .88; }
+  88%  { opacity: .88; }
+  100% { transform: translate3d(0,-170px,0) rotate(1deg); opacity: 0; }
+}
+.fest-emoji {
+  position: absolute; bottom: -34px; z-index: 2; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .2px; white-space: nowrap;
+  max-width: calc(100% - 20px);
+  border: 1px solid var(--fest-border, var(--border));
+  background: var(--fest-bg, var(--surface2));
+  color: var(--text);
+  box-shadow: 0 3px 12px var(--fest-shadow, transparent);
+  backdrop-filter: blur(6px);
+  opacity: 0; will-change: transform, opacity;
+  animation-name: festFloat; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+.fest-emoji .fest-icon { font-size: 14px; line-height: 1; }
+@media (max-width: 640px) {
+  .fest-emoji { font-size: 10.5px; padding: 3px 8px; }
+  .fest-emoji .fest-icon { font-size: 12px; }
+}
 .mascot-level {
   position: absolute; right: 14px; top: 2px; z-index: 4;
   display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
@@ -35385,7 +35411,85 @@ document.addEventListener('keydown', function(e) {
   function clearAmbient() {
     var hero = document.getElementById('home-hero');
     if (!hero) return;
-    Array.prototype.forEach.call(hero.querySelectorAll('.ds-emoji'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(hero.querySelectorAll('.ds-emoji, .fest-emoji'), function (n) { n.remove(); });
+  }
+  // ── 节日祝福：元旦 1/1–1/3、春节 除夕~初六、元宵 正月十五（正月初一查表，零依赖） ──
+  var LUNAR_NEW_YEAR = {
+    2020: '2020-01-25', 2021: '2021-02-12', 2022: '2022-02-01',
+    2023: '2023-01-22', 2024: '2024-02-10', 2025: '2025-01-29',
+    2026: '2026-02-17', 2027: '2027-02-06', 2028: '2028-01-26',
+    2029: '2029-02-13', 2030: '2030-02-03', 2031: '2031-01-23',
+    2032: '2032-02-11', 2033: '2033-01-31', 2034: '2034-02-19',
+    2035: '2035-02-08'
+  };
+  function addDays(d, n) {
+    var out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    out.setDate(out.getDate() + n);
+    return out;
+  }
+  function getActiveFestival(now) {
+    var y = now.getFullYear(), m = now.getMonth() + 1, day = now.getDate();
+    if (m === 1 && day >= 1 && day <= 3) {
+      return {
+        icon: '🎊',
+        theme: { bg: 'rgba(56,189,248,.14)', border: 'rgba(56,189,248,.40)', shadow: 'rgba(56,189,248,.18)' },
+        wishes: [
+          '元旦快乐 · 岁岁无故障',
+          y + ' 开年大吉 · 数据常稳',
+          '新年新气象 · 查询更顺畅',
+          '元启新章 · 巡检护航'
+        ]
+      };
+    }
+    var nyStr = LUNAR_NEW_YEAR[y];
+    if (!nyStr) return null;
+    var ny = parseDay(nyStr);
+    var t = now.getTime();
+    if (t >= addDays(ny, -1).getTime() && t <= addDays(ny, 5).getTime()) {
+      return {
+        icon: '🧧',
+        theme: { bg: 'rgba(244,63,94,.14)', border: 'rgba(244,63,94,.42)', shadow: 'rgba(244,63,94,.20)' },
+        wishes: [
+          '新春大吉 · 库稳如山',
+          '除夕安康 · 零宕机',
+          '开工大吉 · 巡检护航',
+          '年年有余 · 慢查询清零'
+        ]
+      };
+    }
+    if (t >= addDays(ny, 14).getTime() && t < addDays(ny, 15).getTime()) {
+      return {
+        icon: '🏮',
+        theme: { bg: 'rgba(245,158,11,.14)', border: 'rgba(245,158,11,.42)', shadow: 'rgba(245,158,11,.20)' },
+        wishes: [
+          '元宵安康 · 灯火可亲',
+          '月圆人圆 · 数据常圆',
+          '上元喜乐 · 团圆顺遂',
+          '灯暖元宵 · 稳如磐石'
+        ]
+      };
+    }
+    return null;
+  }
+  function spawnFestivalWishes(hero) {
+    var fest = getActiveFestival(new Date());
+    if (!fest) return;
+    for (var i = 0; i < 4; i++) {
+      var s = document.createElement('span');
+      s.className = 'fest-emoji';
+      s.style.setProperty('--fest-bg', fest.theme.bg);
+      s.style.setProperty('--fest-border', fest.theme.border);
+      s.style.setProperty('--fest-shadow', fest.theme.shadow);
+      s.style.left = (3 + Math.random() * 52).toFixed(2) + '%';
+      s.style.animationDuration = (7 + Math.random() * 3).toFixed(2) + 's';
+      s.style.animationDelay = (Math.random() * 7).toFixed(2) + 's';
+      var icon = document.createElement('span');
+      icon.className = 'fest-icon';
+      icon.textContent = fest.icon;
+      s.appendChild(icon);
+      s.appendChild(document.createTextNode(fest.wishes[i % fest.wishes.length]));
+      hero.appendChild(s);
+    }
   }
   // db_type → assets/db_logos 文件名；缺图标的发行版沿用同族图标，实在没有才回退 emoji。
   var DB_LOGO_FILES = {
@@ -35404,6 +35508,7 @@ document.addEventListener('keydown', function(e) {
     clearAmbient();
     var hero = document.getElementById('home-hero');
     if (!hero || reduced || !ambientEnabled()) return;
+    spawnFestivalWishes(hero);
     fetch('/api/pro/datasources').then(function (r) { return r.json(); }).then(function (d) {
       var list = (d && d.ok && d.datasources) ? d.datasources : [];
       var types = [];
