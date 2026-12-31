@@ -520,7 +520,7 @@
   #vr-labels { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
   .vr-label { position: absolute; display: flex; align-items: center; gap: 5px;
               visibility: hidden;
-              height: 21px; max-width: 140px; padding: 0 6px; white-space: nowrap;
+              height: 21px; max-width: 180px; padding: 0 6px; white-space: nowrap;
               transform: translate(-50%, calc(-100% - 11px));
               border: 1px solid var(--vr-accent-soft,rgba(120,170,210,.38)); border-radius: 4px;
               background: linear-gradient(160deg, var(--vr-label-bg1,rgba(8,22,40,.93)),
@@ -4760,20 +4760,21 @@ var VR = (function(){
   /* ── 建筑高度指标：只列真实采集到的指标，缺数据用最小高度（不造数）──
      log=计数/速率类（P95 基准 + log1p 压缩 + 封顶，避免低负载虚高/单点尖峰带偏）；
      pct=百分比类（0~100 线性） */
+  // short 仅用于 3D 园区小立牌副签，悬停卡与指标下拉仍用完整 name()
   var METRICS = [
-    { key:'qps',       name:function(){ return S.vr_m_qps || 'QPS'; },        unit:'',  kind:'log',
+    { key:'qps',       short:function(){ return S.vr_m_short_qps || 'QPS'; },  name:function(){ return S.vr_m_qps || 'QPS'; },        unit:'',  kind:'log',
       get:function(n){ return numOrNull(n.qps); } },
-    { key:'tps',       name:function(){ return S.vr_m_tps || 'TPS'; },        unit:'',  kind:'log',
+    { key:'tps',       short:function(){ return S.vr_m_short_tps || 'TPS'; },  name:function(){ return S.vr_m_tps || 'TPS'; },        unit:'',  kind:'log',
       get:function(n){ return numOrNull(n.tps); } },
-    { key:'conn',      name:function(){ return S.vr_m_conn || '当前连接数'; }, unit:'',  kind:'log',
+    { key:'conn',      short:function(){ return S.vr_m_short_conn || 'CONN'; }, name:function(){ return S.vr_m_conn || '当前连接数'; }, unit:'',  kind:'log',
       get:function(n){ return n.conn ? numOrNull(n.conn.total) : null; } },
-    { key:'conn_util', name:function(){ return S.vr_m_conn_util || '连接使用率'; }, unit:'%', kind:'pct',
+    { key:'conn_util', short:function(){ return S.vr_m_short_conn_util || 'CONN'; }, name:function(){ return S.vr_m_conn_util || '连接使用率'; }, unit:'%', kind:'pct',
       get:function(n){ return n.conn ? numOrNull(n.conn.usage_pct) : null; } },
-    { key:'cpu',       name:function(){ return S.vr_m_cpu || 'CPU 使用率'; }, unit:'%', kind:'pct',
+    { key:'cpu',       short:function(){ return S.vr_m_short_cpu || 'CPU'; },  name:function(){ return S.vr_m_cpu || 'CPU 使用率'; }, unit:'%', kind:'pct',
       get:function(n){ return n.host_res ? numOrNull(n.host_res.host_cpu) : null; } },
-    { key:'mem',       name:function(){ return S.vr_m_mem || '内存使用率'; }, unit:'%', kind:'pct',
+    { key:'mem',       short:function(){ return S.vr_m_short_mem || 'MEM'; },  name:function(){ return S.vr_m_mem || '内存使用率'; }, unit:'%', kind:'pct',
       get:function(n){ return n.host_res ? numOrNull(n.host_res.host_mem) : null; } },
-    { key:'tbs',       name:function(){ return S.vr_m_tbs || '表空间使用率'; }, unit:'%', kind:'pct',
+    { key:'tbs',       short:function(){ return S.vr_m_short_tbs || 'TBS'; },  name:function(){ return S.vr_m_tbs || '表空间使用率'; }, unit:'%', kind:'pct',
       get:function(n){ var f = numOrNull(n.tbs_free_pct); return f == null ? null : 100 - f; } }
   ];
   var METRICS_BY_KEY = {};
@@ -4808,8 +4809,9 @@ var VR = (function(){
   function metricLabelVal(n){
     var m = curMetric(), v = m.get(n);
     if (v == null) return 'N/A';
-    return m.name() + ' ' + (m.kind === 'pct' ? v.toFixed(0) + (m.unit || '')
-                                              : fmtQps(v) + (m.unit || ''));
+    return (m.short ? m.short() : m.name()) + ' ' +
+           (m.kind === 'pct' ? v.toFixed(0) + (m.unit || '')
+                             : fmtQps(v) + (m.unit || ''));
   }
   /* 加载 VR 偏好（localStorage，损坏值回落默认） */
   function loadVRCfg(){

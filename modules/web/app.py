@@ -7090,6 +7090,8 @@ def monitor_screen_page():
              'vr_metric_label', 'vr_metric_tip',
              'vr_m_qps', 'vr_m_tps', 'vr_m_conn', 'vr_m_conn_util',
              'vr_m_cpu', 'vr_m_mem', 'vr_m_tbs',
+             'vr_m_short_qps', 'vr_m_short_tps', 'vr_m_short_conn', 'vr_m_short_conn_util',
+             'vr_m_short_cpu', 'vr_m_short_mem', 'vr_m_short_tbs',
              'vr_labels_label', 'vr_labels_tip', 'vr_lm_all', 'vr_lm_abnormal', 'vr_lm_hidden',
              'vr_labelcount_tip', 'vr_density', 'vr_density_tip',
              'vr_focus', 'vr_focus_tip', 'vr_prev', 'vr_next',
