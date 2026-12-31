@@ -53,6 +53,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 
 from modules.core import paths
@@ -67,6 +68,8 @@ LOCK_FILE = paths.DATA_DIR / 'update.lock'
 
 MIN_FREE_MB = 500          # 预检：磁盘最低剩余空间
 DOWNLOAD_CHUNK = 1024 * 256  # 256KB 分块，进度可轮询
+DOWNLOAD_MAX_RETRIES = 3      # 连接异常最多重试 3 次（共 4 次尝试），配合 Range 续传
+DOWNLOAD_RETRY_SLEEP = 2      # 首次重试等待秒，指数退避上限 10 秒
 
 # 陈旧进度收敛：下载/备份在主进程同步执行，卡在网络 IO 时 phase 会停在
 # verifying/downloading；Docker 用户删镜像重拉后，卷里这份旧进度仍被读回，
@@ -428,31 +431,125 @@ def backup_result_ok(backup_result):
     return True, ''
 
 
+def _part_resume_offset(part_path, url):
+    """返回 .part 可续传字节数；不存在或对应其它 URL 时清理并返回 0。"""
+    meta = part_path + '.url'
+    try:
+        if os.path.exists(part_path):
+            with open(meta, 'r', encoding='utf-8') as f:
+                if f.read().strip() == url:
+                    return os.path.getsize(part_path)
+    except OSError:
+        pass
+    _cleanup_part(part_path)
+    return 0
+
+
+def _cleanup_part(part_path):
+    """清理未完成的 .part 与来源标记。"""
+    for p in (part_path, part_path + '.url'):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
 def download_package(url, dest_path, expected_sha256=None):
-    """分块下载 + 可选 SHA256 校验。返回 sha256 hex（未校验为 None）。"""
-    req = urllib.request.Request(url, headers={'User-Agent': version_checker._USER_AGENT})
+    """分块下载（Range 断点续传 + 重试）+ 可选 SHA256 校验。返回 sha256 hex。
+
+    连接异常时保留 ``<dest>.part``，下一轮从已下载字节处发 Range 请求续传；
+    服务器不支持 Range（忽略请求返回 200）或 .part 对应其它 URL 时自动从头下载。
+    重试耗尽清理 .part，并把失败原因写入 ``update_progress.json``（终态 failed），
+    避免页面停在半截进度且无错误提示。
+    """
     dest_path = str(dest_path)
+    part_path = dest_path + '.part'
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-    sha = hashlib.sha256()
-    total = 0
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        size_hdr = resp.headers.get('Content-Length')
-        total_size = int(size_hdr) if size_hdr else 0
-        _write_progress(phase='downloading', url=url, total_bytes=total_size,
-                        downloaded_bytes=0)
-        with open(dest_path + '.part', 'wb') as f:
-            while True:
-                chunk = resp.read(DOWNLOAD_CHUNK)
-                if not chunk:
-                    break
-                f.write(chunk)
-                sha.update(chunk)
-                total += len(chunk)
-                _write_progress(phase='downloading', url=url,
-                                total_bytes=total_size,
-                                downloaded_bytes=total)
-    os.replace(dest_path + '.part', dest_path)
-    digest = sha.hexdigest()
+    user_agent = {'User-Agent': version_checker._USER_AGENT}
+
+    last_error = None
+    total_size = 0
+    offset = _part_resume_offset(part_path, url)
+
+    for attempt in range(DOWNLOAD_MAX_RETRIES + 1):
+        try:
+            headers = dict(user_agent)
+            if offset:
+                headers['Range'] = f'bytes={offset}-'
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                code = getattr(resp, 'status', 200)
+                if offset and code != 206:
+                    # 服务器忽略 Range，必须从头下载
+                    offset = 0
+                size_hdr = resp.headers.get('Content-Length')
+                try:
+                    body_size = int(size_hdr) if size_hdr else 0
+                except (TypeError, ValueError):
+                    body_size = 0
+                total_size = offset + body_size if code == 206 else body_size
+                with open(part_path, 'ab' if offset else 'wb') as f:
+                    if not offset:
+                        with open(part_path + '.url', 'w', encoding='utf-8') as m:
+                            m.write(url)
+                    downloaded = offset
+                    _write_progress(phase='downloading', url=url,
+                                    total_bytes=total_size,
+                                    downloaded_bytes=downloaded,
+                                    attempt=attempt + 1, error=None)
+                    while True:
+                        chunk = resp.read(DOWNLOAD_CHUNK)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        f.flush()  # 中断时落盘字节与 .part 实际大小一致，保证续传不错位
+                        downloaded += len(chunk)
+                        _write_progress(phase='downloading', url=url,
+                                        total_bytes=total_size,
+                                        downloaded_bytes=downloaded,
+                                        attempt=attempt + 1, error=None)
+            part_size = os.path.getsize(part_path)
+            if total_size and part_size != total_size:
+                raise OSError(f'下载不完整（{part_size}/{total_size} 字节）')
+            os.replace(part_path, dest_path)
+            _cleanup_part(part_path)
+            break
+        except urllib.error.HTTPError as e:
+            last_error = e
+            if e.code == 416 and offset:
+                # .part 已被服务端视为完整，保守起见清理后从头重下
+                _cleanup_part(part_path)
+                offset = 0
+            part_bytes = os.path.getsize(part_path) if os.path.exists(part_path) else 0
+            _write_progress(phase='downloading', url=url,
+                            total_bytes=total_size, downloaded_bytes=part_bytes,
+                            attempt=attempt + 1, error=f'HTTP {e.code}: {str(e)[:160]}')
+        except Exception as e:  # noqa: BLE001
+            last_error = e
+            part_bytes = os.path.getsize(part_path) if os.path.exists(part_path) else 0
+            _write_progress(phase='downloading', url=url,
+                            total_bytes=total_size, downloaded_bytes=part_bytes,
+                            attempt=attempt + 1,
+                            error=f'{type(e).__name__}: {str(e)[:160]}')
+        if attempt < DOWNLOAD_MAX_RETRIES:
+            delay = min(DOWNLOAD_RETRY_SLEEP * (2 ** attempt), 10)
+            part_bytes = os.path.getsize(part_path) if os.path.exists(part_path) else 0
+            _write_progress(phase='downloading', url=url,
+                            total_bytes=total_size, downloaded_bytes=part_bytes,
+                            attempt=attempt + 1,
+                            error=f'{type(last_error).__name__}: {str(last_error)[:160]}；'
+                                  f'{delay}s 后重试（第 {attempt + 2}/{DOWNLOAD_MAX_RETRIES + 1} 次）')
+            time.sleep(delay)
+            offset = _part_resume_offset(part_path, url)
+    else:
+        _cleanup_part(part_path)
+        err = (f'下载发行包失败（已重试 {DOWNLOAD_MAX_RETRIES} 次）：'
+               f'{type(last_error).__name__}: {str(last_error)[:200]}')
+        _write_progress(phase='failed', url=url, total_bytes=total_size,
+                        downloaded_bytes=0, error=err)
+        raise UpgradePreflightError(err) from last_error
+
+    digest = sha256_file(dest_path)
     if expected_sha256:
         expected = _normalize_digest(expected_sha256)
         if digest != expected:
@@ -460,9 +557,11 @@ def download_package(url, dest_path, expected_sha256=None):
                 os.remove(dest_path)
             except OSError:
                 pass
-            raise UpgradePreflightError(
-                f'完整性校验失败：SHA256 不匹配（期望 {expected[:16]}…，'
-                f'实际 {digest[:16]}…），升级已中止')
+            msg = (f'完整性校验失败：SHA256 不匹配（期望 {expected[:16]}…，'
+                   f'实际 {digest[:16]}…），升级已中止')
+            _write_progress(phase='failed', url=url,
+                            total_bytes=total_size, downloaded_bytes=0, error=msg)
+            raise UpgradePreflightError(msg)
     return digest
 
 
