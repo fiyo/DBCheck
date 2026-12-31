@@ -54,8 +54,18 @@ RISK_LABELS = {
     'n_a':      '不适用',
 }
 
-# 启用状态枚举
-ENABLED_STATES = ('enabled', 'disabled', 'pending')
+# 启用状态枚举（仅依据实际配置/规则定义/默认值判断，与接入能力无关）
+#   enabled  启用（绿色标签）      disabled 禁用（灰色标签）
+#   n_a      不适用（中性灰标签，如占位规则）
+#   pending  无法确认配置（界面显示「—」）
+ENABLED_STATES = ('enabled', 'disabled', 'pending', 'n_a')
+_ENABLED_STATE_LABELS = {'enabled': '启用', 'disabled': '停用',
+                         'pending': '—', 'n_a': '不适用'}
+
+
+def enabled_state_label(st: str) -> str:
+    """启用状态展示标签（与页面/导出统一口径）。"""
+    return _ENABLED_STATE_LABELS.get(st, st or '—')
 
 # ── 生效状态枚举（effect_state）──────────────────────────────────
 # 判定口径（源码可验证的证据维度）：
@@ -117,7 +127,7 @@ def _rule(uid, db_types, category, rule_id, name, *,
           has_collect=True, ui_configurable=False,
           effect_state='active', effect_conditions='', alert_capable=False,
           config_method='', source_line='',
-          description='', remark='') -> Dict[str, Any]:
+          description='', remark='', alert_message='') -> Dict[str, Any]:
     """构造统一规则条目。
 
     字段口径：
@@ -158,6 +168,8 @@ def _rule(uid, db_types, category, rule_id, name, *,
         'risk_label': RISK_LABELS.get(risk, risk),
         'enabled': bool(enabled),
         'enabled_state': enabled_state if enabled_state in ENABLED_STATES else 'enabled',
+        'enabled_state_label': enabled_state_label(
+            enabled_state if enabled_state in ENABLED_STATES else 'enabled'),
         'source': source,
         'source_label': source_label,
         'source_line': str(source_line) if source_line not in (None, '') else '',
@@ -175,6 +187,8 @@ def _rule(uid, db_types, category, rule_id, name, *,
         'config_method': config_method,
         'description': description,
         'remark': remark,
+        # 原始运行时告警消息模板（只读保留，不作为判定条件展示）
+        'alert_message': alert_message,
     }
 
 
@@ -519,7 +533,7 @@ def _collect_inspection_yaml() -> List[Dict]:
         ['oceanbase'], 'inspection', 'placeholder',
         'OceanBase Oracle 租户规则占位',
         condition_text='（占位规则：尚未定义具体巡检规则）',
-        expected='', risk='n_a', enabled=True, enabled_state='enabled',
+        expected='', risk='n_a', enabled=True, enabled_state='n_a',
         source='modules/pro/rules/builtin/oceanbase_oracle.yaml',
         source_label='巡检规则 YAML',
         collect_method='—（占位，暂无采集逻辑）', collect_cycle='—',
@@ -640,13 +654,26 @@ def _collect_builtin_logic() -> List[Dict]:
             effect_state = 'not_connected'
             effect_conditions = _ORACLE_NOT_CONNECTED[rid_str]
             remark_parts.append('未接入：规则定义存在但巡检 context 缺少对应数据键')
+        # 判定条件展示口径：condition（可读判定逻辑）为主，
+        # 运算符/期望值/阈值取审计字段；原始告警模板保留在 alert_message。
+        cond = str(r.get('condition') or r.get('condition_text') or '')
+        op = str(r.get('operator') or '').strip()
+        if not op:
+            op = _extract_operator(cond) or _extract_operator(
+                str(r.get('condition_raw') or ''))
+        if not op:
+            op = '动态' if risk in ('dynamic', 'graded') else ''
         out.append(_rule(
             f"builtin:{r.get('func', 'generic')}:{rid_str}",
             all_types, 'builtin',
             rid_str, str(r.get('name') or rid_str),
-            condition_text=str(r.get('condition_text') or ''),
-            operator=_extract_operator(str(r.get('name_raw') or '')) or '动态',
-            expected='', risk=risk,
+            name_en=str(r.get('name_raw') or ''),
+            metric=str(r.get('metric') or ''), unit=str(r.get('unit') or ''),
+            condition_text=cond, operator=op,
+            expected=str(r.get('expected') or ''),
+            warn_threshold=str(r.get('warn_threshold') or ''),
+            crit_threshold=str(r.get('crit_threshold') or ''),
+            risk=risk,
             source=str(r.get('source') or 'modules/inspection/analyzer.py'),
             source_label=f"巡检代码内置判定（{r.get('func', '?')}）",
             collect_method='巡检 context 数据键（smart_analyze 代码分支判断）',
@@ -657,7 +684,8 @@ def _collect_builtin_logic() -> List[Dict]:
             config_method='判定逻辑硬编码于 analyzer.py 对应 smart_analyze_* 函数；'
                           '阈值未开放界面配置（修改需改源码）。',
             source_line=str(r.get('line') or ''),
-            description=str(r.get('condition_text') or ''),
+            description=str(r.get('description') or cond),
+            alert_message=str(r.get('alert_message') or ''),
             remark='；'.join(remark_parts)))
     # 占位声明：smart_analyze_sqlserver 为空实现（源码事实），SQL Server 族
     # 无内置判定规则（附件亦无该类），以占位条目显式标注避免误判为遗漏。
@@ -666,7 +694,7 @@ def _collect_builtin_logic() -> List[Dict]:
         ['sqlserver', 'sqlserver_jdbc'], 'builtin', 'placeholder',
         'SQL Server 内置判定占位',
         condition_text='（占位规则：分析函数为空实现，尚无内置判定）',
-        expected='', risk='n_a', enabled=True, enabled_state='enabled',
+        expected='', risk='n_a', enabled=True, enabled_state='n_a',
         source='modules/inspection/analyzer.py',
         source_label='巡检代码内置判定（smart_analyze_sqlserver）',
         collect_method='—（占位，暂无判定逻辑）', collect_cycle='—',
@@ -999,7 +1027,10 @@ def query_rules(rules: List[Dict], *, db_type: str = '', category: str = '',
     matched = filter_rules(rules, db_type=db_type, category=category,
                            risk=risk, enabled_state=enabled_state,
                            effect_state=effect_state, q=q)
-    counts = category_counts(rules, db_type=db_type)
+    # 分类统计随当前筛选结果（含关键字搜索）动态联动；
+    # type_counts 保留该数据库类型全量口径（供「数据库规则总数」展示）。
+    counts = category_counts(matched)
+    type_counts = category_counts(rules, db_type=db_type)
     # 排序
     if sort:
         reverse = desc
@@ -1029,6 +1060,7 @@ def query_rules(rules: List[Dict], *, db_type: str = '', category: str = '',
         'page_size': page_size,
         'pages': max(1, (total + page_size - 1) // page_size),
         'counts': counts,
+        'type_counts': type_counts,
     }
 
 
@@ -1098,8 +1130,7 @@ EXPORT_COLUMNS = [
     ('当前生效阈值',      'current_threshold', False),
     ('风险等级',          'risk_label',  True),
     ('启用状态',          'enabled_state_label', False),
-    ('生效状态',          'effect_state_label', False),
-    ('适用条件',          'effect_conditions', False),
+    ('告警消息模板(原始)', 'alert_message', False),
     ('是否支持实时告警',  'alert_capable', True),
     ('规则来源',          'source_label', False),
     ('是否参与实时监控',  'in_realtime', True),
@@ -1113,7 +1144,6 @@ _RISK_FILL = {
     'low': 'DDEBF7', 'info': 'E2E3E5', 'graded': 'E2E3E5',
     'dynamic': 'E2E3E5', 'n_a': 'F2F2F2',
 }
-_ENABLED_STATE_LABELS = {'enabled': '启用', 'disabled': '停用', 'pending': '待核实'}
 
 
 def _export_row_values(r: Dict, seq: int) -> List[Any]:
@@ -1127,7 +1157,8 @@ def _export_row_values(r: Dict, seq: int) -> List[Any]:
         elif key == 'risk_label':
             vals.append(r.get('risk_label') or r.get('risk') or '—')
         elif key == 'enabled_state_label':
-            vals.append(_ENABLED_STATE_LABELS.get(r.get('enabled_state'), r.get('enabled_state') or '—'))
+            # 启用状态中文标签（含 n_a 不适用）；pending 显示「—」
+            vals.append(enabled_state_label(r.get('enabled_state')))
         elif key == 'alert_capable':
             vals.append('是' if r.get('alert_capable') else '否')
         elif key in ('in_realtime', 'in_inspection', 'in_alert'):
@@ -1242,14 +1273,19 @@ def build_export_workbook(rules: List[Dict], *, all_databases: bool = False):
 
 def build_export_json(rules: List[Dict], *, scope: str, db_type: str = '',
                       category: str = '') -> Dict[str, Any]:
-    """生成规范化 JSON 导出载荷（不含敏感信息；为后续导入/迁移保留扩展字段）。"""
+    """生成规范化 JSON 导出载荷（不含敏感信息；为后续导入/迁移保留扩展字段）。
+
+    用户侧导出不包含生效状态/接入状态字段（内部核查字段仅存于接口与报告）；
+    接口兼容性：API /api/monitor/rules* 仍返回完整内部字段。
+    """
+    _effect_keys = ('effect_state', 'effect_state_label', 'effect_conditions')
     return {
         'format': 'raccoonx-monitoring-rules',
         'format_version': 1,
         'exported_at': time.strftime('%Y-%m-%d %H:%M:%S'),
         'scope': scope,
         'filter': {'db_type': db_type or 'all', 'category': category or 'all'},
-        'counts': {'total': len(rules), **category_counts(rules),
-                   'effect_states': effect_state_counts(rules)},
-        'rules': rules,
+        'counts': {'total': len(rules), **category_counts(rules)},
+        'rules': [{k: v for k, v in r.items() if k not in _effect_keys}
+                  for r in rules],
     }
