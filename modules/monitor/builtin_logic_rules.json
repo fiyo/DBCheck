@@ -1,5 +1,5 @@
 {
- "_comment": "DBCheck 内置判定规则元数据（由 modules/inspection/analyzer.py smart_analyze_* 结果分支结构化而来，供监控规则管理页面展示；与源码一致性由 tests/test_rules_catalog.py 校验）。",
+ "_comment": "DBCheck 内置判定规则元数据（由 modules/inspection/analyzer.py smart_analyze_* 结果分支结构化而来，供监控规则管理页面展示；与源码一致性由 tests/ 校验）。字段：name 可读名称；condition 可读判定条件；condition_raw 源码判定表达式；metric/unit/expected/operator/warn_threshold/crit_threshold 指标与阈值口径；description 运维含义；alert_message 原始运行时告警消息模板（只读保留）。",
  "rules": [
   {
    "rule_id": "mysql_bl_01",
@@ -11,11 +11,21 @@
    "name_raw": "连接数使用率",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "历史最大连接数使用率高达 {conn_pct:.1f}%（{max_used}/{max_conn}），极有可能出现拒绝连接",
+   "condition_text": "连接使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 91,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "历史最大连接数使用率高达 {conn_pct:.1f}%（{max_used}/{max_conn}），极有可能出现拒绝连接",
+   "metric": "连接使用率（max_used_connections / max_connections）",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 90%",
+   "condition_raw": "max_used_connections / max_connections * 100 > 90",
+   "operator": ">",
+   "description": "连接使用率过高会拒绝新连接，评估扩容 max_connections 或排查连接泄漏。"
   },
   {
    "rule_id": "mysql_bl_02",
@@ -27,11 +37,21 @@
    "name_raw": "连接数使用率",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "连接数使用率达 {conn_pct:.1f}%（{max_used}/{max_conn}），建议提前关注",
+   "condition_text": "连接使用率 > 80%（关注档）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 98,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "连接数使用率达 {conn_pct:.1f}%（{max_used}/{max_conn}），建议提前关注",
+   "metric": "连接使用率（max_used_connections / max_connections）",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 80%（关注档）",
+   "condition_raw": "80 < conn_pct <= 90",
+   "operator": ">",
+   "description": "连接使用率偏高需提前关注，避免逼近 max_connections 上限。"
   },
   {
    "rule_id": "mysql_bl_03",
@@ -43,11 +63,19 @@
    "name_raw": "长时间运行的 SQL",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "发现 {len(long_queries)} 个执行超过 60 秒的 SQL，可能导致锁等待和性能下降",
+   "condition_text": "长时间运行的 SQL（> 60 秒）存在",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 109,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(long_queries)} 个执行超过 60 秒的 SQL，可能导致锁等待和性能下降",
+   "metric": "执行超过 60 秒的 SQL 数量（排除 Sleep/Binlog Dump）",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "长时间运行的 SQL（> 60 秒）存在",
+   "condition_raw": "Time > 60 and Command not in (Sleep, Binlog Dump)",
+   "operator": ">",
+   "description": "长 SQL 持有锁并拖慢并发，检查执行计划与索引。"
   },
   {
    "rule_id": "mysql_bl_04",
@@ -59,11 +87,19 @@
    "name_raw": "慢查询日志未开启",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "慢查询日志已关闭，无法追踪性能问题，建议开启",
+   "condition_text": "慢查询日志未开启（slow_query_log = OFF）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 119,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "慢查询日志已关闭，无法追踪性能问题，建议开启",
+   "metric": "slow_query_log",
+   "unit": "",
+   "expected": "ON",
+   "condition": "慢查询日志未开启（slow_query_log = OFF）",
+   "condition_raw": "str(slow_query_log).upper() in ('OFF', '0')",
+   "operator": "=",
+   "description": "慢查询日志未开启无法追踪性能问题，建议开启并设置 long_query_time。"
   },
   {
    "rule_id": "mysql_bl_05",
@@ -75,11 +111,19 @@
    "name_raw": "binlog 未开启",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "binlog 未开启，无法实现基于时间点的数据恢复，生产环境建议开启",
+   "condition_text": "binlog 未开启（log_bin = OFF）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 129,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "binlog 未开启，无法实现基于时间点的数据恢复，生产环境建议开启",
+   "metric": "log_bin",
+   "unit": "",
+   "expected": "ON",
+   "condition": "binlog 未开启（log_bin = OFF）",
+   "condition_raw": "str(log_bin).upper() in ('OFF', '0')",
+   "operator": "=",
+   "description": "binlog 未开启无法做时间点恢复与主从复制，生产环境建议开启。"
   },
   {
    "rule_id": "mysql_bl_06",
@@ -91,11 +135,19 @@
    "name_raw": "查询缓存已开启（不建议）",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "query_cache 在高并发场景下会造成严重锁竞争，MySQL 8.0 已彻底移除该特性，建议关闭",
+   "condition_text": "查询缓存开启（query_cache_type = ON，MySQL 5.x）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 145,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "query_cache 在高并发场景下会造成严重锁竞争，MySQL 8.0 已彻底移除该特性，建议关闭",
+   "metric": "query_cache_type（仅 MySQL 5.x 判定）",
+   "unit": "",
+   "expected": "OFF",
+   "condition": "查询缓存开启（query_cache_type = ON，MySQL 5.x）",
+   "condition_raw": "value == 'ON' and mysql_ver < 8",
+   "operator": "=",
+   "description": "query_cache 高并发下锁竞争严重，8.0 已移除，5.x 建议关闭。"
   },
   {
    "rule_id": "mysql_bl_07",
@@ -107,11 +159,19 @@
    "name_raw": "表锁等待比例过高",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "表锁等待比例达 {lock_pct:.2f}%（等待次数 {waited}），存在大量锁竞争",
+   "condition_text": "表锁等待比例 > 5%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 159,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "表锁等待比例达 {lock_pct:.2f}%（等待次数 {waited}），存在大量锁竞争",
+   "metric": "表锁等待比例（waited / (immediate + waited)）",
+   "unit": "%",
+   "expected": "≤ 5%",
+   "condition": "表锁等待比例 > 5%",
+   "condition_raw": "lock_pct > 5",
+   "operator": ">",
+   "description": "表锁等待比例过高说明锁竞争激烈，排查锁来源与事务时长。"
   },
   {
    "rule_id": "mysql_bl_08",
@@ -119,15 +179,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "InnoDB 锁等待链（ 条）",
+   "name": "InnoDB 行锁等待链",
    "name_raw": "InnoDB 锁等待链（{len(lock_chain)} 条）",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "发现 {len(lock_chain)} 条行锁等待链，最长等待 {max_wait} 秒（阻塞线程 {lock_chain[0].get('blocking_thread', '?')} → 被阻塞线程 {lock_chain[0].get('waiting_thread', '?')}），严重影响并发性能",
+   "condition_text": "行锁等待链最长等待 > 10 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 171,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(lock_chain)} 条行锁等待链，最长等待 {max_wait} 秒（阻塞线程 {lock_chain[0].get('blocking_thread', '?')} → 被阻塞线程 {lock_chain[0].get('waiting_thread', '?')}），严重影响并发性能",
+   "metric": "行锁等待链最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 10 秒",
+   "condition": "行锁等待链最长等待 > 10 秒",
+   "condition_raw": "max_wait > 10",
+   "operator": ">",
+   "description": "行锁等待链过长严重影响并发性能，检查阻塞事务。"
   },
   {
    "rule_id": "mysql_bl_09",
@@ -135,15 +203,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "InnoDB 锁等待（ 条）",
+   "name": "InnoDB 行锁等待",
    "name_raw": "InnoDB 锁等待（{len(lock_chain)} 条）",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "发现 {len(lock_chain)} 条行锁等待，最长等待 {max_wait} 秒，建议关注阻塞事务",
+   "condition_text": "行锁等待存在（最长等待 ≤ 10 秒）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 178,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(lock_chain)} 条行锁等待，最长等待 {max_wait} 秒，建议关注阻塞事务",
+   "metric": "行锁等待最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 10 秒",
+   "condition": "行锁等待存在（最长等待 ≤ 10 秒）",
+   "condition_raw": "0 < max_wait <= 10",
+   "operator": ">",
+   "description": "存在短行锁等待，关注阻塞事务避免累积。"
   },
   {
    "rule_id": "mysql_bl_10",
@@ -151,15 +227,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "发现 个长事务（>60秒）",
+   "name": "InnoDB 长事务（> 60 秒）",
    "name_raw": "发现 {len(long_trx)} 个长事务（>60秒）",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "发现 {len(long_trx)} 个运行超过 60 秒的事务，最长持续 {max_dur} 秒（TRX_ID={long_trx[0].get('trx_id', '?')}），可能持有锁并导致其他会话阻塞",
+   "condition_text": "事务运行 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 189,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(long_trx)} 个运行超过 60 秒的事务，最长持续 {max_dur} 秒（TRX_ID={long_trx[0].get('trx_id', '?')}），可能持有锁并导致其他会话阻塞",
+   "metric": "事务持续秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "事务运行 > 60 秒",
+   "condition_raw": "trx_duration_sec > 60",
+   "operator": ">",
+   "description": "长事务持有锁并阻塞其他会话，检查并按需终止。"
   },
   {
    "rule_id": "mysql_bl_11",
@@ -171,11 +255,19 @@
    "name_raw": "InnoDB 检测到死锁",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "InnoDB 引擎检测到死锁（时间：{deadlock_ts or '最近'}），死锁涉及的事务已被自动回滚，请检查应用层事务逻辑",
+   "condition_text": "InnoDB 状态检测到死锁（LATEST DETECTED DEADLOCK）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 209,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "InnoDB 引擎检测到死锁（时间：{deadlock_ts or '最近'}），死锁涉及的事务已被自动回滚，请检查应用层事务逻辑",
+   "metric": "SHOW ENGINE INNODB STATUS 死锁段",
+   "unit": "",
+   "expected": "无死锁",
+   "condition": "InnoDB 状态检测到死锁（LATEST DETECTED DEADLOCK）",
+   "condition_raw": "'LATEST DETECTED DEADLOCK' in status_text.upper()",
+   "operator": "contains",
+   "description": "死锁事务已被自动回滚，检查应用层事务逻辑。"
   },
   {
    "rule_id": "mysql_bl_12",
@@ -183,15 +275,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "InnoDB 锁数量较多（ 个）",
+   "name": "InnoDB 锁数量较多",
    "name_raw": "InnoDB 锁数量较多（{total_locks} 个）",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "当前 InnoDB 持有 {total_locks} 个锁，分布：{stats_desc}，锁数量偏高可能影响并发性能",
+   "condition_text": "InnoDB 锁数量 > 50",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 222,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前 InnoDB 持有 {total_locks} 个锁，分布：{stats_desc}，锁数量偏高可能影响并发性能",
+   "metric": "InnoDB 持有锁数量",
+   "unit": "个",
+   "expected": "≤ 50",
+   "condition": "InnoDB 锁数量 > 50",
+   "condition_raw": "total_locks > 50",
+   "operator": ">",
+   "description": "锁数量偏高可能影响并发性能，检查锁类型分布。"
   },
   {
    "rule_id": "mysql_bl_13",
@@ -203,11 +303,19 @@
    "name_raw": "异常中止连接数较多",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "累计中止连接数达 {aborted}，可能存在连接池配置异常或网络问题",
+   "condition_text": "累计中止连接数 > 100",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 230,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "累计中止连接数达 {aborted}，可能存在连接池配置异常或网络问题",
+   "metric": "Aborted_connections 累计中止连接数",
+   "unit": "个",
+   "expected": "≤ 100",
+   "condition": "累计中止连接数 > 100",
+   "condition_raw": "aborted > 100",
+   "operator": ">",
+   "description": "中止连接过多提示连接池配置异常或网络问题。"
   },
   {
    "rule_id": "mysql_bl_14",
@@ -215,15 +323,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "用户 @ 空密码",
+   "name": "数据库用户空密码",
    "name_raw": "用户 {uname}@{host} 空密码",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "数据库用户 {uname}@{host} 未设置密码，存在严重安全风险",
+   "condition_text": "非系统用户未设置密码（空密码）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 251,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库用户 {uname}@{host} 未设置密码，存在严重安全风险",
+   "metric": "用户密码设置（has_password）",
+   "unit": "",
+   "expected": "已设置密码",
+   "condition": "非系统用户未设置密码（空密码）",
+   "condition_raw": "not has_pwd and uname not in system users",
+   "operator": "=",
+   "description": "空密码用户存在严重安全风险，应设置强密码。"
   },
   {
    "rule_id": "mysql_bl_15",
@@ -235,11 +351,19 @@
    "name_raw": "root 用户允许所有主机连接",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "root@'%' 允许从任意主机登录，存在严重安全风险，建议限制为本地",
+   "condition_text": "root@'%' 允许任意主机登录",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 259,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "root@'%' 允许从任意主机登录，存在严重安全风险，建议限制为本地",
+   "metric": "root 用户 Host 值",
+   "unit": "",
+   "expected": "主机受限（非 %）",
+   "condition": "root@'%' 允许任意主机登录",
+   "condition_raw": "host == '%' and uname == 'root'",
+   "operator": "=",
+   "description": "root@% 暴露面过大，建议限制为 localhost。"
   },
   {
    "rule_id": "mysql_bl_16",
@@ -251,11 +375,19 @@
    "name_raw": "复制线程异常",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "复制状态异常：IO线程={io_running}，SQL线程={sql_running}",
+   "condition_text": "复制线程异常（IO 或 SQL 线程非 YES）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 273,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "复制状态异常：IO线程={io_running}，SQL线程={sql_running}",
+   "metric": "Slave_IO_Running / Slave_SQL_Running",
+   "unit": "",
+   "expected": "YES",
+   "condition": "复制线程异常（IO 或 SQL 线程非 YES）",
+   "condition_raw": "sql_running != 'YES' or io_running != 'YES'",
+   "operator": "!=",
+   "description": "复制线程异常会导致主从不同步，检查复制状态。"
   },
   {
    "rule_id": "mysql_bl_17",
@@ -267,11 +399,19 @@
    "name_raw": "主从复制延迟过高",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "从库延迟 {lag} 秒，数据同步滞后，读操作可能读到旧数据",
+   "condition_text": "复制延迟 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 280,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "从库延迟 {lag} 秒，数据同步滞后，读操作可能读到旧数据",
+   "metric": "Seconds_Behind_Master 复制延迟",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "复制延迟 > 60 秒",
+   "condition_raw": "lag > 60",
+   "operator": ">",
+   "description": "复制延迟过高导致读库数据陈旧，检查从库压力与网络。"
   },
   {
    "rule_id": "mysql_bl_18",
@@ -283,11 +423,21 @@
    "name_raw": "系统内存使用率",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "系统内存使用率 {mem_usage:.1f}%，超过 90% 可能触发 OOM Killer",
+   "condition_text": "系统内存使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 292,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "系统内存使用率 {mem_usage:.1f}%，超过 90% 可能触发 OOM Killer",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "系统内存使用率 > 90%",
+   "condition_raw": "mem_usage > 90",
+   "operator": ">",
+   "description": "内存使用率超过 90% 可能触发 OOM Killer。"
   },
   {
    "rule_id": "mysql_bl_19",
@@ -299,11 +449,21 @@
    "name_raw": "系统内存使用率",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "系统内存使用率 {mem_usage:.1f}%，建议关注内存增长趋势",
+   "condition_text": "系统内存使用率 > 80%（关注档）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 299,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "系统内存使用率 {mem_usage:.1f}%，建议关注内存增长趋势",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "系统内存使用率 > 80%（关注档）",
+   "condition_raw": "80 < mem_usage <= 90",
+   "operator": ">",
+   "description": "内存使用率偏高需关注增长趋势，避免逼近 OOM 阈值。"
   },
   {
    "rule_id": "mysql_bl_20",
@@ -315,11 +475,21 @@
    "name_raw": "磁盘空间紧张 ({mp})",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致数据库写入失败",
+   "condition_text": "磁盘使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 313,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致数据库写入失败",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 90%",
+   "condition_raw": "usage > 90",
+   "operator": ">",
+   "description": "磁盘使用率过高可能导致数据库写入失败，清理或扩容。"
   },
   {
    "rule_id": "mysql_bl_21",
@@ -331,11 +501,21 @@
    "name_raw": "磁盘空间预警 ({mp})",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%，建议及时清理或扩容",
+   "condition_text": "磁盘使用率 > 80%（预警档）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 320,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%，建议及时清理或扩容",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 80%（预警档）",
+   "condition_raw": "80 < usage <= 90",
+   "operator": ">",
+   "description": "磁盘使用率偏高建议及时清理或扩容。"
   },
   {
    "rule_id": "mysql_bl_22",
@@ -347,11 +527,19 @@
    "name_raw": "数据库字符集非 UTF8",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "当前字符集为 {charset}，建议统一使用 utf8mb4 以支持 emoji 和多语言",
+   "condition_text": "数据库字符集非 utf8mb4/utf8",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 332,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前字符集为 {charset}，建议统一使用 utf8mb4 以支持 emoji 和多语言",
+   "metric": "character_set_database",
+   "unit": "",
+   "expected": "utf8mb4 / utf8",
+   "condition": "数据库字符集非 utf8mb4/utf8",
+   "condition_raw": "charset.lower() not in ('utf8mb4', 'utf8')",
+   "operator": "!=",
+   "description": "统一使用 utf8mb4 以支持 emoji 和多语言。"
   },
   {
    "rule_id": "mysql_bl_23",
@@ -363,11 +551,19 @@
    "name_raw": "performance_schema 未开启",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "performance_schema 未开启，无法进行慢查询深度分析。建议在 my.cnf 中添加 performance_schema=ON 并重启",
+   "condition_text": "performance_schema 未开启",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 346,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "performance_schema 未开启，无法进行慢查询深度分析。建议在 my.cnf 中添加 performance_schema=ON 并重启",
+   "metric": "performance_schema 启用状态",
+   "unit": "",
+   "expected": "ON",
+   "condition": "performance_schema 未开启",
+   "condition_raw": "not ext_available.get(\"performance_schema\")",
+   "operator": "=",
+   "description": "performance_schema 未开启无法进行慢查询深度分析。"
   },
   {
    "rule_id": "mysql_bl_24",
@@ -379,11 +575,19 @@
    "name_raw": "Top SQL 总体延迟偏高",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "Top SQL 最高累计延迟 {max_latency:.1f} 秒，需重点关注最慢的查询",
+   "condition_text": "Top SQL 累计延迟 > 300 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 361,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "Top SQL 最高累计延迟 {max_latency:.1f} 秒，需重点关注最慢的查询",
+   "metric": "Top SQL 最高累计延迟",
+   "unit": "秒",
+   "expected": "≤ 300 秒",
+   "condition": "Top SQL 累计延迟 > 300 秒",
+   "condition_raw": "max_latency > 300",
+   "operator": ">",
+   "description": "重点关注最慢查询，优化索引与 SQL 写法。"
   },
   {
    "rule_id": "mysql_bl_25",
@@ -391,15 +595,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "发现 条全表扫描 SQL",
+   "name": "全表扫描 SQL",
    "name_raw": "发现 {scan_count} 条全表扫描 SQL",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "最严重 SQL 扫描了 {worst.get('rows_scanned', 0)} 行但只返回 {worst.get('rows_sent', 0)} 行，过滤率 {(1 - float(worst.get('rows_sent', 1) / max(worst.get('rows_scanned', 1), 1))) * 100:.1f}%，建议添加合适索引",
+   "condition_text": "存在全表扫描 SQL（低过滤率）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 372,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "最严重 SQL 扫描了 {worst.get('rows_scanned', 0)} 行但只返回 {worst.get('rows_sent', 0)} 行，过滤率 {(1 - float(worst.get('rows_sent', 1) / max(worst.get('rows_scanned', 1), 1))) * 100:.1f}%，建议添加合适索引",
+   "metric": "全表扫描 SQL 数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在全表扫描 SQL（低过滤率）",
+   "condition_raw": "full_table_scan_sql non-empty",
+   "operator": "exists",
+   "description": "全表扫描浪费 IO，建议添加合适索引或使用强制索引。"
   },
   {
    "rule_id": "mysql_bl_26",
@@ -407,15 +619,23 @@
    "db_types": [
     "mysql"
    ],
-   "name": "发现 条高锁等待 SQL",
+   "name": "高锁等待 SQL",
    "name_raw": "发现 {lock_count} 条高锁等待 SQL",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "最严重 SQL 累计锁等待 {worst_lock.get('total_lock_sec', 0):.3f} 秒，建议检查锁竞争",
+   "condition_text": "存在高锁等待 SQL",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 383,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "最严重 SQL 累计锁等待 {worst_lock.get('total_lock_sec', 0):.3f} 秒，建议检查锁竞争",
+   "metric": "高锁等待 SQL 数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在高锁等待 SQL",
+   "condition_raw": "top_lock non-empty",
+   "operator": "exists",
+   "description": "高锁等待 SQL 提示锁竞争，结合 PROCESSLIST 检查阻塞源。"
   },
   {
    "rule_id": "mysql_bl_27",
@@ -427,11 +647,19 @@
    "name_raw": "AI 慢查询诊断",
    "risk": "info",
    "risk_raw": "AI 建议",
-   "condition_text": "ai_diag",
+   "condition_text": "AI 诊断结果可用（本地 Ollama 部署）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 395,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "ai_diag",
+   "metric": "AI 慢查询诊断结果（本地 Ollama）",
+   "unit": "",
+   "expected": "—",
+   "condition": "AI 诊断结果可用（本地 Ollama 部署）",
+   "condition_raw": "ai_diag non-empty",
+   "operator": "exists",
+   "description": "本地 Ollama 可用时给出慢查询诊断结论，仅供参考。"
   },
   {
    "rule_id": "pg_bl_01",
@@ -439,15 +667,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_conn_usage_high",
+   "name": "连接使用率偏高（严重档）",
    "name_raw": "report.pg_issue_conn_usage_high",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "连接使用率 {usage_pct:.1f}%（{used}/{max_conn}），接近上限将拒绝新连接",
+   "condition_text": "连接使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 457,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "连接使用率 {usage_pct:.1f}%（{used}/{max_conn}），接近上限将拒绝新连接",
+   "metric": "连接使用率 usage_percent",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 90%",
+   "condition_raw": "usage_pct > 90",
+   "operator": ">",
+   "description": "连接使用率接近上限将拒绝新连接，评估 max_connections 与连接池（PgBouncer）。"
   },
   {
    "rule_id": "pg_bl_02",
@@ -455,15 +693,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_conn_usage_high",
+   "name": "连接使用率偏高（关注档）",
    "name_raw": "report.pg_issue_conn_usage_high",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "连接使用率 {usage_pct:.1f}%（{used}/{max_conn}），建议关注",
+   "condition_text": "连接使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 464,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "连接使用率 {usage_pct:.1f}%（{used}/{max_conn}），建议关注",
+   "metric": "连接使用率 usage_percent",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 80%",
+   "condition_raw": "usage_pct > 80",
+   "operator": ">",
+   "description": "连接使用率偏高建议关注会话增长与连接池配置。"
   },
   {
    "rule_id": "pg_bl_03",
@@ -471,15 +719,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_cache_hit_low",
+   "name": "缓存命中率偏低",
    "name_raw": "report.pg_issue_cache_hit_low",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "缓存命中率仅 {hit_rate:.1f}%（建议 > 99%），大量数据从磁盘读取",
+   "condition_text": "缓存命中率 < 95%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 476,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "缓存命中率仅 {hit_rate:.1f}%（建议 > 99%），大量数据从磁盘读取",
+   "metric": "缓存命中率 cache_hit_ratio",
+   "unit": "%",
+   "expected": "≥ 95%",
+   "condition": "缓存命中率 < 95%",
+   "condition_raw": "hit_rate < 95",
+   "operator": "<",
+   "description": "命中率低说明大量数据从磁盘读取，建议增大 shared_buffers。"
   },
   {
    "rule_id": "pg_bl_04",
@@ -487,15 +743,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_shared_buffers_small",
+   "name": "shared_buffers 偏小",
    "name_raw": "report.pg_issue_shared_buffers_small",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "shared_buffers = {sb} pages（约 {sb_gb:.2f} GB），建议设为物理内存的 25%",
+   "condition_text": "shared_buffers < 1 GB",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 490,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "shared_buffers = {sb} pages（约 {sb_gb:.2f} GB），建议设为物理内存的 25%",
+   "metric": "shared_buffers（换算 GB）",
+   "unit": "GB",
+   "expected": "≥ 1 GB",
+   "condition": "shared_buffers < 1 GB",
+   "condition_raw": "0 < sb_gb < 1",
+   "operator": "<",
+   "description": "shared_buffers 建议设为物理内存的 25% 左右。"
   },
   {
    "rule_id": "pg_bl_05",
@@ -503,15 +767,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_long_query",
+   "name": "长时间运行的查询",
    "name_raw": "report.pg_issue_long_query",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "发现 {len(long_queries)} 个执行超过 60 秒的查询，可能持有锁",
+   "condition_text": "活跃查询执行 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 515,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(long_queries)} 个执行超过 60 秒的查询，可能持有锁",
+   "metric": "活跃查询执行秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "活跃查询执行 > 60 秒",
+   "condition_raw": "state == active and secs > 60",
+   "operator": ">",
+   "description": "长查询可能持有锁，检查并按需终止。"
   },
   {
    "rule_id": "pg_bl_06",
@@ -519,15 +791,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_lock_wait",
+   "name": "锁等待",
    "name_raw": "report.pg_issue_lock_wait",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "当前有进程在等待锁释放，可能影响业务响应速度",
+   "condition_text": "进程等待锁释放（wait_event_type = Lock）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 525,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前有进程在等待锁释放，可能影响业务响应速度",
+   "metric": "进程 wait_event_type",
+   "unit": "",
+   "expected": "无锁等待",
+   "condition": "进程等待锁释放（wait_event_type = Lock）",
+   "condition_raw": "wait_event_type == 'Lock'",
+   "operator": "=",
+   "description": "进程等待锁释放可能影响业务响应速度，检查阻塞链。"
   },
   {
    "rule_id": "pg_bl_07",
@@ -535,15 +815,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "PostgreSQL 阻塞链（ 条）",
+   "name": "PostgreSQL 阻塞链（严重档）",
    "name_raw": "PostgreSQL 阻塞链（{len(pg_blocking)} 条）",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "发现 {len(pg_blocking)} 条锁阻塞链，最长等待 {max_wait:.0f} 秒（阻塞 PID {pg_blocking[0].get('blocking_pid', '?')} → 被阻塞 PID {pg_blocking[0].get('blocked_pid', '?')}），影响并发性能",
+   "condition_text": "阻塞链最长等待 > 10 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 538,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(pg_blocking)} 条锁阻塞链，最长等待 {max_wait:.0f} 秒（阻塞 PID {pg_blocking[0].get('blocking_pid', '?')} → 被阻塞 PID {pg_blocking[0].get('blocked_pid', '?')}），影响并发性能",
+   "metric": "阻塞链最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 10 秒",
+   "condition": "阻塞链最长等待 > 10 秒",
+   "condition_raw": "max_wait > 10",
+   "operator": ">",
+   "description": "阻塞链影响并发性能，检查阻塞 PID 对应事务。"
   },
   {
    "rule_id": "pg_bl_08",
@@ -551,15 +839,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "PostgreSQL 锁阻塞（ 条）",
+   "name": "PostgreSQL 锁阻塞（关注档）",
    "name_raw": "PostgreSQL 锁阻塞（{len(pg_blocking)} 条）",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "发现 {len(pg_blocking)} 条锁阻塞，最长等待 {max_wait:.0f} 秒",
+   "condition_text": "存在锁阻塞（最长等待 ≤ 10 秒）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 545,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(pg_blocking)} 条锁阻塞，最长等待 {max_wait:.0f} 秒",
+   "metric": "阻塞链最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 10 秒",
+   "condition": "存在锁阻塞（最长等待 ≤ 10 秒）",
+   "condition_raw": "0 < max_wait <= 10",
+   "operator": ">",
+   "description": "存在短锁阻塞，关注阻塞事务避免累积。"
   },
   {
    "rule_id": "pg_bl_09",
@@ -567,15 +863,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "PostgreSQL 死锁（ 次）",
+   "name": "PostgreSQL 死锁",
    "name_raw": "PostgreSQL 死锁（{total_deadlocks} 次）",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "数据库累计检测到 {total_deadlocks} 次死锁：{db_names}，请检查应用事务逻辑",
+   "condition_text": "累计死锁 > 0",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 557,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库累计检测到 {total_deadlocks} 次死锁：{db_names}，请检查应用事务逻辑",
+   "metric": "累计死锁次数",
+   "unit": "次",
+   "expected": "= 0",
+   "condition": "累计死锁 > 0",
+   "condition_raw": "total_deadlocks > 0",
+   "operator": ">",
+   "description": "死锁需检查应用事务逻辑与加锁顺序。"
   },
   {
    "rule_id": "pg_bl_10",
@@ -583,15 +887,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "发现 个长事务（>60秒）",
+   "name": "PostgreSQL 长事务（> 60 秒）",
    "name_raw": "发现 {len(pg_long_xact)} 个长事务（>60秒）",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "发现 {len(pg_long_xact)} 个超过 60 秒的事务，最长持续 {max_dur:.0f} 秒（PID={pg_long_xact[0].get('pid', '?')}），可能导致 autovacuum 阻塞和表膨胀",
+   "condition_text": "事务运行 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 568,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(pg_long_xact)} 个超过 60 秒的事务，最长持续 {max_dur:.0f} 秒（PID={pg_long_xact[0].get('pid', '?')}），可能导致 autovacuum 阻塞和表膨胀",
+   "metric": "事务持续秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "事务运行 > 60 秒",
+   "condition_raw": "xact_seconds > 60",
+   "operator": ">",
+   "description": "长事务可能阻塞 autovacuum 并导致表膨胀。"
   },
   {
    "rule_id": "pg_bl_11",
@@ -599,15 +911,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "表空间 较大",
+   "name": "表空间较大",
    "name_raw": "表空间 {ts_name} 较大",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "表空间 {ts_name} 大小 {size_pretty}，建议定期清理或归档历史数据",
+   "condition_text": "表空间大小 > 100 GB",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 581,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "表空间 {ts_name} 大小 {size_pretty}，建议定期清理或归档历史数据",
+   "metric": "表空间大小",
+   "unit": "GB",
+   "expected": "—",
+   "condition": "表空间大小 > 100 GB",
+   "condition_raw": "size_bytes > 100 * 1024 * 1024 * 1024",
+   "operator": ">",
+   "description": "较大表空间建议定期清理或归档历史数据。"
   },
   {
    "rule_id": "pg_bl_12",
@@ -619,11 +939,19 @@
    "name_raw": "WAL 状态（主库）",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "当前 WAL LSN：{current_lsn}",
+   "condition_text": "主库角色（is_in_recovery = false），记录当前 WAL LSN",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 595,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前 WAL LSN：{current_lsn}",
+   "metric": "当前 WAL LSN",
+   "unit": "",
+   "expected": "主库角色",
+   "condition": "主库角色（is_in_recovery = false），记录当前 WAL LSN",
+   "condition_raw": "not is_recovery",
+   "operator": "=",
+   "description": "主库记录当前 WAL LSN 供复制与恢复参考。"
   },
   {
    "rule_id": "pg_bl_13",
@@ -635,11 +963,19 @@
    "name_raw": "WAL 复制状态（备库）",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "备库 WAL 接收：{last_received}，回放：{last_replayed}",
+   "condition_text": "备库角色（is_in_recovery = true），记录接收/回放 LSN",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 604,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "备库 WAL 接收：{last_received}，回放：{last_replayed}",
+   "metric": "备库 WAL 接收/回放 LSN",
+   "unit": "",
+   "expected": "备库角色",
+   "condition": "备库角色（is_in_recovery = true），记录接收/回放 LSN",
+   "condition_raw": "is_recovery",
+   "operator": "=",
+   "description": "备库记录 WAL 接收与回放进度，供复制健康参考。"
   },
   {
    "rule_id": "pg_bl_14",
@@ -647,15 +983,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_xid_age_high",
+   "name": "事务 ID 年龄偏高（回卷风险）",
    "name_raw": "report.pg_issue_xid_age_high",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "数据库 {datname} 事务 ID 年龄 {age}（> 15 亿），存在回卷风险！需立即执行 VACUUM FREEZE",
+   "condition_text": "xid 年龄 > 15 亿（回卷风险）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 617,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库 {datname} 事务 ID 年龄 {age}（> 15 亿），存在回卷风险！需立即执行 VACUUM FREEZE",
+   "metric": "数据库 age（xid 年龄）",
+   "unit": "个",
+   "expected": "≤ 5 亿",
+   "warn_threshold": "500000000",
+   "crit_threshold": "1500000000",
+   "condition": "xid 年龄 > 15 亿（回卷风险）",
+   "condition_raw": "age > 1500000000",
+   "operator": ">",
+   "description": "xid 年龄过大存在回卷风险，需立即执行 VACUUM FREEZE。"
   },
   {
    "rule_id": "pg_bl_15",
@@ -663,15 +1009,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_xid_age_mid",
+   "name": "事务 ID 年龄偏高（关注）",
    "name_raw": "report.pg_issue_xid_age_mid",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "数据库 {datname} 事务 ID 年龄 {age}（> 5 亿），建议关注",
+   "condition_text": "xid 年龄 > 5 亿",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 624,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库 {datname} 事务 ID 年龄 {age}（> 5 亿），建议关注",
+   "metric": "数据库 age（xid 年龄）",
+   "unit": "个",
+   "expected": "≤ 5 亿",
+   "warn_threshold": "500000000",
+   "crit_threshold": "1500000000",
+   "condition": "xid 年龄 > 5 亿",
+   "condition_raw": "age > 500000000",
+   "operator": ">",
+   "description": "xid 年龄偏高建议关注并及时执行 VACUUM。"
   },
   {
    "rule_id": "pg_bl_16",
@@ -679,15 +1035,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_pg_stat_statements_off",
+   "name": "pg_stat_statements 未正确配置",
    "name_raw": "report.pg_issue_pg_stat_statements_off",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "pg_stat_statements 未正确配置（shared_preload 包含: {preload_ok}, 扩展安装: {ext_ok}），无法使用慢查询分析",
+   "condition_text": "shared_preload_libraries 未含 pg_stat_statements 或扩展未安装",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 637,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "pg_stat_statements 未正确配置（shared_preload 包含: {preload_ok}, 扩展安装: {ext_ok}），无法使用慢查询分析",
+   "metric": "shared_preload_libraries / 扩展安装状态",
+   "unit": "",
+   "expected": "已预加载并安装",
+   "condition": "shared_preload_libraries 未含 pg_stat_statements 或扩展未安装",
+   "condition_raw": "not preload_ok or not ext_ok",
+   "operator": "!=",
+   "description": "pg_stat_statements 未正确配置无法使用慢查询分析。"
   },
   {
    "rule_id": "pg_bl_17",
@@ -695,15 +1059,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_invalid_indexes",
+   "name": "无效索引存在",
    "name_raw": "report.pg_issue_invalid_indexes",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "发现 {len(invalid_idx)} 个无效索引（indisvalid=false），影响查询计划。示例：{idx_list}",
+   "condition_text": "无效索引 > 0",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 648,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(invalid_idx)} 个无效索引（indisvalid=false），影响查询计划。示例：{idx_list}",
+   "metric": "无效索引数量（indisvalid=false）",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "无效索引 > 0",
+   "condition_raw": "invalid_idx non-empty",
+   "operator": ">",
+   "description": "无效索引影响查询计划，建议 REINDEX 重建。"
   },
   {
    "rule_id": "pg_bl_18",
@@ -711,15 +1083,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_superuser_many",
+   "name": "超级用户过多",
    "name_raw": "report.pg_issue_superuser_many",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "发现 {len(superusers)} 个超级用户，建议最小化权限，超级用户仅用于管理",
+   "condition_text": "超级用户数量 > 2",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 659,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(superusers)} 个超级用户，建议最小化权限，超级用户仅用于管理",
+   "metric": "超级用户数量",
+   "unit": "个",
+   "expected": "≤ 2",
+   "condition": "超级用户数量 > 2",
+   "condition_raw": "len(superusers) > 2",
+   "operator": ">",
+   "description": "建议最小化权限，超级用户仅用于管理场景。"
   },
   {
    "rule_id": "pg_bl_19",
@@ -727,15 +1107,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_archive_mode_off",
+   "name": "archive_mode 未开启",
    "name_raw": "report.pg_issue_archive_mode_off",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "archive_mode=off，无法实现 PITR（时间点恢复），生产环境建议开启",
+   "condition_text": "archive_mode = off",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 669,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "archive_mode=off，无法实现 PITR（时间点恢复），生产环境建议开启",
+   "metric": "archive_mode",
+   "unit": "",
+   "expected": "on",
+   "condition": "archive_mode = off",
+   "condition_raw": "str(archive).lower() == 'off'",
+   "operator": "=",
+   "description": "archive_mode=off 无法实现 PITR（时间点恢复），生产环境建议开启。"
   },
   {
    "rule_id": "pg_bl_20",
@@ -743,15 +1131,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_disk_usage_high",
+   "name": "磁盘使用率偏高",
    "name_raw": "report.pg_issue_disk_usage_high",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致数据库停止写入",
+   "condition_text": "磁盘使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 683,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致数据库停止写入",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 90%",
+   "condition_raw": "usage > 90",
+   "operator": ">",
+   "description": "磁盘使用率过高可能导致数据库停止写入，清理或扩容。"
   },
   {
    "rule_id": "pg_bl_21",
@@ -759,15 +1157,25 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_disk_warning",
+   "name": "磁盘使用率预警",
    "name_raw": "report.pg_issue_disk_warning",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%",
+   "condition_text": "磁盘使用率 > 80%（预警档）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 690,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 80%（预警档）",
+   "condition_raw": "80 < usage <= 90",
+   "operator": ">",
+   "description": "磁盘使用率偏高建议及时清理或扩容。"
   },
   {
    "rule_id": "pg_bl_22",
@@ -775,15 +1183,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_mem_usage_high",
+   "name": "系统内存使用率偏高",
    "name_raw": "report.pg_issue_mem_usage_high",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "系统内存使用率 {mem_usage:.1f}%，可能触发 OOM Killer 杀掉 PG 进程",
+   "condition_text": "内存使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 700,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "系统内存使用率 {mem_usage:.1f}%，可能触发 OOM Killer 杀掉 PG 进程",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "condition": "内存使用率 > 90%",
+   "condition_raw": "mem_usage > 90",
+   "operator": ">",
+   "description": "内存使用率过高可能触发 OOM Killer 杀掉 PG 进程。"
   },
   {
    "rule_id": "pg_bl_23",
@@ -791,15 +1207,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_dead_tuples",
+   "name": "dead tuples 占比偏高",
    "name_raw": "report.pg_issue_dead_tuples",
    "risk": "medium",
    "risk_raw": "report.risk_mid",
-   "condition_text": "数据库 {dbname} dead tuples 占比 {dead / (live + dead) * 100:.1f}%，建议执行 VACUUM",
+   "condition_text": "dead/live > 0.2 且 dead > 10000",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 713,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库 {dbname} dead tuples 占比 {dead / (live + dead) * 100:.1f}%，建议执行 VACUUM",
+   "metric": "dead tuples 占比（dead/live）",
+   "unit": "",
+   "expected": "≤ 20% 且 dead ≤ 10000",
+   "condition": "dead/live > 0.2 且 dead > 10000",
+   "condition_raw": "dead / live > 0.2 and dead > 10000",
+   "operator": ">",
+   "description": "死元组占比偏高建议执行 VACUUM 回收空间。"
   },
   {
    "rule_id": "pg_bl_24",
@@ -807,15 +1231,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_pg_stat_statements_off",
+   "name": "pg_stat_statements 扩展未开启（慢查询分析）",
    "name_raw": "report.pg_issue_pg_stat_statements_off",
    "risk": "info",
    "risk_raw": "report.risk_suggest",
-   "condition_text": "pg_stat_statements 扩展未开启，无法进行慢查询深度分析",
+   "condition_text": "慢查询分析中 pg_stat_statements 扩展未开启",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 725,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "pg_stat_statements 扩展未开启，无法进行慢查询深度分析",
+   "metric": "pg_stat_statements 扩展可用性",
+   "unit": "",
+   "expected": "可用",
+   "condition": "慢查询分析中 pg_stat_statements 扩展未开启",
+   "condition_raw": "not ext_available.get('pg_stat_statements')",
+   "operator": "=",
+   "description": "扩展未开启无法进行慢查询深度分析，建议安装并启用。"
   },
   {
    "rule_id": "pg_bl_25",
@@ -823,15 +1255,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_slow_query_high_latency",
+   "name": "Top SQL 延迟偏高",
    "name_raw": "report.pg_issue_slow_query_high_latency",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "Top SQL 最高累计延迟 {max_latency:.1f} 秒，需重点关注",
+   "condition_text": "Top SQL 累计延迟 > 300 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 739,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "Top SQL 最高累计延迟 {max_latency:.1f} 秒，需重点关注",
+   "metric": "Top SQL 最高累计延迟",
+   "unit": "秒",
+   "expected": "≤ 300 秒",
+   "condition": "Top SQL 累计延迟 > 300 秒",
+   "condition_raw": "max_latency > 300",
+   "operator": ">",
+   "description": "重点关注最慢 SQL，优化索引与查询写法。"
   },
   {
    "rule_id": "pg_bl_26",
@@ -839,15 +1279,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_slow_query_high_io",
+   "name": "高 IO SQL 存在",
    "name_raw": "report.pg_issue_slow_query_high_io",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "发现 {high_io_count} 条高 IO SQL，最严重的读取了 {worst_io.get('rows_read', 0)} 个块",
+   "condition_text": "存在高 IO SQL",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 749,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {high_io_count} 条高 IO SQL，最严重的读取了 {worst_io.get('rows_read', 0)} 个块",
+   "metric": "高 IO SQL 数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在高 IO SQL",
+   "condition_raw": "top_io non-empty",
+   "operator": "exists",
+   "description": "高 IO SQL 读取大量块，检查索引与表设计。"
   },
   {
    "rule_id": "pg_bl_27",
@@ -855,15 +1303,23 @@
    "db_types": [
     "pg"
    ],
-   "name": "report.pg_issue_long_running_sql",
+   "name": "长查询正在执行",
    "name_raw": "report.pg_issue_long_running_sql",
    "risk": "high",
    "risk_raw": "report.risk_high",
-   "condition_text": "当前有 {len(long_running)} 个长查询正在执行，最长等待锁或执行中",
+   "condition_text": "当前有长查询正在执行",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 757,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前有 {len(long_running)} 个长查询正在执行，最长等待锁或执行中",
+   "metric": "当前长查询数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "当前有长查询正在执行",
+   "condition_raw": "slow_queries_current non-empty",
+   "operator": "exists",
+   "description": "长查询占用资源并可能等待锁，检查并按需终止。"
   },
   {
    "rule_id": "pg_bl_28",
@@ -875,11 +1331,19 @@
    "name_raw": "AI 慢查询诊断",
    "risk": "info",
    "risk_raw": "AI 建议",
-   "condition_text": "ai_diag",
+   "condition_text": "AI 诊断结果可用（本地 Ollama 部署）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 767,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "ai_diag",
+   "metric": "AI 慢查询诊断结果（本地 Ollama）",
+   "unit": "",
+   "expected": "—",
+   "condition": "AI 诊断结果可用（本地 Ollama 部署）",
+   "condition_raw": "ai_diag non-empty",
+   "operator": "exists",
+   "description": "本地 Ollama 可用时给出慢查询诊断结论，仅供参考。"
   },
   {
    "rule_id": "oracle_bl_01",
@@ -887,15 +1351,25 @@
    "db_types": [
     "oracle"
    ],
-   "name": "表空间 严重不足",
+   "name": "表空间严重不足",
    "name_raw": "表空间 {tsname} 严重不足",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "表空间 {tsname} 使用率 {used_pct:.1f}%（含自动扩展），即将满",
+   "condition_text": "表空间使用率 > 95%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 811,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "表空间 {tsname} 使用率 {used_pct:.1f}%（含自动扩展），即将满",
+   "metric": "表空间使用率（含自动扩展）",
+   "unit": "%",
+   "expected": "≤ 85%",
+   "warn_threshold": "85",
+   "crit_threshold": "95",
+   "condition": "表空间使用率 > 95%",
+   "condition_raw": "used_pct > 95",
+   "operator": ">",
+   "description": "表空间即将满，清理对象或扩展数据文件。"
   },
   {
    "rule_id": "oracle_bl_02",
@@ -903,15 +1377,25 @@
    "db_types": [
     "oracle"
    ],
-   "name": "表空间 偏高",
+   "name": "表空间偏高",
    "name_raw": "表空间 {tsname} 偏高",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "表空间 {tsname} 使用率 {used_pct:.1f}%（总容量 {total_mb:.0f} MB）",
+   "condition_text": "表空间使用率 > 85%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 818,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "表空间 {tsname} 使用率 {used_pct:.1f}%（总容量 {total_mb:.0f} MB）",
+   "metric": "表空间使用率（含自动扩展）",
+   "unit": "%",
+   "expected": "≤ 85%",
+   "warn_threshold": "85",
+   "crit_threshold": "95",
+   "condition": "表空间使用率 > 85%",
+   "condition_raw": "85 < used_pct <= 95",
+   "operator": ">",
+   "description": "表空间使用率偏高，规划扩容或清理历史数据。"
   },
   {
    "rule_id": "oracle_bl_03",
@@ -919,15 +1403,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "TEMP 表空间 使用率偏高",
+   "name": "TEMP 表空间使用率偏高",
    "name_raw": "TEMP 表空间 {tmpname} 使用率偏高",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "TEMP 表空间 {tmpname} 使用率 {tmp_used:.1f}%，可能有大量排序/临时操作",
+   "condition_text": "TEMP 表空间使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 830,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "TEMP 表空间 {tmpname} 使用率 {tmp_used:.1f}%，可能有大量排序/临时操作",
+   "metric": "TEMP 表空间使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "condition": "TEMP 表空间使用率 > 80%",
+   "condition_raw": "tmp_used > 80",
+   "operator": ">",
+   "description": "TEMP 使用率偏高提示大量排序/临时操作，检查大查询。"
   },
   {
    "rule_id": "oracle_bl_04",
@@ -939,11 +1431,21 @@
    "name_raw": "会话数严重超标",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "当前会话数 {total}/{max_sess}（{usage:.1f}%），活跃会话 {active}",
+   "condition_text": "会话使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 849,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前会话数 {total}/{max_sess}（{usage:.1f}%），活跃会话 {active}",
+   "metric": "会话使用率（total / sessions 上限）",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "会话使用率 > 90%",
+   "condition_raw": "usage > 90",
+   "operator": ">",
+   "description": "会话数接近上限会拒绝新连接，评估 sessions 参数。"
   },
   {
    "rule_id": "oracle_bl_05",
@@ -955,11 +1457,21 @@
    "name_raw": "会话数偏高",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "当前会话数 {total}/{max_sess}（{usage:.1f}%）",
+   "condition_text": "会话使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 856,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前会话数 {total}/{max_sess}（{usage:.1f}%）",
+   "metric": "会话使用率（total / sessions 上限）",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "会话使用率 > 80%",
+   "condition_raw": "usage > 80",
+   "operator": ">",
+   "description": "会话数偏高需关注应用连接池与泄漏。"
   },
   {
    "rule_id": "oracle_bl_06",
@@ -971,11 +1483,19 @@
    "name_raw": "进程数可能超限",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "sessions={total}, processes上限={max_proc}，sessions 应小于 processes*1.5+22",
+   "condition_text": "会话总数 > processes 上限 × 85%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 863,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "sessions={total}, processes上限={max_proc}，sessions 应小于 processes*1.5+22",
+   "metric": "会话总数 vs processes 上限",
+   "unit": "个",
+   "expected": "≤ processes × 85%",
+   "condition": "会话总数 > processes 上限 × 85%",
+   "condition_raw": "total > max_proc * 0.85",
+   "operator": ">",
+   "description": "sessions 应小于 processes*1.5+22，超限需调整参数。"
   },
   {
    "rule_id": "oracle_bl_07",
@@ -983,15 +1503,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "发现 组严重锁阻塞",
+   "name": "严重锁阻塞",
    "name_raw": "发现 {b_count} 组严重锁阻塞",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "{b_count} 个会话被锁阻塞，最长等待 {max_wait:.0f} 秒 {obj_info}（阻塞源 SID={blocking_sid} → 被阻塞 SID={blocked_sid}，锁类型={lock_type}），严重影响业务",
+   "condition_text": "锁阻塞最长等待 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 889,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "{b_count} 个会话被锁阻塞，最长等待 {max_wait:.0f} 秒 {obj_info}（阻塞源 SID={blocking_sid} → 被阻塞 SID={blocked_sid}，锁类型={lock_type}），严重影响业务",
+   "metric": "锁阻塞最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "锁阻塞最长等待 > 60 秒",
+   "condition_raw": "max_wait > 60",
+   "operator": ">",
+   "description": "严重锁阻塞影响业务，检查阻塞源并按需终止会话。"
   },
   {
    "rule_id": "oracle_bl_08",
@@ -999,15 +1527,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "发现 组锁阻塞",
+   "name": "锁阻塞",
    "name_raw": "发现 {b_count} 组锁阻塞",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "{b_count} 个会话被锁阻塞，最长等待 {max_wait:.0f} 秒 {obj_info}（锁类型={lock_type}）",
+   "condition_text": "存在锁阻塞（最长等待 ≤ 60 秒）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 896,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "{b_count} 个会话被锁阻塞，最长等待 {max_wait:.0f} 秒 {obj_info}（锁类型={lock_type}）",
+   "metric": "锁阻塞最长等待秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "存在锁阻塞（最长等待 ≤ 60 秒）",
+   "condition_raw": "blocked non-empty and max_wait <= 60",
+   "operator": ">",
+   "description": "存在锁阻塞，关注阻塞会话与锁类型。"
   },
   {
    "rule_id": "oracle_bl_09",
@@ -1015,15 +1551,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "Oracle 死锁（ 次）",
+   "name": "Oracle 死锁",
    "name_raw": "Oracle 死锁（{total_deadlocks} 次）",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "数据库累计检测到 {total_deadlocks} 次死锁：{d_names}，请检查应用并发事务逻辑",
+   "condition_text": "累计死锁 > 0",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 909,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库累计检测到 {total_deadlocks} 次死锁：{d_names}，请检查应用并发事务逻辑",
+   "metric": "累计死锁次数",
+   "unit": "次",
+   "expected": "= 0",
+   "condition": "累计死锁 > 0",
+   "condition_raw": "total_deadlocks > 0",
+   "operator": ">",
+   "description": "死锁需检查应用并发事务逻辑。"
   },
   {
    "rule_id": "oracle_bl_10",
@@ -1031,15 +1575,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "发现 个长事务（>60秒）",
+   "name": "Oracle 长事务（> 60 秒）",
    "name_raw": "发现 {len(ora_long_trx)} 个长事务（>60秒）",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "发现 {len(ora_long_trx)} 个超过 60 秒的事务，最长持续 {max_dur:.0f} 秒（SID={first_sid}）{undo_warn}，可能导致 Undo 表空间膨胀和 ORA-01555 错误",
+   "condition_text": "事务运行 > 60 秒",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 923,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(ora_long_trx)} 个超过 60 秒的事务，最长持续 {max_dur:.0f} 秒（SID={first_sid}）{undo_warn}，可能导致 Undo 表空间膨胀和 ORA-01555 错误",
+   "metric": "事务持续秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "condition": "事务运行 > 60 秒",
+   "condition_raw": "TRX_SECONDS > 60",
+   "operator": ">",
+   "description": "长事务导致 Undo 表空间膨胀和 ORA-01555 风险。"
   },
   {
    "rule_id": "oracle_bl_11",
@@ -1051,11 +1603,19 @@
    "name_raw": "SGA 占用物理内存比例过高",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "SGA 总计 {sga_mb:.0f} MB，约占物理内存的 {sga_mb / mem_mb * 100:.0f}%，可能导致操作系统换页",
+   "condition_text": "SGA > 物理内存 × 80%（且物理内存 > 100 MB）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 937,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "SGA 总计 {sga_mb:.0f} MB，约占物理内存的 {sga_mb / mem_mb * 100:.0f}%，可能导致操作系统换页",
+   "metric": "SGA 总量 vs 物理内存",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "condition": "SGA > 物理内存 × 80%（且物理内存 > 100 MB）",
+   "condition_raw": "mem_mb > 100 and sga_mb > mem_mb * 0.8",
+   "operator": ">",
+   "description": "SGA 过大可能导致操作系统换页，调整 sga_target。"
   },
   {
    "rule_id": "oracle_bl_12",
@@ -1067,11 +1627,19 @@
    "name_raw": "Redo 日志组可能过少或切换频繁",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "Redo 共 {len(redo_logs)} 组，仅 {inactive_count} 组为 INACTIVE，可能需要增加日志组大小或数量",
+   "condition_text": "Redo 组数 ≥ 3 且 INACTIVE 组 ≤ 1",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 949,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "Redo 共 {len(redo_logs)} 组，仅 {inactive_count} 组为 INACTIVE，可能需要增加日志组大小或数量",
+   "metric": "Redo 日志组数量与状态分布",
+   "unit": "组",
+   "expected": "≥ 3 组且 INACTIVE 充足",
+   "condition": "Redo 组数 ≥ 3 且 INACTIVE 组 ≤ 1",
+   "condition_raw": "inactive_count <= 1 and len(redo_logs) >= 3",
+   "operator": "<=",
+   "description": "建议增加日志组大小或数量，减少频繁切换。"
   },
   {
    "rule_id": "oracle_bl_13",
@@ -1079,15 +1647,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "Redo 日志组异常状态:",
+   "name": "Redo 日志组异常状态",
    "name_raw": "Redo 日志组异常状态: {r.get('STATUS', '')}",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "Group# {r.get('GROUP#')} 状态为 {r.get('STATUS', '')}",
+   "condition_text": "组状态不在 CURRENT/ACTIVE/INACTIVE",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 957,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "Group# {r.get('GROUP#')} 状态为 {r.get('STATUS', '')}",
+   "metric": "Redo 日志组 STATUS",
+   "unit": "",
+   "expected": "CURRENT / ACTIVE / INACTIVE",
+   "condition": "组状态不在 CURRENT/ACTIVE/INACTIVE",
+   "condition_raw": "status not in ('CURRENT', 'ACTIVE', 'INACTIVE')",
+   "operator": "!=",
+   "description": "异常状态日志组需人工干预处理。"
   },
   {
    "rule_id": "oracle_bl_14",
@@ -1099,11 +1675,19 @@
    "name_raw": "数据库未开启归档模式",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "log_mode=NOARCHIVELOG，无法进行在线热备份和时间点恢复(PITR)",
+   "condition_text": "log_mode = NOARCHIVELOG",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 967,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "log_mode=NOARCHIVELOG，无法进行在线热备份和时间点恢复(PITR)",
+   "metric": "LOG_MODE",
+   "unit": "",
+   "expected": "ARCHIVELOG",
+   "condition": "log_mode = NOARCHIVELOG",
+   "condition_raw": "LOG_MODE == 'NOARCHIVELOG'",
+   "operator": "=",
+   "description": "未开启归档无法在线热备份和时间点恢复(PITR)。"
   },
   {
    "rule_id": "oracle_bl_15",
@@ -1115,11 +1699,19 @@
    "name_raw": "未找到最近的 RMAN 备份记录",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "v$rman_backup_job_details 中无备份记录，请确认备份策略是否正常运行",
+   "condition_text": "备份数据已采集但记录为空",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 980,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "v$rman_backup_job_details 中无备份记录，请确认备份策略是否正常运行",
+   "metric": "v$rman_backup_job_details 记录",
+   "unit": "",
+   "expected": "存在备份记录",
+   "condition": "备份数据已采集但记录为空",
+   "condition_raw": "'ora_backup' in context and not backup",
+   "operator": "=",
+   "description": "无备份记录需确认备份策略是否正常运行。"
   },
   {
    "rule_id": "oracle_bl_16",
@@ -1127,15 +1719,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "RMAN 备份记录",
+   "name": "RMAN 备份记录（参考信息）",
    "name_raw": "RMAN 备份记录",
    "risk": "info",
    "risk_raw": "信息",
-   "condition_text": "最近一次备份: {bk_time}, 类型={(last_bk.get('INPUT_TYPE', '?'),)}, 状态={last_bk.get('STATUS', '?')}",
+   "condition_text": "存在备份记录，展示最近备份信息",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 992,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "最近一次备份: {bk_time}, 类型={(last_bk.get('INPUT_TYPE', '?'),)}, 状态={last_bk.get('STATUS', '?')}",
+   "metric": "最近一次备份时间/类型/状态",
+   "unit": "",
+   "expected": "—",
+   "condition": "存在备份记录，展示最近备份信息",
+   "condition_raw": "backup non-empty and time valid",
+   "operator": "exists",
+   "description": "记录最近备份时间/类型/状态供参考，非风险判定。"
   },
   {
    "rule_id": "oracle_bl_17",
@@ -1147,11 +1747,19 @@
    "name_raw": "Data Guard 备库 ({role}) MRP 未运行",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "MRP 进程状态非 APPLYING/MANAGED，备库可能未同步主库 Redo",
+   "condition_text": "备库角色且 MRP 未运行",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1005,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "MRP 进程状态非 APPLYING/MANAGED，备库可能未同步主库 Redo",
+   "metric": "备库 MRP 进程状态",
+   "unit": "",
+   "expected": "APPLYING / MANAGED",
+   "condition": "备库角色且 MRP 未运行",
+   "condition_raw": "role != 'PRIMARY' and not mrp_running",
+   "operator": "!=",
+   "description": "MRP 未运行时备库可能未同步主库 Redo。"
   },
   {
    "rule_id": "oracle_bl_18",
@@ -1163,11 +1771,19 @@
    "name_raw": "Data Guard 保护模式较低",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "保护模式为 {mode_text}，故障切换时可能丢失数据",
+   "condition_text": "保护模式含 MAXIMUM PERFORMANCE",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1015,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "保护模式为 {mode_text}，故障切换时可能丢失数据",
+   "metric": "PROTECTION_MODE",
+   "unit": "",
+   "expected": "零数据丢失模式",
+   "condition": "保护模式含 MAXIMUM PERFORMANCE",
+   "condition_raw": "'MAXIMUM PERFORMANCE' in prot_mode.upper()",
+   "operator": "contains",
+   "description": "异步模式下故障切换可能丢失数据，评估升级保护模式。"
   },
   {
    "rule_id": "oracle_bl_19",
@@ -1175,15 +1791,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "Data Guard 保护模式较低",
+   "name": "Data Guard 保护模式升级建议",
    "name_raw": "Data Guard 保护模式较低",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "保护模式为 {prot_mode}，如业务要求零数据丢失请考虑升级",
+   "condition_text": "保护模式非零丢失（业务要求零丢失时建议升级）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1020,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "保护模式为 {prot_mode}，如业务要求零数据丢失请考虑升级",
+   "metric": "PROTECTION_MODE",
+   "unit": "",
+   "expected": "零数据丢失模式",
+   "condition": "保护模式非零丢失（业务要求零丢失时建议升级）",
+   "condition_raw": "protection mode check (same branch as bl_18)",
+   "operator": "contains",
+   "description": "业务要求零数据丢失时考虑升级保护模式。"
   },
   {
    "rule_id": "oracle_bl_20",
@@ -1191,15 +1815,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "ASM 磁盘组 空间紧张",
+   "name": "ASM 磁盘组空间紧张",
    "name_raw": "ASM 磁盘组 {asmname} 空间紧张",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "ASM 磁盘组 {asmname} 使用率 {asm_used:.1f}%",
+   "condition_text": "磁盘组使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1034,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "ASM 磁盘组 {asmname} 使用率 {asm_used:.1f}%",
+   "metric": "ASM 磁盘组使用率 USED_PCT",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "condition": "磁盘组使用率 > 90%",
+   "condition_raw": "asm_used > 90",
+   "operator": ">",
+   "description": "ASM 磁盘组使用率过高，评估加盘或迁移数据。"
   },
   {
    "rule_id": "oracle_bl_21",
@@ -1207,15 +1839,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "ASM 磁盘组 有离线磁盘",
+   "name": "ASM 磁盘组有离线磁盘",
    "name_raw": "ASM 磁盘组 {asmname} 有离线磁盘",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "{offline} 个磁盘处于 OFFLINE 状态，存在冗余降级风险",
+   "condition_text": "离线磁盘数 > 0",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1041,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "{offline} 个磁盘处于 OFFLINE 状态，存在冗余降级风险",
+   "metric": "ASM 磁盘组离线磁盘数 OFFLINE_DISKS",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "离线磁盘数 > 0",
+   "condition_raw": "offline > 0",
+   "operator": ">",
+   "description": "离线磁盘造成冗余降级，检查磁盘组冗余与磁盘状态。"
   },
   {
    "rule_id": "oracle_bl_22",
@@ -1227,11 +1867,19 @@
    "name_raw": "闪回恢复区(FRA)使用率偏高",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "FRA 使用率 {fb_used:.1f}%，可能影响备份和归档操作",
+   "condition_text": "FRA 使用率 > 85%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1053,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "FRA 使用率 {fb_used:.1f}%，可能影响备份和归档操作",
+   "metric": "FRA 使用率",
+   "unit": "%",
+   "expected": "≤ 85%",
+   "condition": "FRA 使用率 > 85%",
+   "condition_raw": "fb_used > 85",
+   "operator": ">",
+   "description": "FRA 过满影响备份和归档，扩大大小或清理过期备份。"
   },
   {
    "rule_id": "oracle_bl_23",
@@ -1239,15 +1887,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "用户 有 个无效对象",
+   "name": "无效对象存在",
    "name_raw": "用户 {owner} 有 {cnt} 个无效对象",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "Schema {owner} 存在 {cnt} 个 INVALID 对象，可能导致功能异常",
+   "condition_text": "无效对象 > 10",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1066,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "Schema {owner} 存在 {cnt} 个 INVALID 对象，可能导致功能异常",
+   "metric": "无效对象数量",
+   "unit": "个",
+   "expected": "≤ 10",
+   "condition": "无效对象 > 10",
+   "condition_raw": "cnt > 10",
+   "operator": ">",
+   "description": "无效对象可能导致功能异常，建议重新编译。"
   },
   {
    "rule_id": "oracle_bl_24",
@@ -1259,11 +1915,19 @@
    "name_raw": "DEFAULT Profile 密码策略宽松",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "DEFAULT Profile 的 {names} 设为 UNLIMITED，生产环境建议设置合理限制",
+   "condition_text": "Profile 资源限制为 UNLIMITED（不含 FAILED_LOGIN_ATTEMPTS）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1078,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "DEFAULT Profile 的 {names} 设为 UNLIMITED，生产环境建议设置合理限制",
+   "metric": "Profile 资源限制",
+   "unit": "",
+   "expected": "合理限制",
+   "condition": "Profile 资源限制为 UNLIMITED（不含 FAILED_LOGIN_ATTEMPTS）",
+   "condition_raw": "LIMIT in ('UNLIMITED', '')",
+   "operator": "=",
+   "description": "生产环境建议为密码策略设置合理限制。"
   },
   {
    "rule_id": "oracle_bl_25",
@@ -1271,15 +1935,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "个用户被锁定",
+   "name": "用户被锁定",
    "name_raw": "{len(locked_users)} 个用户被锁定",
    "risk": "info",
    "risk_raw": "信息",
-   "condition_text": "锁定用户: {names} 等",
+   "condition_text": "被锁定用户 > 10",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1091,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "锁定用户: {names} 等",
+   "metric": "被锁定用户数量",
+   "unit": "个",
+   "expected": "≤ 10",
+   "condition": "被锁定用户 > 10",
+   "condition_raw": "len(locked_users) > 10",
+   "operator": ">",
+   "description": "锁定用户过多需检查账户策略与应用连接。"
   },
   {
    "rule_id": "oracle_bl_26",
@@ -1287,15 +1959,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "统计信息陈旧（个对象）",
+   "name": "统计信息陈旧",
    "name_raw": "统计信息陈旧（{len(stale)}个对象）",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "涉及 Schema: {', '.join(list(owners)[:5])}，共 {len(stale)} 张表统计信息已过时，CBO 可能生成次优执行计划",
+   "condition_text": "存在统计信息陈旧对象",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1101,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "涉及 Schema: {', '.join(list(owners)[:5])}，共 {len(stale)} 张表统计信息已过时，CBO 可能生成次优执行计划",
+   "metric": "统计信息过时对象数",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在统计信息陈旧对象",
+   "condition_raw": "stale non-empty",
+   "operator": "exists",
+   "description": "统计信息陈旧使 CBO 生成次优计划，建议收集统计信息。"
   },
   {
    "rule_id": "oracle_bl_27",
@@ -1307,11 +1987,19 @@
    "name_raw": "系统内存使用率过高",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "内存使用率 {mem_usage:.1f}%，Oracle 可能被 OOM Kill",
+   "condition_text": "内存使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1113,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "内存使用率 {mem_usage:.1f}%，Oracle 可能被 OOM Kill",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "condition": "内存使用率 > 90%",
+   "condition_raw": "mem_usage > 90",
+   "operator": ">",
+   "description": "内存使用率过高 Oracle 可能被 OOM Kill。"
   },
   {
    "rule_id": "oracle_bl_28",
@@ -1323,11 +2011,19 @@
    "name_raw": "系统 CPU 过载",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "CPU 使用率 {cpu_usage:.1f}%",
+   "condition_text": "CPU 使用率 > 95%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1119,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "CPU 使用率 {cpu_usage:.1f}%",
+   "metric": "CPU 使用率",
+   "unit": "%",
+   "expected": "≤ 95%",
+   "condition": "CPU 使用率 > 95%",
+   "condition_raw": "cpu_usage > 95",
+   "operator": ">",
+   "description": "CPU 过载影响所有数据库操作，排查高负载来源。"
   },
   {
    "rule_id": "oracle_bl_29",
@@ -1339,11 +2035,19 @@
    "name_raw": "磁盘空间不足 ({mp})",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "磁盘 {mp} 使用率 {dusage:.1f}%",
+   "condition_text": "磁盘使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1127,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {dusage:.1f}%",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "condition": "磁盘使用率 > 90%",
+   "condition_raw": "dusage > 90",
+   "operator": ">",
+   "description": "磁盘使用率过高可能导致写入失败，清理或扩容。"
   },
   {
    "rule_id": "oracle_bl_30",
@@ -1355,11 +2059,19 @@
    "name_raw": "Undo 段活跃事务过多",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "当前活跃 Undo 块数 {active_blks}，可能有大事务长时间运行",
+   "condition_text": "活跃 Undo 块 > 10000",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1139,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "当前活跃 Undo 块数 {active_blks}，可能有大事务长时间运行",
+   "metric": "活跃 Undo 块数",
+   "unit": "个",
+   "expected": "≤ 10000",
+   "condition": "活跃 Undo 块 > 10000",
+   "condition_raw": "active_blks > 10000",
+   "operator": ">",
+   "description": "活跃 Undo 块过多提示大事务长时间运行。"
   },
   {
    "rule_id": "oracle_bl_31",
@@ -1371,11 +2083,19 @@
    "name_raw": "回收站占用空间过大",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "回收站中共有 {len(rb)} 个对象，约 {total_rb_mb:.0f} MB",
+   "condition_text": "回收站总大小 > 500 MB",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1151,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "回收站中共有 {len(rb)} 个对象，约 {total_rb_mb:.0f} MB",
+   "metric": "回收站总大小",
+   "unit": "MB",
+   "expected": "≤ 500 MB",
+   "condition": "回收站总大小 > 500 MB",
+   "condition_raw": "total_rb_mb > 500",
+   "operator": ">",
+   "description": "回收站占用过大建议按需清空对象。"
   },
   {
    "rule_id": "oracle_bl_32",
@@ -1387,11 +2107,19 @@
    "name_raw": "open_cursors 参数偏小",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "open_cursors={oc_val}，复杂应用建议设为 500-2000 以避免 ORA-01000 错误",
+   "condition_text": "open_cursors < 300",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1164,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "open_cursors={oc_val}，复杂应用建议设为 500-2000 以避免 ORA-01000 错误",
+   "metric": "open_cursors",
+   "unit": "个",
+   "expected": "≥ 300",
+   "condition": "open_cursors < 300",
+   "condition_raw": "oc_val < 300",
+   "operator": "<",
+   "description": "复杂应用建议 500-2000，避免 ORA-01000 错误。"
   },
   {
    "rule_id": "oracle_bl_33",
@@ -1403,11 +2131,19 @@
    "name_raw": "审计功能未开启",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "audit_trail=NONE，无法追踪敏感操作（登录/DDL/DML），合规性要求建议开启",
+   "condition_text": "audit_trail = NONE",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1174,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "audit_trail=NONE，无法追踪敏感操作（登录/DDL/DML），合规性要求建议开启",
+   "metric": "audit_trail",
+   "unit": "",
+   "expected": "DB / DBEXTENDED 等",
+   "condition": "audit_trail = NONE",
+   "condition_raw": "VALUE == 'NONE'",
+   "operator": "=",
+   "description": "审计未开启无法追踪敏感操作，合规要求建议开启。"
   },
   {
    "rule_id": "oracle_bl_34",
@@ -1415,15 +2151,23 @@
    "db_types": [
     "oracle"
    ],
-   "name": "个数据文件处于 OFFLINE",
+   "name": "数据文件脱机",
    "name_raw": "{len(off_df)} 个数据文件处于 OFFLINE",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "', '.join((f\"{d.get('FILE_NAME', '?')} ({d.get('TABLESPACE_NAME', '?')})\" for d in off_df[:3]))",
+   "condition_text": "存在数据文件状态 = OFFLINE",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 1189,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "', '.join((f\"{d.get('FILE_NAME', '?')} ({d.get('TABLESPACE_NAME', '?')})\" for d in off_df[:3]))",
+   "metric": "数据文件 STATUS",
+   "unit": "",
+   "expected": "ONLINE",
+   "condition": "存在数据文件状态 = OFFLINE",
+   "condition_raw": "STATUS == 'OFFLINE'",
+   "operator": "=",
+   "description": "数据文件脱机影响可用性，按需联机恢复。"
   },
   {
    "rule_id": "dm_bl_01",
@@ -1431,16 +2175,26 @@
    "db_types": [
     "dm"
    ],
-   "name": "表空间使用率 -",
+   "name": "表空间使用率",
    "name_raw": "表空间使用率 - {ts.get('TABLESPACE_NAME', '')}",
-   "risk": "high",
+   "risk": "graded",
    "risk_raw": "'高风险' if usage > 95 else '中风险'",
-   "condition_text": "表空间 {ts.get('TABLESPACE_NAME', '')} 使用率 {usage}%，可能导致数据无法写入",
+   "condition_text": "表空间使用率 > 85%（> 95% 为严重）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2055,
    "collect": "inspection",
-   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险"
+   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险",
+   "alert_message": "表空间 {ts.get('TABLESPACE_NAME', '')} 使用率 {usage}%，可能导致数据无法写入",
+   "metric": "表空间使用率 USAGE_PCT",
+   "unit": "%",
+   "expected": "≤ 85%",
+   "warn_threshold": "85",
+   "crit_threshold": "95",
+   "condition": "表空间使用率 > 85%（> 95% 为严重）",
+   "condition_raw": "usage > 85 (col2: >95 high else mid)",
+   "operator": ">",
+   "description": "表空间使用率过高可能导致数据无法写入。"
   },
   {
    "rule_id": "dm_bl_02",
@@ -1448,16 +2202,24 @@
    "db_types": [
     "dm"
    ],
-   "name": "锁阻塞链 - 等待",
+   "name": "锁阻塞链",
    "name_raw": "锁阻塞链 - {waiter_user} 等待 {blocker_user}",
-   "risk": "high",
+   "risk": "graded",
    "risk_raw": "'高风险' if wait_ms > 10000 else '中风险'",
-   "condition_text": "会话 {waiter_user} 被 {blocker_user} 阻塞，等待时间 {wait_ms}ms，锁类型 {lock_type}",
+   "condition_text": "存在锁阻塞链（等待 > 10000 毫秒为严重）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2073,
    "collect": "inspection",
-   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险"
+   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险",
+   "alert_message": "会话 {waiter_user} 被 {blocker_user} 阻塞，等待时间 {wait_ms}ms，锁类型 {lock_type}",
+   "metric": "阻塞等待时间",
+   "unit": "毫秒",
+   "expected": "≤ 10000 毫秒",
+   "condition": "存在锁阻塞链（等待 > 10000 毫秒为严重）",
+   "condition_raw": "wait_ms > 10000 (high) else mid",
+   "operator": ">",
+   "description": "阻塞链影响并发，检查阻塞会话并按需处理。"
   },
   {
    "rule_id": "dm_bl_03",
@@ -1469,11 +2231,19 @@
    "name_raw": "死锁检测",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "检测到 {dl_count} 个死锁，事务相互等待，需立即处理",
+   "condition_text": "死锁数 > 0",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2089,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "检测到 {dl_count} 个死锁，事务相互等待，需立即处理",
+   "metric": "死锁数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "死锁数 > 0",
+   "condition_raw": "dl_count > 0",
+   "operator": ">",
+   "description": "死锁需立即处理，检查事务相互等待。"
   },
   {
    "rule_id": "dm_bl_04",
@@ -1481,16 +2251,26 @@
    "db_types": [
     "dm"
    ],
-   "name": "长事务 - (s)",
+   "name": "长事务（> 60 秒）",
    "name_raw": "长事务 - {user} ({duration}s)",
-   "risk": "high",
+   "risk": "graded",
    "risk_raw": "'高风险' if duration > 300 else '中风险'",
-   "condition_text": "用户 {user} 的事务（ID={trx_id}）已运行 {duration} 秒，可能持有锁未释放",
+   "condition_text": "事务运行 > 60 秒（> 300 秒为严重）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2108,
    "collect": "inspection",
-   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险"
+   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险",
+   "alert_message": "用户 {user} 的事务（ID={trx_id}）已运行 {duration} 秒，可能持有锁未释放",
+   "metric": "事务持续秒数",
+   "unit": "秒",
+   "expected": "≤ 60 秒",
+   "warn_threshold": "60",
+   "crit_threshold": "300",
+   "condition": "事务运行 > 60 秒（> 300 秒为严重）",
+   "condition_raw": "duration > 60 (col2: >300 high else mid)",
+   "operator": ">",
+   "description": "长事务可能持有锁未释放，检查并按需处理。"
   },
   {
    "rule_id": "dm_bl_05",
@@ -1498,15 +2278,23 @@
    "db_types": [
     "dm"
    ],
-   "name": "无效索引 - .",
+   "name": "无效索引",
    "name_raw": "无效索引 - {owner}.{idx_name}",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "索引 {owner}.{idx_name}（表 {tbl_name}）状态为 {status}，可能导致查询性能下降或执行计划异常",
+   "condition_text": "存在无效索引",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2128,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "索引 {owner}.{idx_name}（表 {tbl_name}）状态为 {status}，可能导致查询性能下降或执行计划异常",
+   "metric": "无效索引数量",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在无效索引",
+   "condition_raw": "invalid index rows non-empty",
+   "operator": "exists",
+   "description": "无效索引导致查询性能下降，建议重建。"
   },
   {
    "rule_id": "dm_bl_06",
@@ -1518,11 +2306,19 @@
    "name_raw": "归档未启用",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "数据库未启用归档模式，一旦发生介质故障将无法恢复到任意时间点，只能恢复到最近一次全量备份",
+   "condition_text": "归档模式未启用（ARCH_MODE ≠ Y）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2147,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库未启用归档模式，一旦发生介质故障将无法恢复到任意时间点，只能恢复到最近一次全量备份",
+   "metric": "ARCH_MODE",
+   "unit": "",
+   "expected": "Y",
+   "condition": "归档模式未启用（ARCH_MODE ≠ Y）",
+   "condition_raw": "ARCH_MODE != 'Y'",
+   "operator": "!=",
+   "description": "未启用归档无法恢复到任意时间点，建议开启。"
   },
   {
    "rule_id": "dm_bl_07",
@@ -1534,11 +2330,19 @@
    "name_raw": "未找到备份记录",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "数据库中未找到任何备份记录，数据面临严重风险，请立即执行全量备份",
+   "condition_text": "备份记录为空",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2159,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "数据库中未找到任何备份记录，数据面临严重风险，请立即执行全量备份",
+   "metric": "备份记录数量",
+   "unit": "个",
+   "expected": "> 0",
+   "condition": "备份记录为空",
+   "condition_raw": "backup_info empty",
+   "operator": "=",
+   "description": "无备份记录数据面临严重风险，建议立即全量备份。"
   },
   {
    "rule_id": "dm_bl_08",
@@ -1550,11 +2354,19 @@
    "name_raw": "备份过期",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "最近一次备份时间为 {backup_time_str}，距今已 {days_ago} 天，建议每天执行一次全量或增量备份",
+   "condition_text": "最近一次备份超过 7 天",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2178,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "最近一次备份时间为 {backup_time_str}，距今已 {days_ago} 天，建议每天执行一次全量或增量备份",
+   "metric": "最近一次备份距今天数",
+   "unit": "天",
+   "expected": "≤ 7 天",
+   "condition": "最近一次备份超过 7 天",
+   "condition_raw": "days_ago > 7",
+   "operator": ">",
+   "description": "备份过期建议每天执行全量或增量备份。"
   },
   {
    "rule_id": "tidb_bl_01",
@@ -1566,11 +2378,21 @@
    "name_raw": "连接数使用率",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "历史最大连接数使用率 {conn_pct:.1f}%（{max_used}/{max_conn}），可能拒绝连接",
+   "condition_text": "连接使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2242,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "历史最大连接数使用率 {conn_pct:.1f}%（{max_used}/{max_conn}），可能拒绝连接",
+   "metric": "连接使用率（max_used / max_connections）",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 90%",
+   "condition_raw": "conn_pct > 90",
+   "operator": ">",
+   "description": "连接使用率过高可能拒绝连接，评估扩容 max_connections。"
   },
   {
    "rule_id": "tidb_bl_02",
@@ -1582,11 +2404,21 @@
    "name_raw": "连接数使用率",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "连接数使用率 {conn_pct:.1f}%（{max_used}/{max_conn}），建议关注",
+   "condition_text": "连接使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2249,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "连接数使用率 {conn_pct:.1f}%（{max_used}/{max_conn}），建议关注",
+   "metric": "连接使用率（max_used / max_connections）",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 > 80%",
+   "condition_raw": "conn_pct > 80",
+   "operator": ">",
+   "description": "连接使用率偏高建议关注应用连接池配置。"
   },
   {
    "rule_id": "tidb_bl_03",
@@ -1598,11 +2430,19 @@
    "name_raw": "慢查询日志未开启",
    "risk": "info",
    "risk_raw": "建议",
-   "condition_text": "慢查询日志已关闭，无法追踪性能问题",
+   "condition_text": "慢查询日志未开启（slow_query_log = OFF）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2259,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "慢查询日志已关闭，无法追踪性能问题",
+   "metric": "slow_query_log",
+   "unit": "",
+   "expected": "ON",
+   "condition": "慢查询日志未开启（slow_query_log = OFF）",
+   "condition_raw": "str(slow_query_log).upper() in ('OFF', '0')",
+   "operator": "=",
+   "description": "慢查询日志未开启无法追踪性能问题。"
   },
   {
    "rule_id": "tidb_bl_04",
@@ -1610,15 +2450,23 @@
    "db_types": [
     "tidb"
    ],
-   "name": "用户 @ 空密码",
+   "name": "数据库用户空密码",
    "name_raw": "用户 {uname}@{host} 空密码",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "用户 {uname}@{host} 未设置密码，存在安全风险",
+   "condition_text": "非系统用户未设置密码（空密码）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2279,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "用户 {uname}@{host} 未设置密码，存在安全风险",
+   "metric": "用户密码设置（has_password）",
+   "unit": "",
+   "expected": "已设置密码",
+   "condition": "非系统用户未设置密码（空密码）",
+   "condition_raw": "not has_pwd and uname not in system users",
+   "operator": "=",
+   "description": "空密码用户存在安全风险，应设置强密码。"
   },
   {
    "rule_id": "tidb_bl_05",
@@ -1630,11 +2478,19 @@
    "name_raw": "root 用户允许所有主机连接",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "root@'%' 允许从任意主机登录，建议限制",
+   "condition_text": "root@'%' 允许任意主机登录",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2286,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "root@'%' 允许从任意主机登录，建议限制",
+   "metric": "root 用户 Host 值",
+   "unit": "",
+   "expected": "主机受限（非 %）",
+   "condition": "root@'%' 允许任意主机登录",
+   "condition_raw": "host == '%' and uname == 'root'",
+   "operator": "=",
+   "description": "root@% 暴露面过大，建议限制主机范围。"
   },
   {
    "rule_id": "tidb_bl_06",
@@ -1642,15 +2498,23 @@
    "db_types": [
     "tidb"
    ],
-   "name": "TiKV 节点异常（ 个）",
+   "name": "TiKV 节点异常",
    "name_raw": "TiKV 节点异常（{len(down_stores)} 个）",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "发现 {len(down_stores)} 个 TiKV 节点处于 DOWN/OFFLINE 状态，数据可能不可用",
+   "condition_text": "TiKV 节点状态为 DOWN/OFFLINE",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2298,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(down_stores)} 个 TiKV 节点处于 DOWN/OFFLINE 状态，数据可能不可用",
+   "metric": "DOWN/OFFLINE 状态 TiKV 节点数",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "TiKV 节点状态为 DOWN/OFFLINE",
+   "condition_raw": "state_name in ('DOWN', 'OFFLINE')",
+   "operator": "in",
+   "description": "节点异常可能导致数据不可用，检查节点状态。"
   },
   {
    "rule_id": "tidb_bl_07",
@@ -1662,11 +2526,19 @@
    "name_raw": "TiKV 节点数量不足",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "TiKV 集群仅有 {total_stores} 个节点，生产环境建议至少 3 个节点保证高可用",
+   "condition_text": "TiKV 节点数 < 3",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2306,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "TiKV 集群仅有 {total_stores} 个节点，生产环境建议至少 3 个节点保证高可用",
+   "metric": "TiKV 节点总数",
+   "unit": "个",
+   "expected": "≥ 3",
+   "condition": "TiKV 节点数 < 3",
+   "condition_raw": "total_stores < 3",
+   "operator": "<",
+   "description": "生产环境建议至少 3 个 TiKV 节点保证高可用。"
   },
   {
    "rule_id": "tidb_bl_08",
@@ -1676,14 +2548,24 @@
    ],
    "name": "TiKV 存储使用率",
    "name_raw": "TiKV 存储使用率 {addr}",
-   "risk": "high",
+   "risk": "graded",
    "risk_raw": "'高风险' if usage_pct > 90 else '中风险'",
-   "condition_text": "TiKV {addr} 存储使用率 {usage_pct:.1f}%（{used_gb:.1f}GB/{cap_gb:.1f}GB），建议扩容",
+   "condition_text": "TiKV 存储使用率 > 85%（> 90% 为严重）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2323,
    "collect": "inspection",
-   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险"
+   "risk_note": "风险等级随指标值动态变化：高风险 / 中风险",
+   "alert_message": "TiKV {addr} 存储使用率 {usage_pct:.1f}%（{used_gb:.1f}GB/{cap_gb:.1f}GB），建议扩容",
+   "metric": "TiKV 存储使用率（used/capacity）",
+   "unit": "%",
+   "expected": "≤ 85%",
+   "warn_threshold": "85",
+   "crit_threshold": "90",
+   "condition": "TiKV 存储使用率 > 85%（> 90% 为严重）",
+   "condition_raw": "usage_pct > 85 (col2: >90 high else mid)",
+   "operator": ">",
+   "description": "存储使用率过高建议扩容 TiKV。"
   },
   {
    "rule_id": "tidb_bl_09",
@@ -1691,15 +2573,23 @@
    "db_types": [
     "tidb"
    ],
-   "name": "DDL 任务阻塞（ 个）",
+   "name": "DDL 任务阻塞",
    "name_raw": "DDL 任务阻塞（{len(running)} 个）",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "发现 {len(running)} 个运行中/排队中的 DDL 任务，可能影响集群性能",
+   "condition_text": "存在运行中/排队中的 DDL 任务",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2336,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "发现 {len(running)} 个运行中/排队中的 DDL 任务，可能影响集群性能",
+   "metric": "运行中/排队中 DDL 任务数",
+   "unit": "个",
+   "expected": "= 0",
+   "condition": "存在运行中/排队中的 DDL 任务",
+   "condition_raw": "STATE in ('running', 'queueing')",
+   "operator": "in",
+   "description": "DDL 积压可能影响集群性能，检查任务队列。"
   },
   {
    "rule_id": "tidb_bl_10",
@@ -1707,15 +2597,23 @@
    "db_types": [
     "tidb"
    ],
-   "name": "高频慢查询（ 次）",
+   "name": "高频慢查询",
    "name_raw": "高频慢查询（{exec_count} 次）",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "SQL 执行 {exec_count} 次，平均延迟 {avg_latency:.3f} 秒：{digest_text}",
+   "condition_text": "平均延迟 > 0.5 秒且执行次数 > 100",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2351,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "SQL 执行 {exec_count} 次，平均延迟 {avg_latency:.3f} 秒：{digest_text}",
+   "metric": "平均延迟与执行次数",
+   "unit": "秒",
+   "expected": "平均延迟 ≤ 0.5 秒",
+   "condition": "平均延迟 > 0.5 秒且执行次数 > 100",
+   "condition_raw": "avg_latency > 0.5 and exec_count > 100",
+   "operator": ">",
+   "description": "高频慢查询拖慢集群，分析执行计划与索引。"
   },
   {
    "rule_id": "tidb_bl_11",
@@ -1727,11 +2625,21 @@
    "name_raw": "系统内存使用率",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "系统内存使用率 {mem_usage:.1f}%，可能触发 OOM",
+   "condition_text": "系统内存使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2361,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "系统内存使用率 {mem_usage:.1f}%，可能触发 OOM",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "系统内存使用率 > 90%",
+   "condition_raw": "mem_usage > 90",
+   "operator": ">",
+   "description": "内存使用率过高可能触发 OOM。"
   },
   {
    "rule_id": "tidb_bl_12",
@@ -1743,11 +2651,21 @@
    "name_raw": "系统内存使用率",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "系统内存使用率 {mem_usage:.1f}%，建议关注",
+   "condition_text": "系统内存使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2368,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "系统内存使用率 {mem_usage:.1f}%，建议关注",
+   "metric": "系统内存使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "系统内存使用率 > 80%",
+   "condition_raw": "mem_usage > 80",
+   "operator": ">",
+   "description": "内存使用率偏高建议关注。"
   },
   {
    "rule_id": "tidb_bl_13",
@@ -1759,11 +2677,21 @@
    "name_raw": "磁盘空间紧张 ({mp})",
    "risk": "high",
    "risk_raw": "高风险",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致写入失败",
+   "condition_text": "磁盘使用率 > 90%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2383,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%，可能导致写入失败",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 90%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 90%",
+   "condition_raw": "usage > 90",
+   "operator": ">",
+   "description": "磁盘使用率过高可能导致写入失败。"
   },
   {
    "rule_id": "tidb_bl_14",
@@ -1775,11 +2703,21 @@
    "name_raw": "磁盘空间预警 ({mp})",
    "risk": "medium",
    "risk_raw": "中风险",
-   "condition_text": "磁盘 {mp} 使用率 {usage:.1f}%，建议及时清理",
+   "condition_text": "磁盘使用率 > 80%",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2390,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "磁盘 {mp} 使用率 {usage:.1f}%，建议及时清理",
+   "metric": "磁盘使用率",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "磁盘使用率 > 80%",
+   "condition_raw": "usage > 80",
+   "operator": ">",
+   "description": "磁盘使用率偏高建议及时清理。"
   },
   {
    "rule_id": "mariadb_bl_01",
@@ -1787,15 +2725,23 @@
    "db_types": [
     "mariadb"
    ],
-   "name": "Aria 存储引擎已启用",
+   "name": "Aria 存储引擎已启用（参考信息）",
    "name_raw": "Aria 存储引擎已启用",
    "risk": "low",
    "risk_raw": "低风险",
-   "condition_text": "'MariaDB 内置 Aria 存储引擎处于启用状态（aria_enabled=ON）。若实例大量使用 Aria 表，建议按需调大 aria_pagecache_buffer_size（当前值：%s），以提升 Aria 索引缓存命中率。' % (aria_pcache,)",
+   "condition_text": "Aria 存储引擎启用（aria_enabled = ON）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2654,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "'MariaDB 内置 Aria 存储引擎处于启用状态（aria_enabled=ON）。若实例大量使用 Aria 表，建议按需调大 aria_pagecache_buffer_size（当前值：%s），以提升 Aria 索引缓存命中率。' % (aria_pcache,)",
+   "metric": "aria_enabled",
+   "unit": "",
+   "expected": "—",
+   "condition": "Aria 存储引擎启用（aria_enabled = ON）",
+   "condition_raw": "aria_enabled in ('ON', '1', 'TRUE')",
+   "operator": "=",
+   "description": "Aria 启用时建议按需调大 aria_pagecache_buffer_size。"
   },
   {
    "rule_id": "mariadb_bl_02",
@@ -1803,15 +2749,23 @@
    "db_types": [
     "mariadb"
    ],
-   "name": "线程池已启用 (thread_pool_size>0)",
+   "name": "线程池已启用（参考信息）",
    "name_raw": "线程池已启用 (thread_pool_size>0)",
    "risk": "low",
    "risk_raw": "低风险",
-   "condition_text": "'检测到线程池已启用（thread_pool_size=%s）。线程池适合高并发短连接场景，建议结合业务并发量评估 thread_pool_size 与 thread_pool_oversubscribe 是否合理，避免连接被长时间阻塞。' % (tp_size,)",
+   "condition_text": "线程池已启用（thread_pool_size > 0）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2671,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "'检测到线程池已启用（thread_pool_size=%s）。线程池适合高并发短连接场景，建议结合业务并发量评估 thread_pool_size 与 thread_pool_oversubscribe 是否合理，避免连接被长时间阻塞。' % (tp_size,)",
+   "metric": "thread_pool_size",
+   "unit": "个",
+   "expected": "—",
+   "condition": "线程池已启用（thread_pool_size > 0）",
+   "condition_raw": "thread_pool_size.isdigit() and > 0",
+   "operator": ">",
+   "description": "线程池启用时评估 thread_pool_size/oversubscribe 是否合理。"
   },
   {
    "rule_id": "mariadb_bl_03",
@@ -1819,15 +2773,23 @@
    "db_types": [
     "mariadb"
    ],
-   "name": "'%s 引擎可用' % eng",
+   "name": "TokuDB/Spider 引擎可用（参考信息）",
    "name_raw": "'%s 引擎可用' % eng",
    "risk": "low",
    "risk_raw": "低风险",
-   "condition_text": "'检测到 %s 存储引擎可用（SUPPORT=%s）。该引擎为特性扩展，若未实际使用请确认是否必要，避免引入额外维护与版本升级兼容性风险。' % (eng, sup)",
+   "condition_text": "TokuDB/Spider 引擎可用（SUPPORT ≠ NO）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2691,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "'检测到 %s 存储引擎可用（SUPPORT=%s）。该引擎为特性扩展，若未实际使用请确认是否必要，避免引入额外维护与版本升级兼容性风险。' % (eng, sup)",
+   "metric": "存储引擎 SUPPORT 状态",
+   "unit": "",
+   "expected": "—",
+   "condition": "TokuDB/Spider 引擎可用（SUPPORT ≠ NO）",
+   "condition_raw": "support != 'NO'",
+   "operator": "!=",
+   "description": "特性扩展引擎若未实际使用请确认是否必要。"
   },
   {
    "rule_id": "mariadb_bl_04",
@@ -1839,11 +2801,19 @@
    "name_raw": "query_cache 旧配置仍存在",
    "risk": "low",
    "risk_raw": "低风险",
-   "condition_text": "'探测到 query_cache 相关变量（%s）。MariaDB 10.1.7 起 query cache 默认禁用，11.0+ 已彻底移除；若实例仍大量依赖 query cache 配置，升级到 11.0+ 时会失效，建议评估移除。' % (qc_info,)",
+   "condition_text": "query_cache 相关变量仍存在（11.0+ 已移除）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2709,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "'探测到 query_cache 相关变量（%s）。MariaDB 10.1.7 起 query cache 默认禁用，11.0+ 已彻底移除；若实例仍大量依赖 query cache 配置，升级到 11.0+ 时会失效，建议评估移除。' % (qc_info,)",
+   "metric": "query_cache% 变量",
+   "unit": "",
+   "expected": "已移除（11.0+）",
+   "condition": "query_cache 相关变量仍存在（11.0+ 已移除）",
+   "condition_raw": "qc_rows non-empty",
+   "operator": "exists",
+   "description": "升级到 11.0+ 时 query cache 配置失效，建议评估移除。"
   },
   {
    "rule_id": "mariadb_bl_05",
@@ -1851,15 +2821,23 @@
    "db_types": [
     "mariadb"
    ],
-   "name": "Galera 集群 (wsrep) 已启用",
+   "name": "Galera 集群 (wsrep) 已启用（参考信息）",
    "name_raw": "Galera 集群 (wsrep) 已启用",
    "risk": "low",
    "risk_raw": "低风险",
-   "condition_text": "'检测到 wsrep/Galera 集群相关变量（集群大小=%s）。%s。建议关注 wsrep_cluster_size、wsrep_ready、wsrep_local_state_comment 等集群健康指标，确保节点同步正常。' % (cluster_size, detail)",
+   "condition_text": "检测到 wsrep/Galera 集群相关变量",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2738,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "'检测到 wsrep/Galera 集群相关变量（集群大小=%s）。%s。建议关注 wsrep_cluster_size、wsrep_ready、wsrep_local_state_comment 等集群健康指标，确保节点同步正常。' % (cluster_size, detail)",
+   "metric": "wsrep% 变量",
+   "unit": "",
+   "expected": "—",
+   "condition": "检测到 wsrep/Galera 集群相关变量",
+   "condition_raw": "wsrep_rows non-empty",
+   "operator": "exists",
+   "description": "关注 wsrep_cluster_size/wsrep_ready 等集群健康指标。"
   },
   {
    "rule_id": "gbase_bl_01",
@@ -1871,12 +2849,22 @@
    "name_raw": "连接数使用率过高（{pct}%，当前 {cur}/{mx}）",
    "risk": "graded",
    "risk_raw": "warning/critical（动态）",
-   "condition_text": "当前会话数/最大连接数（MAXCONNECTIONS）百分比 ≥ 80% 触发预警；≥ 90% 升级为严重",
+   "condition_text": "连接使用率 ≥ 80% 预警，≥ 90% 严重",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2449,
    "collect": "inspection",
-   "risk_note": "风险等级随使用率动态变化：<90% 为 warning（中风险），≥90% 为 critical（高风险）"
+   "risk_note": "风险等级随使用率动态变化：<90% 为 warning（中风险），≥90% 为 critical（高风险）",
+   "alert_message": "当前会话数/最大连接数（MAXCONNECTIONS）百分比 ≥ 80% 触发预警；≥ 90% 升级为严重",
+   "metric": "会话数 / MAXCONNECTIONS",
+   "unit": "%",
+   "expected": "≤ 80%",
+   "warn_threshold": "80",
+   "crit_threshold": "90",
+   "condition": "连接使用率 ≥ 80% 预警，≥ 90% 严重",
+   "condition_raw": "pct >= 80 (level: <90 warning else critical)",
+   "operator": ">=",
+   "description": "连接使用率过高需检查连接池配置或排查连接泄漏。"
   },
   {
    "rule_id": "gbase_bl_02",
@@ -1888,12 +2876,20 @@
    "name_raw": "dbspace 配置检查",
    "risk": "dynamic",
    "risk_raw": "info/warning（动态）",
-   "condition_text": "未检测到任何 dbspace → 预警（warning）；仅检测到 1 个 dbspace → 建议（info，建议数据与日志分离）",
+   "condition_text": "dbspace 数为 0 → 预警；仅 1 个 → 建议数据与日志分离",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2469,
    "collect": "inspection",
-   "risk_note": "风险等级随检测结果动态变化：无 dbspace 为 warning，仅 1 个为 info 建议"
+   "risk_note": "风险等级随检测结果动态变化：无 dbspace 为 warning，仅 1 个为 info 建议",
+   "alert_message": "未检测到任何 dbspace → 预警（warning）；仅检测到 1 个 dbspace → 建议（info，建议数据与日志分离）",
+   "metric": "dbspace 配置数量",
+   "unit": "个",
+   "expected": "≥ 2（数据与日志分离）",
+   "condition": "dbspace 数为 0 → 预警；仅 1 个 → 建议数据与日志分离",
+   "condition_raw": "count==0 warning; count==1 info",
+   "operator": "dynamic",
+   "description": "建议创建专用日志 dbspace 与临时 dbspace 提升 I/O 性能。"
   },
   {
    "rule_id": "gbase_bl_03",
@@ -1905,11 +2901,19 @@
    "name_raw": "实例状态检查失败，数据库可能异常",
    "risk": "high",
    "risk_raw": "critical",
-   "condition_text": "实例状态查询（gbase_instance_status）结果为空 → 严重（critical），数据库可能异常",
+   "condition_text": "实例状态查询结果为空（数据库可能异常）",
    "enabled": true,
    "source": "modules/inspection/analyzer.py",
    "line": 2493,
-   "collect": "inspection"
+   "collect": "inspection",
+   "alert_message": "实例状态查询（gbase_instance_status）结果为空 → 严重（critical），数据库可能异常",
+   "metric": "实例状态查询结果",
+   "unit": "",
+   "expected": "查询有结果",
+   "condition": "实例状态查询结果为空（数据库可能异常）",
+   "condition_raw": "not inst",
+   "operator": "=",
+   "description": "检查 GBase 8s 服务状态与日志，确认数据库正常运行。"
   }
  ]
 }

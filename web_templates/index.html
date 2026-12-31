@@ -13751,16 +13751,8 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <option value="" data-i18n="rules.filter.status">启用状态</option>
             <option value="enabled" data-i18n="rules.status.enabled">启用</option>
             <option value="disabled" data-i18n="rules.status.disabled">停用</option>
+            <option value="n_a" data-i18n="rules.status.n_a">不适用</option>
             <option value="pending" data-i18n="rules.status.pending">待核实</option>
-          </select>
-          <select id="mr-effect" onchange="onMrFilterChange()" aria-label="生效状态">
-            <option value="" data-i18n="rules.filter.effect">生效状态</option>
-            <option value="active" data-i18n="rules.effect.active">已生效</option>
-            <option value="defined" data-i18n="rules.effect.defined">已定义</option>
-            <option value="conditional" data-i18n="rules.effect.conditional">条件生效</option>
-            <option value="not_connected" data-i18n="rules.effect.not_connected">未接入</option>
-            <option value="placeholder" data-i18n="rules.effect.placeholder">占位规则</option>
-            <option value="pending" data-i18n="rules.effect.pending">待核实</option>
           </select>
           <input type="search" id="mr-search" placeholder="搜索名称、指标、条件、ID、类型或来源" data-i18n="rules.search_ph" data-i18n-placeholder="rules.search_ph"
                  style="min-width:220px;flex:1;max-width:340px" onkeydown="if(event.key==='Enter'){clearTimeout(mrSearchTimer);onMrFilterChange();}">
@@ -13776,19 +13768,18 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               <tr>
                 <th style="width:34px;text-align:center"><input type="checkbox" id="mr-check-all" onchange="mrToggleAll(this)" aria-label="全选"></th>
                 <th style="width:52px;cursor:pointer" onclick="mrSortBy('seq')" title="排序" data-i18n="rules.col.seq">序号</th>
-                <th style="min-width:110px;cursor:pointer" onclick="mrSortBy('db_type')" title="排序" data-i18n="rules.col.db_type">数据库类型</th>
-                <th style="min-width:90px;cursor:pointer" onclick="mrSortBy('category')" title="排序" data-i18n="rules.col.category">规则分类</th>
-                <th style="min-width:180px;cursor:pointer" onclick="mrSortBy('name')" title="排序" data-i18n="rules.col.name">监控指标 / 规则名称</th>
-                <th style="min-width:220px" data-i18n="rules.col.condition">判定条件 / 期望值</th>
-                <th style="min-width:100px;cursor:pointer" onclick="mrSortBy('risk')" title="排序" data-i18n="rules.col.risk">风险等级</th>
+                <th style="min-width:100px;cursor:pointer" onclick="mrSortBy('db_type')" title="排序" data-i18n="rules.col.db_type">数据库类型</th>
+                <th style="min-width:86px;cursor:pointer" onclick="mrSortBy('category')" title="排序" data-i18n="rules.col.category">规则分类</th>
+                <th style="min-width:220px;cursor:pointer" onclick="mrSortBy('name')" title="排序" data-i18n="rules.col.name">监控指标 / 规则名称</th>
+                <th style="min-width:260px" data-i18n="rules.col.condition">判定条件 / 期望值</th>
+                <th style="min-width:92px;cursor:pointer" onclick="mrSortBy('risk')" title="排序" data-i18n="rules.col.risk">风险等级</th>
                 <th style="min-width:80px" data-i18n="rules.col.status">启用状态</th>
-                <th style="min-width:90px" data-i18n="rules.col.effect">生效状态</th>
-                <th style="min-width:130px" data-i18n="rules.col.source">规则来源</th>
+                <th style="min-width:120px" data-i18n="rules.col.source">规则来源</th>
                 <th style="min-width:86px;text-align:center;white-space:nowrap" data-i18n="rules.col.actions">操作</th>
               </tr>
             </thead>
             <tbody id="mr-tbody">
-              <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px" data-i18n="rules.loading">加载中…</td></tr>
+              <tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:32px" data-i18n="rules.loading">加载中…</td></tr>
             </tbody>
           </table>
         </div>
@@ -36031,7 +36022,7 @@ document.addEventListener('keydown', function(e) {
    数据来自 /api/monitor/rules*（只读，不触发采集任务）
    ═══════════════════════════════════════════════════════════ */
 var MR_STATE = {
-  db_type: '', category: '', risk: '', status: '', effect: '', q: '',
+  db_type: '', category: '', risk: '', status: '', q: '',
   sort: '', desc: false, page: 1, page_size: 50,
   selected: {}, lastData: null
 };
@@ -36065,50 +36056,38 @@ function mrRiskBadge(risk, label) {
   return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + st + '">' + mrEsc(mrI18n('rules.risk.' + risk, label || risk)) + '</span>';
 }
 
+/* 启用状态徽章：启用=绿 / 禁用=灰 / 不适用=中性灰 / 无法确认配置=「—」 */
 function mrStatusBadge(state) {
+  var gray = 'background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)';
+  if (!state || state === 'pending') return '<span style="display:inline-block;white-space:nowrap">—</span>';
   var m = {
     enabled: ['background:rgba(34,197,94,.13);color:#22c55e;border:1px solid rgba(34,197,94,.4)', mrI18n('rules.status.enabled', '启用')],
-    disabled: ['background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)', mrI18n('rules.status.disabled', '停用')],
-    pending: ['background:rgba(234,179,8,.13);color:#ca8a04;border:1px solid rgba(234,179,8,.4)', mrI18n('rules.status.pending', '待核实')]
+    disabled: [gray, mrI18n('rules.status.disabled', '停用')],
+    n_a: [gray, mrI18n('rules.status.n_a', '不适用')]
   };
   var it = m[state] || m.enabled;
   return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + it[0] + '">' + mrEsc(it[1]) + '</span>';
 }
 
-/* 生效状态徽章（六态：active/defined/conditional/not_connected/placeholder/pending） */
-function mrEffectBadge(state, label) {
-  var m = {
-    active:        ['background:rgba(34,197,94,.13);color:#22c55e;border:1px solid rgba(34,197,94,.4)', mrI18n('rules.effect.active', '已生效')],
-    defined:       ['background:rgba(59,130,246,.13);color:#3b82f6;border:1px solid rgba(59,130,246,.4)', mrI18n('rules.effect.defined', '已定义')],
-    conditional:   ['background:rgba(168,85,247,.13);color:#a855f7;border:1px solid rgba(168,85,247,.4)', mrI18n('rules.effect.conditional', '条件生效')],
-    not_connected: ['background:rgba(239,68,68,.12);color:#e05252;border:1px solid rgba(239,68,68,.35)', mrI18n('rules.effect.not_connected', '未接入')],
-    placeholder:   ['background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.4)', mrI18n('rules.effect.placeholder', '占位规则')],
-    pending:       ['background:rgba(234,179,8,.13);color:#ca8a04;border:1px solid rgba(234,179,8,.4)', mrI18n('rules.effect.pending', '待核实')]
-  };
-  var it = m[state] || m.active;
-  return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap;' + it[0] + '">' + mrEsc(it[1] || label || state) + '</span>';
-}
-
-/* 页面顶部统计条：总数/实时监控/巡检规则/参数基线/待核实规则/未接入规则（口径去重） */
+/* 页面顶部统计条：数据库规则总数（类型全量）/ 当前匹配（随筛选联动）/ 分类统计（随筛选联动） */
 function mrRenderStats(d) {
   var bar = document.getElementById('mr-stats-bar');
   if (!bar) return;
   var c = d.counts || {};
-  var ec = d.effect_counts || {};
+  var tc = d.type_counts || c;
   var chip = function (label, n, color) {
     return '<span style="display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card-bg,rgba(148,163,184,.06))">'
       + '<span style="color:var(--text-muted)">' + mrEsc(label) + '</span>'
       + '<b style="color:' + (color || 'var(--text)') + '">' + (n || 0) + '</b></span>';
   };
   bar.innerHTML =
-      chip(mrI18n('rules.stats.total', '规则总数'), c.all)
+      chip(mrI18n('rules.stats.total', '数据库规则总数'), tc.all)
+    + chip(mrI18n('rules.stats.matched', '当前匹配'), d.total || 0, '#22c55e')
     + chip(mrI18n('rules.cat.realtime', '实时监控'), c.realtime, '#22c55e')
     + chip(mrI18n('rules.cat.inspection', '巡检规则'), c.inspection, '#3b82f6')
     + chip(mrI18n('rules.cat.param_baseline', '参数基线'), c.param_baseline, '#a855f7')
-    + chip(mrI18n('rules.stats.pending', '待核实规则'), ec.pending, '#ca8a04')
-    + chip(mrI18n('rules.stats.not_connected', '未接入规则'), ec.not_connected, '#e05252')
     + '<small style="color:var(--text-muted);margin-left:4px" data-i18n="rules.stats.note">'
-    + mrEsc(mrI18n('rules.stats.note', '统计按规则唯一标识去重；「待核实规则/未接入规则」按规则生效状态统计。')) + '</small>';
+    + mrEsc(mrI18n('rules.stats.note', '统计按规则唯一标识去重；分类与匹配数随当前筛选结果动态变化。')) + '</small>';
 }
 
 function loadMonitorRules() {
@@ -36119,7 +36098,7 @@ function loadMonitorRules() {
   var params = new URLSearchParams({
     db_type: MR_STATE.db_type, category: MR_STATE.category,
     risk: MR_STATE.risk, enabled_state: MR_STATE.status,
-    effect_state: MR_STATE.effect, q: MR_STATE.q,
+    q: MR_STATE.q,
     sort: MR_STATE.sort, desc: MR_STATE.desc ? '1' : '',
     page: MR_STATE.page, page_size: MR_STATE.page_size
   });
@@ -36176,7 +36155,7 @@ function mrRenderTable(d) {
   var items = d.items || [];
   if (!items.length) {
     var emptyMsg = MR_STATE.db_type ? mrI18n('rules.no_rules_db', '暂无已识别规则') : mrI18n('rules.empty', '没有匹配的规则');
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:32px">' + mrEsc(emptyMsg) + '</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:32px">' + mrEsc(emptyMsg) + '</td></tr>';
   } else {
     var start = (d.page - 1) * d.page_size;
     tbody.innerHTML = items.map(function (r, i) {
@@ -36195,7 +36174,6 @@ function mrRenderTable(d) {
         + '<td>' + cond + '</td>'
         + '<td>' + mrRiskBadge(r.risk, r.risk_label) + '</td>'
         + '<td>' + mrStatusBadge(r.enabled_state) + '</td>'
-        + '<td>' + mrEffectBadge(r.effect_state, r.effect_state_label) + '</td>'
         + '<td><small>' + mrEsc(r.source_label || r.source || '—') + '</small></td>'
         + '<td style="text-align:center"><button class="btn btn-ghost btn-sm" onclick="mrShowDetail(\'' + mrEsc(r.uid) + '\')">' + mrEsc(mrI18n('rules.detail', '详情')) + '</button></td>'
         + '</tr>';
@@ -36219,7 +36197,6 @@ function onMrFilterChange() {
   MR_STATE.db_type = (document.getElementById('mr-db-type') || {}).value || '';
   MR_STATE.risk = (document.getElementById('mr-risk') || {}).value || '';
   MR_STATE.status = (document.getElementById('mr-status') || {}).value || '';
-  MR_STATE.effect = (document.getElementById('mr-effect') || {}).value || '';
   MR_STATE.q = ((document.getElementById('mr-search') || {}).value || '').trim();
   MR_STATE.page = 1;
   loadMonitorRules();
@@ -36243,13 +36220,12 @@ function onMrDbTypeChange() {
   MR_STATE.category = '';
   MR_STATE.risk = '';
   MR_STATE.status = '';
-  MR_STATE.effect = '';
   MR_STATE.q = '';
   MR_STATE.sort = '';
   MR_STATE.desc = false;
   MR_STATE.page = 1;
   MR_STATE.selected = {};
-  var ids = ['mr-risk', 'mr-status', 'mr-effect', 'mr-search'];
+  var ids = ['mr-risk', 'mr-status', 'mr-search'];
   ids.forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.value = '';
@@ -36262,12 +36238,11 @@ function mrResetFilters() {
   MR_STATE.category = '';
   MR_STATE.risk = '';
   MR_STATE.status = '';
-  MR_STATE.effect = '';
   MR_STATE.q = '';
   MR_STATE.sort = '';
   MR_STATE.desc = false;
   MR_STATE.page = 1;
-  var ids = ['mr-risk', 'mr-status', 'mr-effect', 'mr-search'];
+  var ids = ['mr-risk', 'mr-status', 'mr-search'];
   ids.forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.value = '';
@@ -36345,7 +36320,6 @@ function mrShowDetail(uid) {
         + '<div class="mr-detail-hero-badges">'
         + mrRiskBadge(r.risk, r.risk_label)
         + mrStatusBadge(r.enabled_state)
-        + mrEffectBadge(r.effect_state, r.effect_state_label)
         + '</div></div>'
         + '<div class="mr-detail-hero-meta">'
         + '<span>' + mrEsc(mrI18n('rules.detail.db_type', '数据库类型')) + '：' + mrEsc(dbTypes) + '</span>'
@@ -36426,7 +36400,6 @@ function mrDoExport() {
   if (MR_STATE.category) params.set('category', MR_STATE.category);
   if (MR_STATE.risk) params.set('risk', MR_STATE.risk);
   if (MR_STATE.status) params.set('enabled_state', MR_STATE.status);
-  if (MR_STATE.effect) params.set('effect_state', MR_STATE.effect);
   if (MR_STATE.q) params.set('q', MR_STATE.q);
   if (scope === 'selected') {
     var ids = Object.keys(MR_STATE.selected);
