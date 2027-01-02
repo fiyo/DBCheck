@@ -5860,3 +5860,23 @@ JA.update({
     "rules.stats.matched": "該当",
     "rules.stats.note": "ルールUIDで重複排除した集計；カテゴリと該当数は現在のフィルターに従います。",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+JA.update({
+    "menu.vulnerability": "脆弱性リスク検出",
+    "vulnerability.title": "データベース脆弱性リスク検査",
+    "vulnerability.subtitle": "読み取り専用のバージョン／パッチ比較によるリスク提示のみ。積極的な探査や検証は行いません。",
+    "vulnerability.btn_scan": "検査を開始",
+    "vulnerability.btn_manual": "手動バージョン確認",
+    "vulnerability.btn_import": "情報パックを読込",
+    "vulnerability.btn_update": "オンライン更新",
+    "vulnerability.btn_export": "レポート出力",
+    "vulnerability.status.affected": "リスクあり",
+    "vulnerability.status.not_affected": "該当なし",
+    "vulnerability.status.unknown": "判定不可",
+    "vulnerability.status.uncovered": "未カバー",
+    "vulnerability.feed_empty": "脆弱性情報パックが未読込です。公式サイトから取得するかオンライン更新してください。",
+    "vulnerability.uncovered_hint": "未カバーは「安全」を意味しません：対象製品／ブランチの情報がありません。",
+    "vulnerability.attribution": "情報源と帰属表示",
+    "vulnerability.disclaimer": "結果はバージョン／パッチのリスク提示です。ベンダー公告との突合が必要です。",
+})

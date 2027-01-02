@@ -5810,3 +5810,23 @@ FR.update({
     "rules.stats.matched": "Correspondances",
     "rules.stats.note": "Comptages dédupliqués par UID de règle ; catégories et correspondances suivent les filtres actuels.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+FR.update({
+    "menu.vulnerability": "Risques de vulnérabilités",
+    "vulnerability.title": "Contrôle des vulnérabilités de base de données",
+    "vulnerability.subtitle": "Comparaison en lecture seule des versions et correctifs à titre indicatif ; aucune sonde active ni exploitation.",
+    "vulnerability.btn_scan": "Lancer le contrôle",
+    "vulnerability.btn_manual": "Vérification manuelle",
+    "vulnerability.btn_import": "Importer le paquet",
+    "vulnerability.btn_update": "Mise à jour en ligne",
+    "vulnerability.btn_export": "Exporter le rapport",
+    "vulnerability.status.affected": "Risque détecté",
+    "vulnerability.status.not_affected": "Aucune correspondance",
+    "vulnerability.status.unknown": "Indéterminé",
+    "vulnerability.status.uncovered": "Non couvert",
+    "vulnerability.feed_empty": "Aucun paquet de vulnérabilités importé. Téléchargez-le depuis le site officiel ou mettez à jour en ligne.",
+    "vulnerability.uncovered_hint": "Non couvert ne signifie pas sûr : aucune règle pour ce produit ou cette branche.",
+    "vulnerability.attribution": "Sources et attributions",
+    "vulnerability.disclaimer": "Résultats indicatifs sur versions/correctifs ; à confirmer avec les avis éditeur.",
+})

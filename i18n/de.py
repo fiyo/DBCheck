@@ -5810,3 +5810,23 @@ DE.update({
     "rules.stats.matched": "Treffer",
     "rules.stats.note": "Zählung pro Regel-UID; Kategorien und Treffer folgen den aktuellen Filtern.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+DE.update({
+    "menu.vulnerability": "Schwachstellen-Risiken",
+    "vulnerability.title": "Datenbank-Schwachstellenprüfung",
+    "vulnerability.subtitle": "Schreibgeschützter Versions- und Patch-Vergleich als Risikohinweis; keine aktive Prüfung oder Ausnutzung.",
+    "vulnerability.btn_scan": "Prüfung starten",
+    "vulnerability.btn_manual": "Manuelle Versionsprüfung",
+    "vulnerability.btn_import": "Informationspaket importieren",
+    "vulnerability.btn_update": "Online aktualisieren",
+    "vulnerability.btn_export": "Bericht exportieren",
+    "vulnerability.status.affected": "Risiko erkannt",
+    "vulnerability.status.not_affected": "Kein Treffer",
+    "vulnerability.status.unknown": "Nicht bestimmt",
+    "vulnerability.status.uncovered": "Nicht abgedeckt",
+    "vulnerability.feed_empty": "Kein Schwachstellenpaket importiert. Bitte vom offiziellen Anbieter laden oder online aktualisieren.",
+    "vulnerability.uncovered_hint": "Nicht abgedeckt bedeutet nicht sicher: für dieses Produkt/den Branch liegen keine Regeln vor.",
+    "vulnerability.attribution": "Datenquellen und Urheberrecht",
+    "vulnerability.disclaimer": "Ergebnisse sind Versions-/Patch-Hinweise und mit Herstelleradvisories zu prüfen.",
+})

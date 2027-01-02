@@ -5809,3 +5809,23 @@ ES.update({
     "rules.stats.matched": "Coincidencias",
     "rules.stats.note": "Recuentos uniquificados por UID de regla; categorías y coincidencias siguen los filtros actuales.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+ES.update({
+    "menu.vulnerability": "Riesgos de vulnerabilidades",
+    "vulnerability.title": "Comprobación de vulnerabilidades de base de datos",
+    "vulnerability.subtitle": "Comparación de versiones y parches en solo lectura como aviso de riesgo; sin sondeo activo ni explotación.",
+    "vulnerability.btn_scan": "Iniciar comprobación",
+    "vulnerability.btn_manual": "Comprobación manual",
+    "vulnerability.btn_import": "Importar paquete",
+    "vulnerability.btn_update": "Actualizar en línea",
+    "vulnerability.btn_export": "Exportar informe",
+    "vulnerability.status.affected": "Riesgo detectado",
+    "vulnerability.status.not_affected": "Sin coincidencia",
+    "vulnerability.status.unknown": "Indeterminado",
+    "vulnerability.status.uncovered": "Sin cobertura",
+    "vulnerability.feed_empty": "No hay paquete de vulnerabilidades importado. Descárguelo del sitio oficial o actualice en línea.",
+    "vulnerability.uncovered_hint": "Sin cobertura no significa seguro: no hay reglas para este producto o rama.",
+    "vulnerability.attribution": "Fuentes y atribuciones",
+    "vulnerability.disclaimer": "Resultados orientativos de versión/parche; contraste con los avisos del fabricante.",
+})

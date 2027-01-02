@@ -6313,3 +6313,23 @@ ZH_TW.update({
     "rules.stats.matched": "目前比對",
     "rules.stats.note": "統計按規則唯一識別碼去重；分類與比對數隨目前篩選結果動態變化。",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+ZH_TW.update({
+    "menu.vulnerability": "漏洞風險偵測",
+    "vulnerability.title": "資料庫漏洞風險偵測",
+    "vulnerability.subtitle": "唯讀版本與修補比對，僅做風險提示，不做主動探測或利用驗證。",
+    "vulnerability.btn_scan": "開始偵測",
+    "vulnerability.btn_manual": "手工核查",
+    "vulnerability.btn_import": "匯入情報包",
+    "vulnerability.btn_update": "線上更新情報",
+    "vulnerability.btn_export": "匯出報告",
+    "vulnerability.status.affected": "存在風險",
+    "vulnerability.status.not_affected": "未見符合",
+    "vulnerability.status.unknown": "未判定",
+    "vulnerability.status.uncovered": "未涵蓋",
+    "vulnerability.feed_empty": "尚未匯入漏洞情報包，請自官網下載後匯入，或線上更新。",
+    "vulnerability.uncovered_hint": "未涵蓋 ≠ 無漏洞：該產品或分支尚無情報規則，不可視為安全。",
+    "vulnerability.attribution": "情報來源與授權聲明",
+    "vulnerability.disclaimer": "偵測結果僅為版本／修補風險提示，需結合廠商公告與人工複核。",
+})

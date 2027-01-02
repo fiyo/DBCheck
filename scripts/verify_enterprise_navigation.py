@@ -120,7 +120,7 @@ def main():
                             "nav-diag-history", "nav-trend", "nav-run-log",
                             "nav-awr", "nav-dm8-offline"],
         "change": ["nav-sql-audit", "nav-sql-editor", "nav-remote-shell",
-                   "nav-autonomy", "nav-xinchuang"],
+                   "nav-autonomy", "nav-xinchuang", "nav-vulnerability"],
         "backup_dr": ["nav-disaster-recovery", "nav-data-management"],
         "ai_ops": ["nav-intelligence", "nav-ai", "nav-rag", "nav-doc-kb",
                    "nav-bicqa", "nav-schema-dict"],

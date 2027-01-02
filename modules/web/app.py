@@ -981,6 +981,13 @@ try:
 except Exception as _update_e:  # noqa: BLE001
     print(f"[update] 在线更新模块注册失败（降级继续）: {_update_e}", flush=True)
 
+# ── 数据库漏洞风险检测（独立菜单，只读版本/补丁风险提示）────────────
+try:
+    from modules.vulnerability.routes import vuln_bp
+    app.register_blueprint(vuln_bp)
+except Exception as _vuln_e:  # noqa: BLE001
+    print(f"[vulnerability] 漏洞检测模块注册失败（降级继续）: {_vuln_e}", flush=True)
+
 # ── 智能诊断中心（自专业版同步，社区常显）──
 from modules.intelligence.views import intelligence_bp
 app.register_blueprint(intelligence_bp)

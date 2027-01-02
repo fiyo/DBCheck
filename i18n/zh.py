@@ -6211,3 +6211,23 @@ ZI.update({
     "rules.stats.matched": "当前匹配",
     "rules.stats.note": "统计按规则唯一标识去重；分类与匹配数随当前筛选结果动态变化。",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+ZI.update({
+    "menu.vulnerability": "漏洞风险检测",
+    "vulnerability.title": "数据库漏洞风险检测",
+    "vulnerability.subtitle": "只读版本与补丁比对，仅做风险提示，不做主动探测或利用验证。",
+    "vulnerability.btn_scan": "开始检测",
+    "vulnerability.btn_manual": "手工核查",
+    "vulnerability.btn_import": "导入情报包",
+    "vulnerability.btn_update": "在线更新情报",
+    "vulnerability.btn_export": "导出报告",
+    "vulnerability.status.affected": "存在风险",
+    "vulnerability.status.not_affected": "未见匹配",
+    "vulnerability.status.unknown": "未判定",
+    "vulnerability.status.uncovered": "未覆盖",
+    "vulnerability.feed_empty": "尚未导入漏洞情报包，请从官网下载后导入，或联网在线更新。",
+    "vulnerability.uncovered_hint": "未覆盖 ≠ 无漏洞：该产品或分支暂无情报规则，不能视为安全。",
+    "vulnerability.attribution": "情报来源与许可声明",
+    "vulnerability.disclaimer": "检测结果仅为版本/补丁风险提示，需结合厂商公告与人工复核。",
+})

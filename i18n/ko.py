@@ -5808,3 +5808,23 @@ KO.update({
     "rules.stats.matched": "일치",
     "rules.stats.note": "집계는 규칙 UID 기준 중복 제거; 분류 및 일치 수는 현재 필터를 따릅니다.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+KO.update({
+    "menu.vulnerability": "취약점 위험 검사",
+    "vulnerability.title": "데이터베이스 취약점 위험 검사",
+    "vulnerability.subtitle": "읽기 전용 버전 및 패치 비교로 위험만 안내합니다. 능동적 탐지나 악용 검증은 수행하지 않습니다.",
+    "vulnerability.btn_scan": "검사 시작",
+    "vulnerability.btn_manual": "수동 버전 확인",
+    "vulnerability.btn_import": "정보 팩 가져오기",
+    "vulnerability.btn_update": "온라인 업데이트",
+    "vulnerability.btn_export": "보고서 내보내기",
+    "vulnerability.status.affected": "위험 있음",
+    "vulnerability.status.not_affected": "해당 없음",
+    "vulnerability.status.unknown": "판단 불가",
+    "vulnerability.status.uncovered": "미적용",
+    "vulnerability.feed_empty": "취약점 정보 팩이 없습니다. 공식 사이트에서 내려받거나 온라인 업데이트하세요.",
+    "vulnerability.uncovered_hint": "미적용은 안전이 아닙니다: 해당 제품/브랜치의 정보가 없습니다.",
+    "vulnerability.attribution": "데이터 출처 및 저작권 표시",
+    "vulnerability.disclaimer": "결과는 버전/패치 위험 안내이며 벤더 공지와 함께 확인해야 합니다.",
+})

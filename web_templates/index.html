@@ -5176,6 +5176,7 @@ async function executeFixSql(taskId, sql) {
   <link rel="stylesheet" href="/static/css/xterm.css" data-page-node-id="fyVy1GfG9wP7FKcTrz1fR8" />
   <link rel="stylesheet" href="/static/css/login.css" data-page-node-id="s0pZSAAAU4DJLzm9gBLbRB">
   <link rel="stylesheet" href="/static/css/quotes.css" data-page-node-id="CUUTXJpN0mzBzdlPJBY5gS">
+  <link rel="stylesheet" href="/static/css/vulnerability.css">
   <script src="/static/js/xterm.js"></script>
   <script>const PRO_AVAILABLE = {{ pro_available | tojson }};</script>
   <script>const RULES_AVAILABLE = {{ rules_available | tojson }};</script>
@@ -10091,6 +10092,9 @@ function wfCloseRunDrawer() {
     </div>
     <div class="nav-item" onclick="showPage('xinchuang'); loadXinchuangPage()" id="nav-xinchuang" data-page-node-id="xInCh1nav">
       <span class="icon" data-page-node-id="xInCh2icon"><svg viewBox="0 0 24 24" aria-hidden="true" data-page-node-id="xInCh3icon"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span data-page-node-id="xInCh4label" data-i18n="menu.xinchuang">信创合规</span>
+    </div>
+    <div class="nav-item" onclick="showPage('vulnerability')" id="nav-vulnerability">
+      <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".8" fill="currentColor"/></svg></span> <span data-i18n="menu.vulnerability">漏洞风险检测</span>
     </div>
 
     <!-- ══ 6. 备份与容灾 ══ -->
@@ -15580,6 +15584,160 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
         </div>
       </div>
 
+      <!-- ══ Page: 数据库漏洞风险检测（Vulnerability）══ -->
+      <div class="page" id="page-vulnerability" style="display:none;">
+        <div class="vuln-intro">
+          <div>
+            <div class="vuln-intro-title" data-i18n="vulnerability.title">数据库漏洞风险检测</div>
+            <div class="vuln-intro-desc" data-i18n="vulnerability.subtitle">
+              基于已授权只读采集的数据库版本与补丁信息，比对官方离线情报包或在线情报，提示可能受影响的 CVE 与修复建议。
+            </div>
+          </div>
+          <div class="vuln-disclaimer" data-i18n="vulnerability.disclaimer">
+            未覆盖 ≠ 无漏洞；本功能仅提供风险提示，不做主动探测、爆破或利用验证。
+          </div>
+        </div>
+
+        <div class="vuln-stats">
+          <div class="vuln-stat vuln-stat-danger"><div class="vuln-stat-label">受影响资产</div><div class="vuln-stat-val" id="vuln-stat-affected">-</div></div>
+          <div class="vuln-stat vuln-stat-warn"><div class="vuln-stat-label">命中风险</div><div class="vuln-stat-val" id="vuln-stat-findings">-</div></div>
+          <div class="vuln-stat vuln-stat-danger"><div class="vuln-stat-label">严重 / 高危</div><div class="vuln-stat-val" id="vuln-stat-high">-</div></div>
+          <div class="vuln-stat"><div class="vuln-stat-label">未覆盖资产</div><div class="vuln-stat-val" id="vuln-stat-uncovered">-</div></div>
+        </div>
+        <div class="vuln-meta" id="vuln-stat-sub" style="margin:8px 2px 0;">--</div>
+
+        <div class="card vuln-card">
+          <div class="card-title"><span>🔍</span> <span data-i18n="vulnerability.btn_scan">开始检测</span></div>
+          <div class="vuln-bar">
+            <span class="vuln-field"><span class="vuln-label">指纹来源</span>
+              <select class="vuln-select" id="vuln-scan-mode" onchange="vulnScanModeChanged()">
+                <option value="live">实时只读采集（失败回落快照）</option>
+                <option value="history">巡检快照</option>
+                <option value="manual">手工核查</option>
+              </select>
+            </span>
+            <span class="vuln-field" id="vuln-target-field"><span class="vuln-label">检测范围</span>
+              <select class="vuln-select" id="vuln-scan-target" style="min-width:220px;">
+                <option value="__all__">全部已启用数据源</option>
+              </select>
+            </span>
+            <button class="btn btn-primary" id="vuln-btn-scan" onclick="vulnRunScan()" style="font-size:12.5px;padding:6px 16px;">
+              <span data-i18n="vulnerability.btn_scan">开始检测</span>
+            </button>
+            <span class="vuln-spacer"></span>
+            <button class="btn btn-ghost" onclick="vulnExport('csv')" style="font-size:12.5px;padding:6px 14px;">导出 CSV</button>
+            <button class="btn btn-ghost" onclick="vulnExport('excel')" style="font-size:12.5px;padding:6px 14px;">导出 Excel</button>
+          </div>
+          <div class="vuln-manual" id="vuln-manual-box">
+            <div class="vuln-bar" style="margin-top:0;">
+              <span class="vuln-field"><span class="vuln-label">数据库类型</span>
+                <select class="vuln-select" id="vuln-manual-dbtype">
+                  <option value="mysql">MySQL</option>
+                  <option value="mariadb">MariaDB</option>
+                  <option value="postgresql">PostgreSQL</option>
+                  <option value="oracle">Oracle</option>
+                  <option value="sqlserver">SQL Server</option>
+                  <option value="dm8">达梦 DM8</option>
+                </select>
+              </span>
+              <span class="vuln-field"><span class="vuln-label">版本号</span>
+                <input class="vuln-input" id="vuln-manual-version" placeholder="如 8.0.36" />
+              </span>
+            </div>
+          </div>
+          <div class="vuln-feed-warn" id="vuln-feed-warn" style="display:none;">
+            <span>情报库为空，请先导入情报包（或联网检查更新）后再执行检测，以免所有资产都显示「未覆盖」。</span>
+            <button class="btn btn-ghost" onclick="vulnFocusImport()" style="font-size:12px;padding:4px 10px;">去导入情报包</button>
+          </div>
+        </div>
+
+        <div class="card vuln-card">
+          <div class="card-title"><span>📦</span> 离线情报包与在线更新</div>
+          <div class="vuln-bar">
+            <input type="file" id="vuln-feed-file" accept=".zip" style="font-size:12px;padding:4px;" />
+            <button class="btn btn-ghost" id="vuln-btn-import" onclick="vulnImportFeed()" style="font-size:12.5px;padding:6px 14px;">
+              📤 <span data-i18n="vulnerability.btn_import">导入情报包</span>
+            </button>
+            <button class="btn btn-ghost" id="vuln-btn-update" onclick="vulnUpdateFeedOnline()" style="font-size:12.5px;padding:6px 14px;">
+              🔄 <span data-i18n="vulnerability.btn_update">在线检查更新</span>
+            </button>
+            <span class="vuln-spacer"></span>
+            <button class="btn btn-ghost" onclick="vulnLoadAttribution()" style="font-size:12.5px;padding:6px 14px;">
+              <span data-i18n="vulnerability.attribution">情报来源与许可声明</span>
+            </button>
+          </div>
+          <div class="vuln-meta" id="vuln-feed-meta" style="margin-top:10px;">--</div>
+          <div class="vuln-attribution" id="vuln-attribution"></div>
+        </div>
+
+        <div class="card vuln-card">
+          <div class="card-title"><span>🖥️</span> 资产检测结论</div>
+          <div class="vuln-bar">
+            <span class="vuln-field"><span class="vuln-label">结论</span>
+              <select class="vuln-select" id="vuln-filter-conclusion" onchange="vulnFilterChanged()">
+                <option value="">全部</option>
+                <option value="affected" data-i18n="vulnerability.status.affected">受影响</option>
+                <option value="not_affected" data-i18n="vulnerability.status.not_affected">未受影响</option>
+                <option value="unknown" data-i18n="vulnerability.status.unknown">无法确定</option>
+                <option value="uncovered" data-i18n="vulnerability.status.uncovered">未覆盖</option>
+              </select>
+            </span>
+            <span class="vuln-field"><span class="vuln-label">数据库</span>
+              <select class="vuln-select" id="vuln-filter-dbtype" onchange="vulnFilterChanged()">
+                <option value="">全部</option>
+                <option value="mysql">MySQL</option>
+                <option value="mariadb">MariaDB</option>
+                <option value="postgresql">PostgreSQL</option>
+                <option value="oracle">Oracle</option>
+                <option value="sqlserver">SQL Server</option>
+                <option value="dm8">达梦 DM8</option>
+              </select>
+            </span>
+            <input class="vuln-input" id="vuln-filter-q" placeholder="搜索资产名 / 版本 / 说明" oninput="vulnFilterChanged()" />
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table class="table">
+              <thead><tr>
+                <th>资产</th><th>数据库</th><th>版本</th><th>结论</th><th>置信度</th><th>风险条数</th><th>说明 / 标签</th><th>指纹来源</th>
+              </tr></thead>
+              <tbody id="vuln-asset-tbody"><tr><td colspan="8" class="vuln-empty">加载中...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card vuln-card">
+          <div class="card-title"><span>⚠️</span> 风险明细</div>
+          <div class="vuln-bar">
+            <span class="vuln-field"><span class="vuln-label">等级</span>
+              <select class="vuln-select" id="vuln-filter-severity" onchange="vulnFilterChanged()">
+                <option value="">全部</option>
+                <option value="3">严重</option>
+                <option value="2">高危</option>
+                <option value="1">中危</option>
+                <option value="0">低危</option>
+              </select>
+            </span>
+            <span class="vuln-spacer"></span>
+            <span class="vuln-meta" id="vuln-findings-count">--</span>
+            <button class="btn btn-ghost" id="vuln-page-prev" onclick="vulnFindingsPage(-1)" style="font-size:12px;padding:4px 10px;">上一页</button>
+            <button class="btn btn-ghost" id="vuln-page-next" onclick="vulnFindingsPage(1)" style="font-size:12px;padding:4px 10px;">下一页</button>
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table class="table vuln-findings-table">
+              <colgroup>
+                <col class="vuln-col-asset"><col class="vuln-col-advisory"><col class="vuln-col-sev">
+                <col class="vuln-col-cvss"><col class="vuln-col-summary"><col class="vuln-col-fix">
+                <col class="vuln-col-conf"><col class="vuln-col-reason"><col class="vuln-col-db">
+              </colgroup>
+              <thead><tr>
+                <th>资产</th><th>CVE / 公告</th><th>等级</th><th>CVSS</th><th>摘要</th><th>建议修复</th><th>置信度</th><th>匹配依据 / 标签</th><th>数据库</th>
+              </tr></thead>
+              <tbody id="vuln-finding-tbody"><tr><td colspan="9" class="vuln-empty">加载中...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- ══ Page: 在线更新（Online Update）══ -->
       <div class="page" id="page-online-update">
         <!-- 版本状态卡片 -->
@@ -15946,6 +16104,7 @@ function applyI18N() {
     // 用 showPage 中相同的 titles 映射刷新翻译
     const _titles = {
     'online-update': [i18n('webui.nav_online_update') || '在线更新', i18n('webui.update_desc') || '在线检测并安装新版本，历史数据无损升级'],
+    'vulnerability': [i18n('menu.vulnerability') || '漏洞风险检测', i18n('vulnerability.subtitle') || '基于版本与补丁信息的只读风险提示'],
     'subscription': [i18n('menu.subscription') || '订阅绑定', i18n('sub.subtitle') || '绑定手机端与云中继服务'],
     'inspection-config': [i18n("webui.nav_inspection_template") || '巡检模板配置', i18n("webui.nav_inspection_config_desc") || '管理数据库巡检模板、章节和 SQL 查询'],
     'baseline-config':   [i18n("baseline.management_title") || '基线配置管理',   i18n("baseline.management_desc") || '配置和管理数据库基线检查参数'],
@@ -16649,6 +16808,7 @@ function showPage(name) {
     'twin': [i18n('menu.twin') || '数字孪生 · 拓扑巡检', ''],
     'donate': [i18n('webui.nav_donate') || '作者手记', i18n('webui.donate_subtitle') || '写在巡检之外'],
     'online-update': [i18n('webui.nav_online_update') || '在线更新', i18n('webui.update_desc') || '在线检测并安装新版本，历史数据无损升级'],
+    'vulnerability': [i18n('menu.vulnerability') || '漏洞风险检测', i18n('vulnerability.subtitle') || '基于版本与补丁信息的只读风险提示'],
     'subscription': [i18n('menu.subscription') || '订阅绑定', i18n('sub.subtitle') || '绑定手机端与云中继服务'],
   };
   const t = titles[name] || [name, ''];
@@ -16677,6 +16837,7 @@ function showPage(name) {
   if (name === 'subscription') loadSubscriptionPage();
   // 在线更新中心：进入页面时拉取状态/历史/指引（此前漏接，导致三块一直“加载中...”）
   if (name === 'online-update') loadUpdateCenter();
+  if (name === 'vulnerability') loadVulnerabilityPage();
   if (name === 'schema-dict') loadSchemaDict();
   if (name === 'report-template') loadReportTemplate();
   if (name === 'donate') { loadDonors(); loadContributors(); }
@@ -33904,6 +34065,7 @@ function mkdirRemote() {
   <!-- 巡检模板配置：写操作（保存/删除/创建）仅管理员可见可用 -->
   <script>window._IS_ADMIN = ({{ 'true' if user_role == 'admin' else 'false' }});</script>
   <script src="/static/js/inspection_config.js"></script>
+  <script src="/static/js/vulnerability.js"></script>
 <!-- 底部状态栏 -->
 <div class="status-bar" id="status-bar" data-page-node-id="E0jlA1UaqTA24TltOH3TVC">
   <div class="sb-item sb-brand" data-page-node-id="upIEHjuNpzMJN8eZoS2MXe">
@@ -34099,6 +34261,7 @@ function mkdirRemote() {
         { code: 'remote-shell', labelKey: 'remote_shell.title', page: 'remote-shell', enabled: true },
         { code: 'autonomy', labelKey: 'webui.nav_autonomy', page: 'autonomy', enabled: true },
         { code: 'xinchuang', labelKey: 'menu.xinchuang', page: 'xinchuang', enabled: true },
+        { code: 'vulnerability', labelKey: 'menu.vulnerability', page: 'vulnerability', enabled: true },
       ]},
       { key: 'backup_dr', i18nKey: 'webui.nav_group_backup_dr', items: [
         { code: 'disaster-recovery', labelKey: 'webui.nav_disaster_recovery', page: 'disaster-recovery', enabled: true },

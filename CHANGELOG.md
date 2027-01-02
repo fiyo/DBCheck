@@ -1,5 +1,21 @@
 # Changelog
 
+## v27.1.2.0 (2027-01-02)
+
+### 新增：数据库漏洞风险检测（社区版独立菜单）
+
+- 新增 `modules/vulnerability/` 内核：紧凑离线情报包校验与 SQLite 存储（`cve.db`）、版本规范化与四策略匹配、四态结论（受影响 / 未受影响 / 无法确定 / 未覆盖）与置信度标记；独立扫描台账 `vuln.db`，只做只读版本与补丁比对，不做主动探测或利用验证。
+- 新增独立前端页面「漏洞风险检测」与 `assets/web/static/{js,css}/vulnerability.*`：支持实时只读采集 / 巡检快照 / 手工核查三种指纹来源、按单个数据源检测、离线情报包导入与在线更新、风险明细分页筛选、CSV / Excel 导出（附归属声明）；侧栏「变更与安全」分组与九语言菜单文案同步。
+- 新增 `scripts/build_vuln_feed.py`：从 NVD API 2.0 与 CISA KEV 构建 < 1 MB 紧凑标准整包（含 `manifest.json`、`NOTICE.txt`、sha256），支持 `--use-cache` 离线复现与 `--install-to` 直装；首批 1,767 条 CVE / 14,427 条区间规则覆盖 MySQL、MariaDB、PostgreSQL、SQL Server 等。
+- 在线升级下载支持 Range 断点续传与失败重试，失败写入进度并清理 `.part`，修正升级失败提示文案。
+
+### 修复与优化
+
+- `deploy/requirements.txt` 为 `dmpython`、`gbase8sdb` 添加 macOS 平台标记，修复 macOS 依赖安装失败。
+- 风险明细表固定列宽：收窄摘要列，资产、CVE / 公告、置信度列不折行；字段标题统一禁止中文按字折行。
+
+> 归属声明：漏洞情报包含 NVD 数据，但未经 NVD 认可或认证；Oracle / DM8 的 NVD CPE 覆盖稀疏，「未受影响」不代表无漏洞。
+
 ## v26.12.24.0 (2026-12-24)
 
 ### 新增：StarRocks 兼容与数据库版本全链路补采

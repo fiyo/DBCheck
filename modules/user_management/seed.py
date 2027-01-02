@@ -91,6 +91,7 @@ menus_data = [
     ('schema-dict',       'menu.schema-dict',      0, 581),
     ('diag-history',      'menu.diag-history',     0, 59),
     ('sql-audit',         'menu.sql-audit',        0, 60),
+    ('vulnerability',     'menu.vulnerability',    0, 584),
     ('autonomy',         'menu.autonomy',          0, 61),
     ('fleet',            'menu.fleet',             0, 62),
     ('xinchuang',        'menu.xinchuang',         0, 63),
@@ -190,7 +191,7 @@ def init_seed_data():
     # 6. 给 operator 角色分配运维菜单
     operator_role = db.query_one("SELECT id FROM um_role WHERE role_code='operator'")
     if operator_role and access_perm:
-        operator_menus = ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery']
+        operator_menus = ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery', 'vulnerability']
         cnt = 0
         for menu in menus:
             if menu['menu_code'] in operator_menus:
@@ -304,7 +305,7 @@ def sync_menus():
 
         role_menu_map = {
             'admin': 'ALL',
-            'operator': ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery', 'donate'],
+            'operator': ['home', 'wizard', 'monitor-slow', 'monitor-rules', 'awr', 'reports', 'sql-editor', 'datasources', 'disaster-recovery', 'vulnerability', 'donate'],
             'viewer': ['home', 'reports', 'monitor-slow', 'monitor-rules', 'ai', 'donate'],
         }
         access_perm = db.query_one("SELECT id FROM um_permission WHERE perm_level=1")

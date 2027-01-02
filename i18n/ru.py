@@ -5810,3 +5810,23 @@ RU.update({
     "rules.stats.matched": "Совпадений",
     "rules.stats.note": "Счётчики уникальны по UID правила; категории и совпадения зависят от текущих фильтров.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+RU.update({
+    "menu.vulnerability": "Риски уязвимостей",
+    "vulnerability.title": "Проверка уязвимостей баз данных",
+    "vulnerability.subtitle": "Сравнение версий и патчей только для чтения как предупреждение о риске; без активного сканирования и проверки эксплуатации.",
+    "vulnerability.btn_scan": "Начать проверку",
+    "vulnerability.btn_manual": "Ручная проверка версии",
+    "vulnerability.btn_import": "Импорт пакета",
+    "vulnerability.btn_update": "Обновить онлайн",
+    "vulnerability.btn_export": "Экспорт отчёта",
+    "vulnerability.status.affected": "Есть риск",
+    "vulnerability.status.not_affected": "Совпадений нет",
+    "vulnerability.status.unknown": "Не определено",
+    "vulnerability.status.uncovered": "Не покрыто",
+    "vulnerability.feed_empty": "Пакет сведений об уязвимостях не импортирован. Скачайте его с официального сайта или обновите онлайн.",
+    "vulnerability.uncovered_hint": "«Не покрыто» не значит «безопасно»: для этого продукта/ветки нет правил.",
+    "vulnerability.attribution": "Источники и атрибуция",
+    "vulnerability.disclaimer": "Результаты носят информационный характер; сверяйтесь с рекомендациями разработчика.",
+})

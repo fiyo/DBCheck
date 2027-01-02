@@ -6210,3 +6210,23 @@ EN.update({
     "rules.stats.matched": "Matched",
     "rules.stats.note": "Counts are deduplicated by rule UID; category and matched counts follow the current filters.",
 })
+
+# ── 数据库漏洞风险检测（独立菜单）──
+EN.update({
+    "menu.vulnerability": "Vulnerability Risks",
+    "vulnerability.title": "Database Vulnerability Risk Check",
+    "vulnerability.subtitle": "Read-only version and patch comparison for risk hints only; no active probing or exploitation.",
+    "vulnerability.btn_scan": "Run Check",
+    "vulnerability.btn_manual": "Manual Version Check",
+    "vulnerability.btn_import": "Import Feed Pack",
+    "vulnerability.btn_update": "Update Feed Online",
+    "vulnerability.btn_export": "Export Report",
+    "vulnerability.status.affected": "At Risk",
+    "vulnerability.status.not_affected": "No Match",
+    "vulnerability.status.unknown": "Undetermined",
+    "vulnerability.status.uncovered": "Not Covered",
+    "vulnerability.feed_empty": "No vulnerability feed imported. Download the official pack or update online.",
+    "vulnerability.uncovered_hint": "Not covered does not mean safe: no advisory rules exist for this product or branch.",
+    "vulnerability.attribution": "Data Sources & Attribution",
+    "vulnerability.disclaimer": "Results are version/patch risk hints only; verify against vendor advisories.",
+})
