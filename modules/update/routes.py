@@ -60,11 +60,26 @@ def api_update_status():
         return jsonify({'ok': False, 'error': str(e)[:200]}), 500
     status.pop('checked_ts', None)
     history = store.get_history(limit=1)
+    progress = upgrader.read_progress()
+    active = store.get_active_upgrade()
+    # 下载/备份阶段 start_upgrade 仍在请求线程内同步执行，此时 store 尚未写
+    # started 记录（record_start 在备份完成后才调用），仅凭 active_upgrade 会
+    # 让前端误判「没有升级在跑」。用非终态进度合成 upgrade_running，供页面
+    # 重入时恢复「升级中」界面、隐藏一键升级按钮；不写库、不改升级链路时序。
+    live_phases = ('verifying', 'downloading', 'backing_up', 'upgrading',
+                   'extracting', 'switching', 'starting', 'health_checking')
+    progress_phase = str((progress or {}).get('phase') or '')
+    upgrade_running = bool(active) or progress_phase in live_phases
+    target_version = ((active or {}).get('to_version')
+                      or (progress or {}).get('to_version')
+                      or (status.get('latest') or {}).get('tag_name') or '')
     return jsonify({
         'ok': True,
         'status': status,
-        'progress': upgrader.read_progress(),
-        'active_upgrade': store.get_active_upgrade(),
+        'progress': progress,
+        'active_upgrade': active,
+        'upgrade_running': upgrade_running,
+        'upgrade_target_version': target_version,
         'last_upgrade': history[0] if history else None,
         'platform': upgrader.platform_hint(),
         # Docker 容器只能靠新镜像换版本，前端据此隐藏「立即升级」按钮

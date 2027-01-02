@@ -15659,10 +15659,10 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <div class="vuln-scan-progress-sub" id="vuln-scan-progress-sub">只读采集版本指纹并比对情报包，请勿关闭页面</div>
           </div>
           <div class="vuln-feed-warn" id="vuln-feed-warn" style="display:none;">
-            <span id="vuln-feed-warn-text">情报库为空，正在自动从官网获取情报；也可手动导入或点击在线检查更新。</span>
+            <span id="vuln-feed-warn-text">情报库为空，请点击「在线更新情报」按钮从官网获取当期情报包；手动导入仅作为网络不通时的备选，以免所有资产都显示「未覆盖」。</span>
             <span class="vuln-feed-warn-actions">
               <a class="vuln-link" id="vuln-feed-download-link" href="https://raccoonx.cn/raccoonx/vuln/" target="_blank" rel="noopener noreferrer" style="display:none;">官网下载地址</a>
-              <button class="btn btn-ghost" id="vuln-feed-warn-retry" onclick="vulnUpdateFeedOnline()" style="display:none;font-size:12px;padding:4px 10px;">重试在线更新</button>
+              <button class="btn btn-primary" id="vuln-feed-warn-retry" onclick="vulnUpdateFeedOnline()" style="font-size:12px;padding:4px 10px;">在线更新情报</button>
               <button class="btn btn-ghost" onclick="vulnFocusImport()" style="font-size:12px;padding:4px 10px;">手动导入情报包</button>
             </span>
           </div>
@@ -15675,8 +15675,8 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
             <button class="btn btn-ghost" id="vuln-btn-import" onclick="vulnImportFeed()" style="font-size:12.5px;padding:6px 14px;">
               📤 <span data-i18n="vulnerability.btn_import">导入情报包</span>
             </button>
-            <button class="btn btn-ghost" id="vuln-btn-update" onclick="vulnUpdateFeedOnline()" style="font-size:12.5px;padding:6px 14px;">
-              🔄 <span data-i18n="vulnerability.btn_update">在线检查更新</span>
+            <button class="btn btn-primary" id="vuln-btn-update" onclick="vulnUpdateFeedOnline()" style="font-size:12.5px;padding:6px 14px;">
+              🔄 <span data-i18n="vulnerability.btn_update">在线更新情报</span>
             </button>
             <span class="vuln-spacer"></span>
             <button class="btn btn-ghost" onclick="vulnLoadAttribution()" style="font-size:12.5px;padding:6px 14px;">
@@ -25847,6 +25847,40 @@ async function executeFixSql(taskId, sql) {
 
 <!-- Toast 通知容器 -->
 <div id="toast-container" style="position:fixed;top:20px;right:20px;z-index:999999;display:flex;flex-direction:column;gap:10px;pointer-events:none" data-page-node-id="rc4risVZEaZj58FXWWB1Bp"></div>
+<!-- 在线升级进行中：确认升级后立即全屏展示，直到探测到新版本并自动进入登录页 -->
+<div id="update-upgrading-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000000;background:rgba(9,14,26,.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+  <style>
+    #update-upgrading-overlay .uo-spin { width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--primary,#2563eb);border-radius:50%;animation:uo-rotate .9s linear infinite;flex:none; }
+    @keyframes uo-rotate { to { transform:rotate(360deg); } }
+    #update-upgrading-overlay .uo-bar { height:100%;width:0%;background:var(--primary,#2563eb);border-radius:5px;transition:width .45s ease; }
+    #update-upgrading-overlay .uo-ok { border-top-color:var(--success,#16a34a); }
+    #update-upgrading-overlay .uo-err { border-top-color:var(--error,#dc2626);animation:none;border-color:var(--error,#dc2626); }
+    @media (prefers-reduced-motion: reduce) { #update-upgrading-overlay .uo-spin { animation:none; } #update-upgrading-overlay .uo-bar { transition:none; } }
+  </style>
+  <div style="width:min(520px,100%);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px 30px;box-shadow:0 24px 70px rgba(0,0,0,.5);color:var(--text);">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="uo-spin" id="update-overlay-spinner"></div>
+      <h2 id="update-overlay-title" style="font-size:19px;font-weight:600;margin:0;">正在升级中</h2>
+    </div>
+    <div id="update-overlay-version" style="font-family:monospace;font-size:13px;color:var(--text-muted);margin:14px 0 18px;">-</div>
+    <div id="update-overlay-phase" style="font-size:14px;font-weight:600;margin-bottom:10px;">正在校验发行包完整性</div>
+    <div style="height:9px;background:var(--border);border-radius:5px;overflow:hidden;">
+      <div class="uo-bar" id="update-overlay-bar"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:12px;color:var(--text-muted);">
+      <span id="update-overlay-detail"></span>
+      <span id="update-overlay-elapsed" style="white-space:nowrap;">已等待 00:00</span>
+    </div>
+    <div style="margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;font-size:12.5px;line-height:1.7;color:var(--text-muted);" id="update-overlay-hint">
+      升级期间服务会短暂中断，请勿关闭本页面；升级完成后将自动进入新版本登录页。
+    </div>
+    <div id="update-overlay-actions" style="display:none;margin-top:18px;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="hideUpgradeOverlay()" style="font-size:12.5px;padding:7px 14px;">返回升级中心</button>
+      <button class="btn btn-primary" onclick="location.reload()" style="font-size:12.5px;padding:7px 14px;">立即刷新</button>
+    </div>
+  </div>
+</div>
+
 
 <!-- 登录遮罩已移除：统一使用 RBAC 系统管理登录页 /um/login -->
 
@@ -36860,6 +36894,200 @@ var _UPDATE_PHASES = {
   health_checking:{ step: 8, key: 'webui.update_phase_health_check',   pct: 96 }
 };
 
+// ── 升级进行中全屏界面 ────────────────────────────────────────────────
+// 点「一键升级」确认后立即展示，不等待 /upgrade 的 202 响应：该请求在服务端
+// 线程内同步完成下载与备份，可能数分钟才返回。覆盖层自行轮询 /status 拿真实
+// 进度，并用首页版本标识（与后端 _health_check 同一口径）探测新版本，就绪后
+// 自动进入新版本登录页；服务重启窗口 fetch 失败时保持等待态继续探测。
+var _upgradeOverlay = {
+  visible: false, timer: null, tick: null, startedAt: 0,
+  target: '', from: '', settled: false
+};
+
+function updateOverlayCtx(path) {
+  return (typeof window.__ctxUrl === 'function') ? window.__ctxUrl(path) : path;
+}
+function updateOverlayEl(id) { return document.getElementById(id); }
+function updateOverlayText(id, text) {
+  var el = updateOverlayEl(id);
+  if (el) el.textContent = text;
+}
+function updateOverlayNorm(v) { return String(v || '').trim().replace(/^[vV]/, '').trim(); }
+
+function showUpgradeOverlay(from, to) {
+  var box = updateOverlayEl('update-upgrading-overlay');
+  if (!box) return;
+  var st = _updateCenter.status || {};
+  _upgradeOverlay.visible = true;
+  _upgradeOverlay.settled = false;
+  _upgradeOverlay.startedAt = Date.now();
+  _upgradeOverlay.from = from || st.current_version || '';
+  _upgradeOverlay.target = to || (st.latest || {}).tag_name || '';
+  box.style.display = 'flex';
+  updateOverlayText('update-overlay-title', i18n('webui.update_overlay_title') || '正在升级中');
+  updateOverlayText('update-overlay-version',
+    (_upgradeOverlay.from || '?') + ' → ' + (_upgradeOverlay.target || '?'));
+  updateOverlayText('update-overlay-hint', i18n('webui.update_overlay_hint') ||
+    '升级期间服务会短暂中断，请勿关闭本页面；升级完成后将自动进入新版本登录页。');
+  var spin = updateOverlayEl('update-overlay-spinner');
+  if (spin) spin.className = 'uo-spin';
+  var acts = updateOverlayEl('update-overlay-actions');
+  if (acts) {
+    acts.style.display = 'none';
+    var backBtn = acts.querySelector('button');
+    if (backBtn) backBtn.textContent = i18n('webui.update_overlay_back') || '返回升级中心';
+    var refreshBtn = acts.querySelector('button:last-child');
+    if (refreshBtn) refreshBtn.textContent = i18n('webui.update_overlay_refresh') || '立即刷新';
+  }
+  renderUpgradeOverlay('verifying', null, '');
+  // 覆盖层独占轮询，避免与原进度轮询双重 reload / 双重 toast
+  if (_updateCenter.polling) { clearInterval(_updateCenter.polling); _updateCenter.polling = null; }
+  startUpgradeOverlayPolling();
+}
+
+function hideUpgradeOverlay() {
+  stopUpgradeOverlayPolling();
+  _upgradeOverlay.visible = false;
+  var box = updateOverlayEl('update-upgrading-overlay');
+  if (box) box.style.display = 'none';
+  var btn = updateOverlayEl('btn-do-upgrade');
+  if (btn) btn.disabled = false;
+  try { loadUpdateStatus(false); } catch (e) {}
+}
+
+function renderUpgradeOverlay(phase, progress, note) {
+  // 终态已落定时，不允许仍在飞行的轮询回调覆盖失败/成功文案
+  if (!_upgradeOverlay.visible || _upgradeOverlay.settled) return;
+  var meta = _UPDATE_PHASES[phase];
+  var label = meta ? (i18n(meta.key) || phase)
+    : (i18n('webui.update_phase_waiting') || '升级进行中，服务正在重启，请稍候…');
+  var pct = meta ? meta.pct : 96;
+  var detail = note || '';
+  updateOverlayText('update-overlay-phase', label);
+  if (progress && progress.total_bytes > 0 && progress.downloaded_bytes != null &&
+      (phase === 'downloading' || !phase)) {
+    var real = Math.min(100, Math.round(progress.downloaded_bytes * 100 / progress.total_bytes));
+    pct = real;
+    detail = (progress.downloaded_bytes / 1048576).toFixed(1) + ' / ' +
+             (progress.total_bytes / 1048576).toFixed(1) + ' MB (' + real + '%)';
+  }
+  var bar = updateOverlayEl('update-overlay-bar');
+  if (bar) bar.style.width = pct + '%';
+  updateOverlayText('update-overlay-detail', detail);
+}
+
+function stopUpgradeOverlayPolling() {
+  if (_upgradeOverlay.timer) { clearInterval(_upgradeOverlay.timer); _upgradeOverlay.timer = null; }
+  if (_upgradeOverlay.tick) { clearInterval(_upgradeOverlay.tick); _upgradeOverlay.tick = null; }
+}
+
+function startUpgradeOverlayPolling() {
+  if (_upgradeOverlay.timer) return;
+  _upgradeOverlay.tick = setInterval(function () {
+    if (!_upgradeOverlay.visible) return;
+    var s = Math.max(0, Math.floor((Date.now() - _upgradeOverlay.startedAt) / 1000));
+    var mm = String(Math.floor(s / 60)).padStart(2, '0');
+    var ss = String(s % 60).padStart(2, '0');
+    updateOverlayText('update-overlay-elapsed',
+      (i18n('webui.update_overlay_elapsed') || '已等待') + ' ' + mm + ':' + ss);
+  }, 1000);
+  _upgradeOverlay.timer = setInterval(upgradeOverlayTick, 2000);
+  upgradeOverlayTick();
+}
+
+// 带超时的 fetch：服务停机/重启窗口不能让 2s 轮询堆积挂起请求
+function upgradeOverlayFetch(url) {
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var to = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4000) : null;
+  var opts = { cache: 'no-store' };
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).finally(function () { if (to) clearTimeout(to); });
+}
+
+// 用首页/登录页的版本标识判定「新版本已就绪」，与升级 worker 的 _health_check 同口径；
+// 不用 /version.json：冻结包安装根不一定有该文件，接口会回退到固定占位版本。
+function upgradeOverlayProbe() {
+  var sep = '?';
+  var base = updateOverlayCtx('/');
+  if (base.indexOf('?') >= 0) sep = '&';
+  return upgradeOverlayFetch(base + sep + '_upgrade_probe=' + Date.now())
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      var m = String(html || '').match(
+        /id=["'](?:version-badge|about-version|login-version)["'][^>]*>\s*([^<]+?)\s*</);
+      return updateOverlayNorm(m ? m[1] : '');
+    });
+}
+
+function upgradeOverlaySuccess() {
+  if (_upgradeOverlay.settled) return;
+  _upgradeOverlay.settled = true;
+  stopUpgradeOverlayPolling();
+  var spin = updateOverlayEl('update-overlay-spinner');
+  if (spin) spin.className = 'uo-spin uo-ok';
+  updateOverlayText('update-overlay-title',
+    i18n('webui.update_overlay_ready') || '升级完成，正在进入新版本登录页…');
+  updateOverlayText('update-overlay-phase',
+    (i18n('webui.update_status_success') || '升级成功') + ' · ' + (_upgradeOverlay.target || ''));
+  var bar = updateOverlayEl('update-overlay-bar');
+  if (bar) bar.style.width = '100%';
+  setTimeout(function () { location.replace(updateOverlayCtx('/um/login')); }, 1500);
+}
+
+function upgradeOverlayFailed(msg) {
+  if (_upgradeOverlay.settled) return;
+  _upgradeOverlay.settled = true;
+  stopUpgradeOverlayPolling();
+  var spin = updateOverlayEl('update-overlay-spinner');
+  if (spin) spin.className = 'uo-spin uo-err';
+  updateOverlayText('update-overlay-title',
+    i18n('webui.update_overlay_failed') || '升级未成功');
+  updateOverlayText('update-overlay-phase', msg ||
+    (i18n('webui.update_overlay_failed_hint') || '升级失败或已回滚，请刷新后查看升级历史与失败原因'));
+  var acts = updateOverlayEl('update-overlay-actions');
+  if (acts) acts.style.display = 'flex';
+}
+
+async function upgradeOverlayTick() {
+  if (!_upgradeOverlay.visible || _upgradeOverlay.settled) return;
+  var want = updateOverlayNorm(_upgradeOverlay.target);
+  // 1) 新版本就绪探测：只要服务返回了目标版本号，就说明新进程已起来
+  try {
+    var observed = await upgradeOverlayProbe();
+    if (observed && want && observed === want) { upgradeOverlaySuccess(); return; }
+  } catch (e) { /* 服务重启窗口：不可达属正常，继续等待 */ }
+
+  // 2) 真实升级进度（下载期间 /upgrade 请求尚未返回，也能看到字节进度）
+  try {
+    var r = await upgradeOverlayFetch(updateOverlayCtx('/api/update/status'));
+    var d = await r.json();
+    if (!d.ok) throw new Error('status unavailable');
+    var pr = d.progress || null;
+    var phase = (pr && pr.phase) || '';
+    if (phase === 'failed' || phase === 'rolled_back') {
+      upgradeOverlayFailed((pr && (pr.error || pr.message)) || '');
+      return;
+    }
+    if (phase) renderUpgradeOverlay(phase, pr, '');
+    else if (d.upgrade_running || d.active_upgrade) renderUpgradeOverlay('waiting', null, '');
+    var last = d.last_upgrade || {};
+    if ((last.status === 'failed' || last.status === 'rolled_back') &&
+        !d.upgrade_running && !d.active_upgrade && !phase) {
+      upgradeOverlayFailed(last.message || '');
+      return;
+    }
+  } catch (e) {
+    renderUpgradeOverlay('waiting', null,
+      i18n('webui.update_overlay_restarting') || '服务正在重启，正在等待新版本就绪…');
+  }
+
+  // 3) 超时保护（与后端 PROGRESS_STALE_MINUTES=30 一致），避免无限转圈
+  if (Date.now() - _upgradeOverlay.startedAt > 30 * 60 * 1000) {
+    upgradeOverlayFailed(i18n('webui.update_overlay_timeout') ||
+      '等待超时，请手动刷新页面确认升级结果');
+  }
+}
+
 function updateChannelVal() {
   const sel = document.getElementById('update-channel');
   return sel ? sel.value : 'release';
@@ -36884,6 +37112,7 @@ async function loadUpdateStatus(force) {
     _updateCenter.isDocker = !!data.is_docker;
     _updateCenter.upgradeMode = data.upgrade_mode || 'manual';
     _updateCenter.sidecarState = data.sidecar_state || null;
+    _updateCenter.upgradeRunning = !!data.upgrade_running;
     // 状态（是否 Docker / sidecar 模式）就绪后重绘指引，与 guidance 加载互不阻塞
     renderUpdateGuidance();
     const verEl = document.getElementById('update-current-version');
@@ -36893,6 +37122,10 @@ async function loadUpdateStatus(force) {
     const curActive = sidecarActive || data.active_upgrade || null;
     renderUpdateProgress(data.upgrade_mode === 'sidecar' ? data.sidecar_state : data.progress, curActive);
     refreshUpdateUpgradeBtn(curActive);
+    // 页面重入时若已有升级在跑（含下载/备份阶段），恢复「升级中」全屏界面
+    if (data.upgrade_running && !_upgradeOverlay.visible && _updateCenter.upgradeMode !== 'sidecar') {
+      showUpgradeOverlay(data.status.current_version, data.upgrade_target_version);
+    }
     // P1：页面重入时若有进行中的升级，自动恢复轮询（离开页面不会停下升级）
     if (curActive) {
       startUpdateProgressPolling();
@@ -36977,7 +37210,8 @@ function refreshUpdateUpgradeBtn(active) {
   if (!btn) return;
   const sidecarMode = _updateCenter.upgradeMode === 'sidecar';
   const show = !!(_updateCenter.status && _updateCenter.status.has_update) &&
-               !active && (!_updateCenter.isDocker || sidecarMode);
+               !active && !_updateCenter.upgradeRunning && !_upgradeOverlay.visible &&
+               (!_updateCenter.isDocker || sidecarMode);
   btn.style.display = show ? '' : 'none';
   const label = btn.querySelector('[data-i18n="webui.update_do_upgrade"]');
   if (label) label.textContent = sidecarMode
@@ -37117,6 +37351,9 @@ async function doUpgrade() {
   if (!confirmed) return;
   const btn = document.getElementById('btn-do-upgrade');
   if (btn) btn.disabled = true;
+  // /upgrade 在服务端请求线程内同步完成下载与备份，可能数分钟才返回 202；
+  // 确认后立即切到「升级中」界面，由覆盖层独立轮询进度与新版本就绪状态。
+  showUpgradeOverlay(st.current_version, (st.latest || {}).tag_name);
   try {
     const res = await fetch('/api/update/upgrade', {
       method: 'POST',
@@ -37125,26 +37362,37 @@ async function doUpgrade() {
     });
     const data = await res.json();
     if (data.ok) {
-      toastSuccess(data.message || (i18n('webui.update_upgrade_started') || '升级已启动，主进程即将退出，约 1-2 分钟后刷新页面'), 8000);
       _updateCenter.active = data.upgrade || { from_version: st.current_version, to_version: (st.latest || {}).tag_name };
       _updateCenter.interrupted = false;
-      renderUpdateProgress({phase: 'verifying'}, _updateCenter.active);
-      startUpdateProgressPolling();
+      const up = data.upgrade || {};
+      if (up.to_version) {
+        _upgradeOverlay.target = up.to_version;
+        updateOverlayText('update-overlay-version',
+          (_upgradeOverlay.from || '?') + ' → ' + _upgradeOverlay.target);
+      }
+      renderUpgradeOverlay('upgrading', null, '');
+      upgradeOverlayTick();
     } else {
+      hideUpgradeOverlay();
       toastError(data.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
-      if (btn) btn.disabled = false;
     }
   } catch (e) {
+    hideUpgradeOverlay();
     toastError((i18n('webui.update_upgrade_fail') || '升级启动失败') + ': ' + e.message);
-    if (btn) btn.disabled = false;
   }
 }
 
 // 升级期间轮询 /status：主进程退出后接口短暂不可达，容忍异常继续轮询；
 // active_upgrade 消失（success/failed/rolled_back）即升级终结，提示刷新
 function startUpdateProgressPolling() {
+  if (_upgradeOverlay.visible) return;  // 全屏升级界面接管轮询
   if (_updateCenter.polling) return;
   _updateCenter.polling = setInterval(async () => {
+    if (_upgradeOverlay.visible) {
+      clearInterval(_updateCenter.polling);
+      _updateCenter.polling = null;
+      return;
+    }
     try {
       const res = await fetch('/api/update/status');
       const data = await res.json();
@@ -37423,6 +37671,8 @@ async function uploadUpdatePackage() {
       (i18n('webui.update_offline_confirm') || '发行包已上传，是否立即开始升级？升级期间服务将短暂中断。') +
       '\n' + data.package);
     if (!confirmed) return;
+    showUpgradeOverlay((_updateCenter.status || {}).current_version,
+                       (_updateCenter.status || {}).latest ? (_updateCenter.status || {}).latest.tag_name : '');
     const res2 = await fetch('/api/update/upgrade', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -37430,15 +37680,22 @@ async function uploadUpdatePackage() {
     });
     const data2 = await res2.json();
     if (data2.ok) {
-      toastSuccess(data2.message || (i18n('webui.update_upgrade_started') || '升级已启动'), 8000);
       _updateCenter.active = data2.upgrade || { from_version: (_updateCenter.status || {}).current_version, to_version: (data2.upgrade || {}).to_version };
       _updateCenter.interrupted = false;
-      renderUpdateProgress({phase: 'verifying'}, _updateCenter.active);
-      startUpdateProgressPolling();
+      const up2 = data2.upgrade || {};
+      if (up2.to_version) {
+        _upgradeOverlay.target = up2.to_version;
+        updateOverlayText('update-overlay-version',
+          (_upgradeOverlay.from || '?') + ' → ' + _upgradeOverlay.target);
+      }
+      renderUpgradeOverlay('upgrading', null, '');
+      upgradeOverlayTick();
     } else {
+      hideUpgradeOverlay();
       toastError(data2.error || (i18n('webui.update_upgrade_fail') || '升级启动失败'));
     }
   } catch (e) {
+    hideUpgradeOverlay();
     toastError((i18n('webui.update_upload_fail') || '上传失败') + ': ' + e.message);
   }
 }
