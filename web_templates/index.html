@@ -15638,6 +15638,11 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                   <option value="oracle">Oracle</option>
                   <option value="sqlserver">SQL Server</option>
                   <option value="dm8">达梦 DM8</option>
+                  <option value="db2">IBM DB2</option>
+                  <option value="redis">Redis</option>
+                  <option value="hgdb">瀚高 HGDB</option>
+                  <option value="vastbase">Vastbase</option>
+                  <option value="oceanbase">OceanBase</option>
                 </select>
               </span>
               <span class="vuln-field"><span class="vuln-label">版本号</span>
@@ -15645,9 +15650,21 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
               </span>
             </div>
           </div>
+          <div class="vuln-scan-progress" id="vuln-scan-progress" style="display:none;">
+            <div class="vuln-scan-progress-head">
+              <span id="vuln-scan-progress-text">正在准备检测…</span>
+              <span id="vuln-scan-progress-pct">0%</span>
+            </div>
+            <div class="vuln-scan-progress-track"><div class="vuln-scan-progress-bar" id="vuln-scan-progress-bar" style="width:0%"></div></div>
+            <div class="vuln-scan-progress-sub" id="vuln-scan-progress-sub">只读采集版本指纹并比对情报包，请勿关闭页面</div>
+          </div>
           <div class="vuln-feed-warn" id="vuln-feed-warn" style="display:none;">
-            <span>情报库为空，请先导入情报包（或联网检查更新）后再执行检测，以免所有资产都显示「未覆盖」。</span>
-            <button class="btn btn-ghost" onclick="vulnFocusImport()" style="font-size:12px;padding:4px 10px;">去导入情报包</button>
+            <span id="vuln-feed-warn-text">情报库为空，正在自动从官网获取情报；也可手动导入或点击在线检查更新。</span>
+            <span class="vuln-feed-warn-actions">
+              <a class="vuln-link" id="vuln-feed-download-link" href="https://raccoonx.cn/raccoonx/vuln/" target="_blank" rel="noopener noreferrer" style="display:none;">官网下载地址</a>
+              <button class="btn btn-ghost" id="vuln-feed-warn-retry" onclick="vulnUpdateFeedOnline()" style="display:none;font-size:12px;padding:4px 10px;">重试在线更新</button>
+              <button class="btn btn-ghost" onclick="vulnFocusImport()" style="font-size:12px;padding:4px 10px;">手动导入情报包</button>
+            </span>
           </div>
         </div>
 
@@ -15691,12 +15708,22 @@ curl -H "X-API-Key: YOUR_API_KEY" http://localhost:5003/api/v1/inspect/{task_id}
                 <option value="oracle">Oracle</option>
                 <option value="sqlserver">SQL Server</option>
                 <option value="dm8">达梦 DM8</option>
+                <option value="db2">IBM DB2</option>
+                <option value="redis">Redis</option>
+                <option value="hgdb">瀚高 HGDB</option>
+                <option value="vastbase">Vastbase</option>
+                <option value="oceanbase">OceanBase</option>
               </select>
             </span>
             <input class="vuln-input" id="vuln-filter-q" placeholder="搜索资产名 / 版本 / 说明" oninput="vulnFilterChanged()" />
           </div>
           <div class="table-wrap" style="margin-top:12px;">
-            <table class="table">
+            <table class="table vuln-assets-table">
+              <colgroup>
+                <col style="width:10%"><col style="width:9%"><col style="width:25%">
+                <col style="width:9%"><col style="width:7%"><col style="width:6%">
+                <col style="width:27%"><col style="width:7%">
+              </colgroup>
               <thead><tr>
                 <th>资产</th><th>数据库</th><th>版本</th><th>结论</th><th>置信度</th><th>风险条数</th><th>说明 / 标签</th><th>指纹来源</th>
               </tr></thead>
