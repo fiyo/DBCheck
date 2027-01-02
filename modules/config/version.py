@@ -7,7 +7,7 @@
 DBCheck 版本信息
 """
 
-__version__ = 'v27.1.2.1'
+__version__ = 'v27.1.2.3'
 
 # 发行版本：community 为社区版，professional 为专业版
 EDITION = 'community'
